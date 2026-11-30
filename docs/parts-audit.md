@@ -808,3 +808,45 @@ yes").** Same footprint, same or better ratings, same maker first. Stock is Mous
   ($9.54 at 1), Mouser 0. The 2026-11-23 Renode build of `custompdm_b` uses 188,848 bytes of flash (184 KB, read
   from the ELF load segments), so it fits today with ~70 KB spare, but it needs a firmware linker change
   (`STM32F446xC.ld`) and Dan's yes: PROPOSAL only.
+
+## 20. Alternates approved for the US-bought route (2026-11-30, branch `docs/quotes-2026-11-30`, worker quotes)
+
+Dan (2026-11-30 14:14, D5 a) approved these as alternates for the **US-bought parts route only** (Spark build). The
+locked fab files are not changed: `hardware/fab/**` and its `Approved alternates` column stay as they are, and the
+JLCPCB BOM keeps its LCSC parts. This table is the list of record for the US route; `docs/parts-audit.csv` prices
+them (columns `mouser_mpn` / `digikey_priced_mpn`, notes "Dan 2026-11-30, D5 a"). Read on trustedparts.com (ECIA)
+2026-11-30.
+
+| Fab-BOM part (boards, qty / set) | Approved US-route alternate | Mouser (stock) | Digi-Key (stock) | Same or better because |
+|---|---|---|---|---|
+| Samsung CL21B105KBFNNNE 1 uF 50 V X7R 10 % 0805 (A, B: 6) | YAGEO CC0805KKX7R9BB105 | 603-CC805KKX7R9BB105 (327,915) | 311-1886-1-ND (338,460) | same ratings |
+| UNI-ROYAL 0805W8F1001T5E 1 k 1 % 0805 (A, B: 3) | YAGEO RC0805FR-071KL | 603-RC0805FR-071KL (1,893,872, all packagings) | 311-1.00KCRCT-ND (385,014) | 1 %, 1/8 W, thick film |
+| UNI-ROYAL 0805W8F1002T5E 10 k 1 % 0805 (A, B: 13) | YAGEO RC0805FR-0710KL | 603-RC0805FR-0710KL (4,288,090) | 311-10.0KCRCT-ND (1,329,042) | same |
+| UNI-ROYAL 0805W8F4701T5E 4.7 k 1 % 0805 (A, B: 92) | YAGEO RC0805FR-074K7L | 603-RC0805FR-074K7L (175,724) | 311-4.70KCRCT-ND (448,532) | same |
+| FOJAN FRC1206J470 TS 47 R 5 % 1206 (A, B: 16) | YAGEO RC1206FR-0747RL | 603-RC1206FR-0747RL (153,374) | 311-47.0FRCT-ND (75,889) | 1 % (better) |
+| FH 0805CG270J500NT 27 pF 5 % 50 V C0G 0805 (A, B: 6) | YAGEO CC0805JRNPO9BN270 | 603-CC805JRNPO9BN270 (21,186) | 311-1104-1-ND (0) | same |
+| Samsung CL21B106KPQNNNE 10 uF 10 V X7R 10 % 0805 (A, B: 3) | KEMET C0805C106K8RACTU | 80-C0805C106K8R (no stock, lead 259 d) | 399-C0805C106K8RACTUCT-ND (5,020) | same ratings |
+| Samsung CL05B104KO5NNNC, Nexperia BAT54S,215 | YAGEO CC0402KRX7R7BB104, onsemi BAT54SLT1G | already approved (section 19) | | |
+
+**Not approved (Dan, D5 a):** STM32F446RCT7 (MCU alternate; RET6 stays the one approved), TDK C5750X7R1E476M230KB
+(20 %; PSA FS55X476K250LRG stays and is bought at LCSC).
+
+**RT0805FRE075K1L TCR check: FAILS, so it is not approved.** The Viking ARG05FTC5101 (A R54 / R55, B R6 / R7, 5.1 k
+USB-C CC pull-downs) is 5.1 k, 1 %, 125 mW, 150 V, thin film, **+-25 ppm/C**, -55..+155 C
+([LCSC C218638](https://www.lcsc.com/product-detail/C218638.html), read 2026-11-30). In YAGEO's RT ordering code the
+TCR letter E = **50 ppm/C** and D = 25 ppm/C ([YAGEO RT datasheet V.15, 2023-03-13, p. 2](http://datasheet.octopart.com/RT0805FRE075K1L-Yageo-datasheet-176402239.pdf)):
+RT0805FR**E**075K1L is worse than the Viking part. The 25 ppm/C part is **YAGEO RT0805FRD075K1L** (Digi-Key
+13-RT0805FRD075K1LCT-ND, 6,874 in stock, $0.11 at 1 / $0.034 at 10; Mouser no stock, lead 105 d): proposed in
+BACKLOG (needs owner yes). Until then the line is bought at LCSC ($0.85 for 100, + 35 % duty ASSUMED).
+
+**Totals (generator `--set-cost`, rule B, 2026-11-30):**
+
+| | Before (section 19) | With the approved alternates |
+|---|---|---|
+| US route, 1 set | $262.40 (CL21B105KBFNNNE TBD) | **$256.79** (Mouser $176.76, Digi-Key $59.99, LCSC $14.85 + $5.20 duty) |
+| US route, 10 sets | $2,532.21 (CL21B105KBFNNNE, CJS-1200TB1 TBD) | **$2,556.73** (Mouser $533.25, Digi-Key $940.46, LCSC $802.24 + $280.78 duty; CJS-1200TB1 TBD) |
+| Cheapest in-stock per MPN (LCSC without duty), 1 / 10 sets | $206.05 / $2,023.52 | $207.76 / $2,031.08 |
+
+The 10-set total rises because the 60 CL21B105 caps now have a price and the US route takes a Mouser / Digi-Key part
+whenever one is in stock (rule B), even where the LCSC UNI-ROYAL reel price with duty was a few cents lower. Quotes for boards and stencils:
+`docs/quotes-2026-11-30.md`.
