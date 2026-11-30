@@ -118,7 +118,7 @@ automations:
   - id: parts-audit-csv
     script: tools/gen_parts_audit_csv.py
     trigger: manual
-    reads: ["hardware/board-a/*.kicad_sch", "hardware/board-b-max/*.kicad_sch", "hardware/input-board/*.kicad_sch"]   # plus the old CSV (LCSC / Mouser / Digi-Key data carried over); LCSC read on lcsc.com; Mouser / Digi-Key from a --dist TSV read on trustedparts.com in a browser (docs/parts-audit.md 18)
+    reads: ["hardware/board-a/*.kicad_sch", "hardware/board-b-max/*.kicad_sch", "hardware/input-board/*.kicad_sch"]   # plus the old CSV (LCSC / Mouser / Digi-Key data carried over); LCSC read on lcsc.com; Mouser / Digi-Key from a --dist TSV read on trustedparts.com in a browser (docs/parts-audit.md 18); Octopart authorized stock from an --octo TSV (docs/parts-audit.md 19)
     writes: [docs/parts-audit.csv]
     committed: yes
     auto_commit: false

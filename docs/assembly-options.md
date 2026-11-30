@@ -6,7 +6,9 @@ assemblyquotes, PR #155) is kept word for word under "First estimate" at the end
 are still the inputs here. Prices USD. "ASSUMED" = no published price or quote behind it. Every web page below was
 read on 2026-11-23 (no logins, no uploads, no quotes made). **Part prices re-read 2026-11-24** (job pkgfix: LCSC,
 Mouser and Digi-Key, `docs/parts-audit.md` section 18): the US parts cost of one set is now a read price, not an
-ASSUMED mark-up, so routes 1 and 2 below changed; nothing else was re-priced.
+ASSUMED mark-up, so routes 1 and 2 below changed; nothing else was re-priced. **Re-priced again 2026-11-30**
+(worker reprice, `docs/parts-audit.md` section 19): per MPN, in-stock sources only, 1 set and 10 sets; only the
+US-bought parts lines of routes 1 and 2 changed.
 
 ## 1. Short answer
 
@@ -15,8 +17,9 @@ ASSUMED mark-up, so routes 1 and 2 below changed; nothing else was re-priced.
   charges a flat ~35 % on both (section 2). So JLCPCB slightly under-charges the assembled boards and over-charges
   the bare ones.
 - **Cheapest credible route: bare boards + stencils from JLCPCB, parts from Digi-Key / Mouser, assembled at Spark
-  (c8): about $533-720** for one set (parts re-read 2026-11-24), against $1,265-1,422 for the JLCPCB plan (saves
-  about $700). Needs
+  (c8): about $535-722** for one set (parts re-read 2026-11-30; was $533-720 on 2026-11-24), against $1,265-1,422
+  for the JLCPCB plan (saves about $700). Parts for 10 sets: $2,532 ($253 a set; boards for 10 sets not priced).
+  Needs
   Spark's SMT line or reflow oven; no labour is costed (c8).
 - **If Spark's line is not free:** get one NextPCB quote (its small-batch offer takes up to $200 off the SMT cost of
   every 1-10 piece order, and builds 1 board B): about $730-1,310, ASSUMED. Take it only if it beats the JLCPCB
@@ -63,15 +66,19 @@ total about 40 %) and 8473.30.11 (computer parts only, does not fit a PDM).
 
 One set = 2 x board A, 1 x board B, 3 x input board, fitted (the 6 press-fit terminals are Dan's in every route).
 Shared inputs from the first estimate: JLCPCB bare boards, 5 of each, $160-265 (ASSUMED); JLCPCB stencils $13
-(+ 90 % duty = $25); DHL $25-40 (ASSUMED); parts for exactly one set bought in the US: **$267** (2026-11-24: the
-cheaper of Mouser / Digi-Key per line at the real price breaks, $260.47, LCSC price for the 4 lines neither lists,
-+ $7 shipping, ASSUMED; `docs/parts-audit.md` 18; was $386-419 = LCSC $329.72 + an ASSUMED 15-25 % + $7).
+(+ 90 % duty = $25); DHL $25-40 (ASSUMED); parts for exactly one set bought in the US: **$269** (2026-11-30: per
+MPN, the cheaper in-stock of Mouser / Digi-Key $239.61, LCSC for the 13 MPNs with no US stock $16.88 + 35 % duty
+ASSUMED $5.91, + $7 shipping ASSUMED; LCSC shipping and one MPN with no stock anywhere, CL21B105KBFNNNE x 6, TBD;
+`docs/parts-audit.md` 19. Was $267 on 2026-11-24 = $260.47 per line, stock ignored, + $7; before that $386-419).
+**Parts for 10 sets: $2,532.21** (Mouser $523.51 + Digi-Key $921.11 + LCSC $805.62 + 35 % duty $281.97; TBD:
+CL21B105KBFNNNE and CJS-1200TB1; most of the LCSC share is 30 x LMZM23601V5SILR at $664.88). Press-fit terminals
+(Dan, every route): $23.64 a set, $198.94 for 10 sets (Digi-Key).
 590 placed parts per set.
 
 | # | Route | Landed total, one set | Lead time | MOQ | Gotchas (4-layer ENIG, filled vias, 1 oz inner, TG155, press-fit) |
 |---|---|---|---|---|---|
-| 1 | **Bare boards + stencils from JLCPCB, US-bought parts, built at Spark (c8)** | **$533-720** (bare 216-358 with 35 % + stencils 25 + DHL 25-40 + parts 267 + paste / flux 0-30; was $650-870 with the ASSUMED parts mark-up); Spark's own c8 figure with reels at MOQ is $758-837 (Spark pitch, ADR-2026-11-23-proof-and-assembly) | ~2 weeks (ASSUMED: boards ~1 week + DHL, Digi-Key 2-3 days, 1-2 days build) | 5 bare per design | JLCPCB makes every board spec (fab notes). Needs Spark's paste printer / reflow and an X-ray or careful inspection of the PROFET exposed pads; labour not costed (c8). As a company Spark may take CPT and pay the legal 12.5 % on bare boards (saves about $20-50 after a courier brokerage fee, ASSUMED $15-30). |
-| 2 | Same, built by Dan at his bench | $563-750 (+ hot plate if none, ASSUMED $30; was $680-900) | ~2 weeks + 10-16 h of Dan's time | 5 bare | via-in-pad, LQFP-64, exposed-pad switches, no X-ray / AOI (first estimate section 4) |
+| 1 | **Bare boards + stencils from JLCPCB, US-bought parts, built at Spark (c8)** | **$535-722** (bare 216-358 with 35 % + stencils 25 + DHL 25-40 + parts 269 + paste / flux 0-30; was $533-720 with parts 267 on 2026-11-24, $650-870 with the ASSUMED parts mark-up); Spark's own c8 figure with reels at MOQ is $758-837 (Spark pitch, ADR-2026-11-23-proof-and-assembly) | ~2 weeks (ASSUMED: boards ~1 week + DHL, Digi-Key 2-3 days, 1-2 days build) | 5 bare per design | JLCPCB makes every board spec (fab notes). Needs Spark's paste printer / reflow and an X-ray or careful inspection of the PROFET exposed pads; labour not costed (c8). As a company Spark may take CPT and pay the legal 12.5 % on bare boards (saves about $20-50 after a courier brokerage fee, ASSUMED $15-30). |
+| 2 | Same, built by Dan at his bench | $565-752 (+ hot plate if none, ASSUMED $30; was $563-750 on 2026-11-24, $680-900 before) | ~2 weeks + 10-16 h of Dan's time | 5 bare | via-in-pad, LQFP-64, exposed-pad switches, no X-ray / AOI (first estimate section 4) |
 | 3 | **NextPCB turnkey, small-batch offer** (1-10 pcs, "Up to $200 off eligible assembly costs", any number of orders, turnkey only, under 5 % customer parts; [NextPCB offers](https://www.nextpcb.com/offers)); 3 orders, board B qty 1 | $730-1,310 (ASSUMED: bare 160-265, parts 330-396, fees after the $200 off 30-200, duty 35-47.5 %, DHL 25-40) | 7-14 business days + sourcing + DHL (~3-4 weeks, ASSUMED) | 1 assembled | Plated-hole tolerance **±0.075 mm** "suitable for press-fit connectors"; Wurth 7461084 needs 1.475 ±0.05 mm ([NextPCB capabilities](https://www.nextpcb.com/pcb-capabilities)). Tg 130 / 150 / 170 (TG155 per ADR-2026-11-23-laminate reopen), inner 1 oz offered; resin-filled vias and ENIG not stated. Y1, U5 and T1-T8 must come from NextPCB sourcing. SMT fee level unpublished: one quote decides it. |
 | 4 | JLCPCB SMT only, Dan solders the through-hole parts, spare B left without them | $1,165-1,321 (first estimate 3.5) | 3-4 weeks | 2 assembled B | 2-2.5 h hand soldering, heavy THR terminals |
 | 5 | JLCPCB SMT only, Dan solders all through-hole parts | $1,204-1,360 (first estimate 3.5) | 3-4 weeks | 2 B | 3.5-4 h |
@@ -97,13 +104,15 @@ first estimate section 4). US stencils (Pololu: "$25 for first 4 square inches, 
 - **Build at Spark if its SMT line (paste printer + reflow, and an X-ray or careful pad inspection) is free:** order
   only the bare boards (5 each) and stencils from JLCPCB with the current fab notes, buy the parts from Digi-Key /
   Mouser with `*-bom-full.csv` (Mouser and Digi-Key numbers per line: `docs/parts-audit.csv`), and build there.
-  About **$533-720**, about $700 under the JLCPCB plan, and about 2 weeks. Check the STM32F446RET7 stock first (0 at
-  LCSC, Mouser and Digi-Key on 2026-11-24).
+  About **$535-722**, about $700 under the JLCPCB plan, and about 2 weeks. The STM32F446RET7 is still 0 at LCSC,
+  Mouser and Digi-Key (2026-11-30, factory lead time 364 days); the cost uses the approved RET6 (Digi-Key 5,175;
+  `docs/parts-audit.md` 19).
 - How to build it at Spark (stencil, paste, oven, iron list, risks, tooling): `docs/spark-build.md`.
 - **If Spark's line is not free:** one NextPCB quote (3 orders, B qty 1). Use it only if it lands under $1,165 and
   NextPCB confirms ±0.05 mm press-fit holes, resin-filled vias, ENIG, TG155 and 1 oz inner in writing. Otherwise the
   JLCPCB SMT-only route with the spare B left without its through-hole parts ($1,165-1,321).
-- Budget: $533-720 (Spark build, parts re-read 2026-11-24) or $1,165-1,422 (JLCPCB assembled). The $650-850 in
+- Budget: $535-722 (Spark build, parts re-read 2026-11-30; 10 sets of parts $2,532) or $1,165-1,422 (JLCPCB
+  assembled). The $650-850 in
   `docs/pdm-vs-relays.md` covers the Spark build, not a bought assembly.
 
 ## 5. What was not read or not priced
