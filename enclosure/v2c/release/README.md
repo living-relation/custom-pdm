@@ -9,5 +9,6 @@ The releases themselves (STEPs, drawings, checks) are in the OneDrive models fol
 | D | 2026-11-21 | `MANIFEST-revD.sha256` | `BOM-v2c-F1-revD.csv` (separate feet, gap pads, heat-sink subassembly CPDM-ENC-120-F1, CnLinko USB-C, set-screw studs, screw-on tie mounts, fan-lead cord grip 8183K5; 51 part numbers, 155 components) |
 | E | 2026-11-21 | `MANIFEST-revE.sha256` | `BOM-v2c-F1-revE.csv` (real round wires: harness subassembly CPDM-HAR-200) |
 | F | 2026-11-22 | `MANIFEST-revF.sha256` | `BOM-v2c-F1-revF.csv` (hub under X2 on M2.5 screws, wire-end parts, loom re-laid; 56 part numbers, 175 components) |
+| F.01 | 2026-11-30 | `MANIFEST-revF.01.sha256` | clerical, drawing only (folder `revF.01`): BOM no longer over the title block (items 45-56 on new BOM sheet 4), step subtitles wrapped; model = revF (rebuilt, geometry identical) |
 
 All are generated outputs: change `enclosure/v2c/src/build_v2c.py`, rebuild, re-release as a new rev letter with new file names; never edit or overwrite these.
