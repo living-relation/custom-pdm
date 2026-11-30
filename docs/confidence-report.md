@@ -63,7 +63,7 @@ cheapest fix that would work, from the doc named.
 | 2 | Board B new +12 V feed copper and terminals at high current: U6 vs thermocouples at 40 / 80 / 150 A, fans on and off | Runs hotter than the model | Config first (lower the 150 A cap or the 98 / 104 C limits: the car needs about 41 A on B); respin only if it is far off | BACKLOG hwfix 2026-11-20, presim bench line |
 | 3 | Press-fit terminal holes and REDCUBE T1-T8 joints | Loose terminal, hot joint | Bare-board respin with the same files (hole size / wall copper), or the fab fixes it | `docs/order-checklist.md` remark; BACKLOG "PCB order blockers" |
 | 4 | Current-sense chain on real silicon: ADC raw with a forced PROFET fault and at 20 A on board A, cold and hot | Reads wrong or misses a fault | Config (kILIS, full-scale level 3071); part swap (zener) at worst | BACKLOG fwkilis 2026-11-20 |
-| 5 | Coil turn-off energy: horn, solenoids, fan and pump inductance (LCR meter) | Horn on A1 OUT5 overloads the BTS7008 clamp at turn-off | Harness or config: move the horn to board B (freewheel diode) or add a diode at the horn | ADR-2026-11-20-presim-findings 6 |
+| 5 | Coil turn-off energy: horn, solenoids, fan and pump inductance (LCR meter) | Horn on A1 OUT5 (the demo starter; the car config has had it on board B OUT7 since PR #167) overloads the BTS7008 clamp at turn-off | Harness or config: move the horn to board B (freewheel diode) or add a diode at the horn | ADR-2026-11-20-presim-findings 6 |
 | 6 | VDDA decoupling (7 mm away) and ADC noise; ESD gun; CISPR 25 | Noisy readings, or the car radio hears it | Config (filtering, PWM frequency) first; respin only if severe | ADR-2026-11-20-hwprotect b |
 | 7 | Watchdog timeout per board (real LSI), longest refresh gap with every feature on; BOR level 3 write on first start | Resets in use, or no brown-out protection | Config (firmware timing) | BACKLOG fwsafety 2026-11-20 (1), (2) |
 | 8 | Sleep current with RTC wake-ups; wake from STOP by input / CAN / USB | Battery drains over weeks, or no wake | Config (firmware) | BACKLOG fwsafety (3); model 3.3 mA at 25 C |
@@ -75,7 +75,7 @@ Only items 1-3 can force a new board, and item 2 has a cheap way out (a lower cu
 
 ### 2.2 How much risk is inherited, and how much is ours
 
-Our boards start from two published designs by Cory Grant: dingoPDM v7.5 (board A, MIT) and dingoPDM-Max (board B).
+Our boards start from two published designs by Cory Grant: dingoPDM v7.5 (board A, MIT) and dingoPDM-Max (board B; no licence file, gh API 2026-11-25).
 We hold no test reports or field data for them (TBD), so "inherited" means "built and used by its designer", not
 "proven by us". The schematic netlists were compared part by part and pin by pin against the stock baselines in git
 (542b3b9 board A, fe19c28 board B; `kicad-cli 10` netlist export, this job):
@@ -211,5 +211,5 @@ call is Dan's (c7 = a), once the assembly-options report and the harness cost st
   [assembly FAQ](https://jlcpcb.com/help/article/pcb-assembly-faqs) (read 2026-11-23).
 
 Not checked here: live JLCPCB prices and stock (need Dan's login), shipping, lead time.
-Noticed, not changed: `docs/st185-car-config.dummy.md` still says "DIP switches SW1 / SW2" for the input-board
-pulls; since PR #148 they are solder jumpers JP1-JP16 (BACKLOG line added).
+`docs/st185-car-config.dummy.md` now names the input-board pulls as solder jumpers JP1-JP16 (PR #167; they
+replaced the DIP switches in PR #148).
