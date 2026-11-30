@@ -181,7 +181,7 @@ Press **Export DBC**. Your browser downloads `custompdm_PDM.dbc`: every PDM mess
 
 ## 13. In the car (real hardware later)
 
-1. Wire the box (`docs/box-connectors.md`, `docs/st185-car-config.dummy.md` "Install in the car"). Set the input-board DIP switches.
+1. Wire the box (`docs/box-connectors.md`, `docs/st185-car-config.dummy.md` "Install in the car"). Bridge the input-board solder jumpers JP1-JP16 (table in `docs/order-checklist.md`; they replaced the DIP switches).
 2. Plug the USB-CAN adapter into the car's CAN bus, key on, start the tool with `-NoSim`, connect (step 2, 1000K).
 3. On the empty PDM page press **Load the ST185 car config**, answer **Keep the PC's settings** (Write All runs).
    Wait for "written OK" on A1, A2 and B.
