@@ -72,14 +72,16 @@ steps = [
 for st in steps: st["balloon_base"] = []
 rl = os.path.join(OUT, APN + ".REVLOG.md")
 if os.path.exists(rl): os.remove(rl)
+RELEASED = datetime.date(2026, 11, 22)   # the dates printed on the released rev F drawing; a re-run must not restamp them with today
 REV_ROWS = [("A", "Initial", datetime.date(2026, 11, 13)),
-            ("B", "v2c: rebuilt from own sources (KiCad board STEPs, maker CAD); every part its own STEP with PN", None),
-            ("C", "Maker CAD for the Sunon fan, Phoenix 3240083 ring lug and LTW bulkhead", None),
-            ("D", "Separate feet, gap pads, heat-sink subassembly; fan wall 6.0; CnLinko USB-C bulkhead; standoffs on set-screw studs; board-boss taps 6.5; screw-on 168 C tie mounts; fan-lead cord grip; ruthex maker STEP; install-order sheets", None),
-            ("E", "Real round 3-D wires: harness subassembly CPDM-HAR-200 (one solid per wire ID) replaces the ribbon / USB placeholders; boards with the 5 V module", None),
-            ("F", "USB hub under X2 on M2.5 screws, right-angle USB-C plugs at the boards; real X1 / X2 cavity map; loom re-laid; wire-end parts (T5-T8 lugs, Micro-Fit / GH housings, splices, fan-lead sleeve)", None)]
+            ("B", "v2c: rebuilt from own sources (KiCad board STEPs, maker CAD); every part its own STEP with PN", RELEASED),
+            ("C", "Maker CAD for the Sunon fan, Phoenix 3240083 ring lug and LTW bulkhead", RELEASED),
+            ("D", "Separate feet, gap pads, heat-sink subassembly; fan wall 6.0; CnLinko USB-C bulkhead; standoffs on set-screw studs; board-boss taps 6.5; screw-on 168 C tie mounts; fan-lead cord grip; ruthex maker STEP; install-order sheets", RELEASED),
+            ("E", "Real round 3-D wires: harness subassembly CPDM-HAR-200 (one solid per wire ID) replaces the ribbon / USB placeholders; boards with the 5 V module", RELEASED),
+            ("F", "USB hub under X2 on M2.5 screws, right-angle USB-C plugs at the boards; real X1 / X2 cavity map; loom re-laid; wire-end parts (T5-T8 lugs, Micro-Fit / GH housings, splices, fan-lead sleeve)", RELEASED)]
+DRAWING_REV = os.environ.get("DRAWING_REV") or None   # clerical drawing rev (e.g. F.01, DRAWING-RULES 5); unset = the newest rev-log letter
 for L_, d_, dt in REV_ROWS: revs.add_release(rl, L_, d_, date=dt, title=APN)
-spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, source="build_v2c.py (build123d)",
+spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, rev=DRAWING_REV, source="build_v2c.py (build123d)",
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:]], bom_h=1.5,
             notes=["INSTALL ORDER: SHEETS 2-3 (STEPS 1-7). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
@@ -87,4 +89,4 @@ spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="cus
             rev_marks=[dict(rev="F", bom=NO[pn]) for pn in NO if pn.startswith(("CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))])   # DRAWING-RULES 33: rev F triangles at the changed BOM rows
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
-print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "views")}, default=str)[:3000])
+print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "bom_sheets", "layout_overlaps", "rev_marks", "rev_marks_unplaced")}, default=str)[:3000])
