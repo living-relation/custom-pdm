@@ -1,7 +1,8 @@
 """Regenerate docs/parts-audit.csv from the board schematics, with LCSC, Mouser and Digi-Key data.
 
 usage: python tools/gen_parts_audit_csv.py [--kicad-cli PATH] [--offline] [--refresh-lcsc] [--dist TSV [--over TSV]]
-                                           [--date YYYY-MM-DD]
+                                           [--octo TSV] [--date YYYY-MM-DD]
+       python tools/gen_parts_audit_csv.py --set-cost      (one set and 10 sets per source, old and new rule)
 
 - Exports each board's BOM with kicad-cli (fields Reference, Value, Footprint, DNP, Manufacturer, MPN, Digi-Key_PN,
   LCSC, Description) and groups parts with the same fields.
@@ -17,9 +18,14 @@ usage: python tools/gen_parts_audit_csv.py [--kicad-cli PATH] [--offline] [--ref
   breaks: the Digi-Key part that was priced when the exact MPN is not listed there). A Mouser row whose maker is not
   the schematic maker is never used (the --over file names the replacement).
 - Digi-Key: digikey_pn_field is the schematic's Digi-Key_PN field; digikey_priced_pn is the Digi-Key part the price
-  belongs to (the exact MPN when Digi-Key lists it, else the field's part); digikey_priced_mpn is filled only when it
-  differs from the schematic MPN.
-Run from the repo root (or anywhere: paths are relative to this file). Data notes: docs/parts-audit.md section 18.
+  belongs to (the exact MPN when Digi-Key lists it in stock, else a repo-approved alternate; a field part that is not
+  an approved alternate is not priced); digikey_priced_mpn is filled only when it differs from the schematic MPN.
+- Octopart (--octo TSV: mpn, url, read, auth_instock; from the octopart.com search page, read only): the authorized
+  sellers with stock for the exact MPN, carried over per MPN when not given.
+- Cost columns (per MPN over all boards; one set = 2 A + 1 B + 3 input boards): cheapest in-stock source and the
+  US route (cheapest in-stock of Mouser / Digi-Key, else LCSC) for 1 set and 10 sets, each at no less than the
+  source's first price break (cut tape at 1 piece; Royal Ohm reels at 5,000), and a supply flag.
+Run from the repo root (or anywhere: paths are relative to this file). Data notes: docs/parts-audit.md sections 18 and 19.
 """
 import csv
 import datetime
@@ -46,9 +52,16 @@ LCSC_COLS = ["lcsc_mpn", "lcsc_brand", "lcsc_stock", "lcsc_usd_price_breaks", "l
 DIST_COLS = ["mouser_pn", "mouser_mpn", "mouser_stock", "mouser_usd_price_breaks", "mouser_note",
              "digikey_priced_pn", "digikey_priced_mpn", "digikey_stock", "digikey_usd_price_breaks", "digikey_note",
              "dist_read"]
+OCTO_COLS = ["octopart_url", "octopart_read", "octopart_auth_instock"]
+COST_COLS = ["mpn_qty_1set", "cheapest_instock_1set", "cheapest_instock_10set", "us_route_1set", "us_route_10set",
+             "supply_flag"]
 HEADER = (["board", "refs", "qty_per_board", "boards_per_pdm", "qty_per_pdm", "value", "footprint", "dnp",
            "manufacturer", "mpn", "digikey_pn_field", "lcsc_field"] + LCSC_COLS + DIST_COLS +
-          ["lcsc_url", "mouser_url", "digikey_url", "dist_read_url"])
+          ["lcsc_url", "mouser_url", "digikey_url", "dist_read_url"] + OCTO_COLS + COST_COLS)
+VENDORS = [("LCSC", "lcsc_usd_price_breaks", "lcsc_stock"), ("Mouser", "mouser_usd_price_breaks", "mouser_stock"),
+           ("Digi-Key", "digikey_usd_price_breaks", "digikey_stock")]
+SKIP_COST = {"7461084"}   # press-fit terminals: pressed in by Dan after delivery, priced on their own line
+LCSC_US_DUTY = 0.35       # ASSUMED US duty on LCSC orders (docs/assembly-options.md section 5)
 MAKER_SAME = {  # distributor maker name -> schematic maker it is the same company as
     "royal ohm": "uni-royal", "ams osram": "osram", "murata manufacturing": "murata",
     "murata power solutions": "murata", "infineon technologies": "infineon", "global connector technology": "gct",
@@ -181,12 +194,123 @@ def buy(breaks, qty):
     return n, n * [p for q, p in b if q <= n][-1]
 
 
+def stock_of(s):
+    try:
+        return int(str(s).replace(",", ""))
+    except ValueError:
+        return 0
+
+
+def mpn_demand(rows):
+    """{mpn: (fitted quantity in one set, first fitted row)} over fitted rows with an MPN."""
+    need = {}
+    for r in rows:
+        if r["dnp"] or not r["mpn"]:
+            continue
+        q, first = need.get(r["mpn"], (0, r))
+        need[r["mpn"]] = (q + int(r["qty_per_pdm"]), first)
+    return need
+
+
+def offers(r, qty):
+    """[(vendor, cost, unit, bought, in_stock)] for qty of the part in row r, at each source with a price."""
+    out = []
+    for name, bk, sk in VENDORS:
+        b = buy(r[bk], qty)
+        if b:
+            out.append((name, b[1], b[1] / b[0], b[0], stock_of(r[sk]) >= qty))
+    return out
+
+
+def pick(offs, vendors=None):
+    """Cheapest in-stock offer (optionally only from vendors), or None."""
+    ok = [o for o in offs if o[4] and (vendors is None or o[0] in vendors)]
+    return min(ok, key=lambda o: o[1]) if ok else None
+
+
+def fmt(o):
+    return f"{o[0]} ${o[1]:.2f} ({o[3]} @ {o[2]:.4g})" if o else ""
+
+
+def alt_note(r, o, text):
+    """Name the approved alternate when the chosen offer prices one instead of the schematic MPN."""
+    alt = {"Mouser": r["mouser_mpn"], "Digi-Key": r["digikey_priced_mpn"]}.get(o[0]) if o else ""
+    a, m = norm(alt), norm(r["mpn"])
+    same = a.startswith(m) or m.startswith(a)   # same part under the maker's full / short number (JST (LF)(SN))
+    return f"{text} via approved alternate {alt}" if alt and not same else text
+
+
+def add_cost_cols(rows):
+    """Fill COST_COLS per row from the MPN's whole demand (rows of one MPN share the values)."""
+    need = mpn_demand(rows)
+    for r in rows:
+        for k in COST_COLS:
+            r[k] = ""
+        if r["mpn"] not in need or r["dnp"]:
+            continue
+        q = need[r["mpn"]][0]
+        r["mpn_qty_1set"] = q
+        flags = []
+        for n, ka, ku in ((1, "cheapest_instock_1set", "us_route_1set"), (10, "cheapest_instock_10set", "us_route_10set")):
+            offs = offers(r, q * n)
+            best, us = pick(offs), pick(offs, {"Mouser", "Digi-Key"})
+            r[ka] = alt_note(r, best, fmt(best)) or "TBD: no stock at LCSC, Mouser or Digi-Key"
+            if us:
+                r[ku] = alt_note(r, us, fmt(us))
+            else:
+                r[ku] = ("none at Mouser / Digi-Key; " + fmt(best)) if best else "TBD: no stock at LCSC, Mouser or Digi-Key"
+            flags.append("no stock" if not best else ("no US stock" if not us else "ok"))
+        r["supply_flag"] = flags[0] if flags[0] == flags[1] else f"{flags[0]} (10 sets: {flags[1]})"
+
+
 def set_cost(path=OUT):
+    """Print the cost of one PDM set and of 10 sets per source.
+
+    Rule A (2026-11-24, kept for the old-vs-new comparison): per CSV line, each line bought at no less than its first
+    price break, stock ignored. Rule B (2026-11-30): per MPN (all boards together), stock must cover the quantity;
+    US route = cheapest in-stock of Mouser / Digi-Key, else LCSC in stock, else TBD."""
+    rows = list(csv.DictReader(open(path, encoding="utf-8")))
+    print("Rule A (per line, stock ignored), one set:")
+    set_cost_rule_a(rows)
+    need = mpn_demand(rows)
+    for n in (1, 10):
+        tot = {"LCSC": 0.0, "Mouser": 0.0, "Digi-Key": 0.0, "us_route": 0.0, "any": 0.0}
+        gaps = {k: [] for k in tot}
+        lcsc_us = 0.0
+        for mpn, (q, r) in sorted(need.items()):
+            if mpn in SKIP_COST:
+                continue
+            offs = offers(r, q * n)
+            for name, _, _ in VENDORS:
+                o = pick(offs, {name})
+                if o:
+                    tot[name] += o[1]
+                else:
+                    gaps[name].append(mpn)
+            best = pick(offs)
+            us = pick(offs, {"Mouser", "Digi-Key"}) or best
+            for k, o in (("any", best), ("us_route", us)):
+                if o:
+                    tot[k] += o[1]
+                else:
+                    gaps[k].append(mpn)
+            if us and us[0] == "LCSC":
+                lcsc_us += us[1]
+        print(f"Rule B (per MPN, in stock only), {n} set(s):")
+        for k, v in tot.items():
+            print(f"  {k}: ${v:.2f}" + (f" (not in stock / not listed for {len(gaps[k])} MPNs: {', '.join(gaps[k])})"
+                                        if gaps[k] else ""))
+        print(f"  us_route incl. {LCSC_US_DUTY:.0%} US duty on its LCSC lines (${lcsc_us:.2f}, ASSUMED): "
+              f"${tot['us_route'] + lcsc_us * LCSC_US_DUTY:.2f}")
+    return tot
+
+
+def set_cost_rule_a(rows):
     """Print the cost of exactly one PDM set of fitted parts per source (rule: buy())."""
     tot = {"lcsc": 0.0, "mouser": 0.0, "digikey": 0.0, "best_us": 0.0}
     miss = {"lcsc": [], "mouser": [], "digikey": []}
-    for r in csv.DictReader(open(path, encoding="utf-8")):
-        if r["dnp"] or not r["mpn"] or r["mpn"] == "7461084":   # DNP, non-parts, press-fit terminals (Dan's)
+    for r in rows:
+        if r["dnp"] or not r["mpn"] or r["mpn"] in SKIP_COST:   # DNP, non-parts, press-fit terminals (Dan's)
             continue
         q = int(r["qty_per_pdm"])
         got = {"lcsc": buy(r["lcsc_usd_price_breaks"], q), "mouser": buy(r["mouser_usd_price_breaks"], q),
@@ -212,7 +336,7 @@ def main(argv):
     cli = arg("--kicad-cli") or KICAD_CLI
     offline, refresh = "--offline" in argv, "--refresh-lcsc" in argv
     date = arg("--date") or datetime.date.today().isoformat()
-    lcsc_known, dist_known = {}, {}
+    lcsc_known, dist_known, octo_known = {}, {}, {}
     if os.path.exists(OUT):
         with open(OUT, encoding="utf-8", newline="") as fh:
             for r in csv.DictReader(fh):
@@ -224,8 +348,15 @@ def main(argv):
                                                             r.get("lcsc_read") or old_date])
                 if r.get("mpn") and r.get("dist_read"):
                     dist_known.setdefault(norm(r["mpn"]), {k: r.get(k, "") for k in DIST_COLS})
+                if r.get("mpn") and r.get("octopart_read"):
+                    octo_known.setdefault(norm(r["mpn"]), {k: r.get(k, "") for k in OCTO_COLS})
     if arg("--dist"):
         dist_known.update(read_dist(arg("--dist"), arg("--over"), date))
+    if arg("--octo"):
+        with open(arg("--octo"), encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                octo_known[norm(r["mpn"])] = {"octopart_url": r["url"], "octopart_read": r["read"],
+                                              "octopart_auth_instock": r["auth_instock"] or "no authorized in-stock offer on the search page"}
     rows, looked = [], {}
     for board, sch, per_pdm in BOARDS:
         for refs, f in group(export_bom(cli, sch)):
@@ -262,7 +393,9 @@ def main(argv):
             if norm(row["digikey_priced_mpn"]) == norm(mpn):
                 row["digikey_priced_mpn"] = ""
             row.update(zip(["lcsc_url", "mouser_url", "digikey_url", "dist_read_url"], urls(row)))
+            row.update(octo_known.get(norm(mpn), dict.fromkeys(OCTO_COLS, "")) if mpn else dict.fromkeys(OCTO_COLS, ""))
             rows.append(row)
+    add_cost_cols(rows)
     buf = io.StringIO()
     w = csv.DictWriter(buf, HEADER, lineterminator="\n")
     w.writeheader()

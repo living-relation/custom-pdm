@@ -3,7 +3,7 @@
 Written 2026-11-11 on branch `feat/parts-audit` (from main d319ad3). Stock and prices were checked 2026-11-10 to 2026-11-11.
 This file lists what the design really needs and where each rating came from. It makes no choices: the choices it offered are in section 3, each now marked with its decision (`DECISIONS.md` 2026-11-11 to 2026-11-14).
 Progress and open items are not repeated here: see the memory-store `BACKLOG.md` (AGENTS.md role table) and `DECISIONS.md`.
-Machine-readable copy of the board tables, one row per part group with maker / MPN, LCSC, Mouser and Digi-Key part numbers, stock and price breaks (re-read 2026-11-24, section 18): `docs/parts-audit.csv`.
+Machine-readable copy of the board tables, one row per part group with maker / MPN, LCSC, Mouser and Digi-Key part numbers, stock and price breaks (re-read 2026-11-30, section 19; first read 2026-11-24, section 18): `docs/parts-audit.csv`.
 
 Marks: **TBD** = could not be confirmed from a primary source. **Proposal** = a part number I suggest, not one the design names.
 
@@ -700,3 +700,111 @@ bought at no less than its first price break, at the price of the largest break 
 Digi-Key is cheaper than LCSC for one set because the dear chips cost less there (STM32F446RET7 $11.10 vs $21.64,
 LMZM23601V5SILR $5.27 vs $25.14 at quantity 1). The old ASSUMED US buy of $386-419 (LCSC + 15-25 % + $7,
 `docs/assembly-options.md` section 3) is about 35 % too high.
+
+## 19. Re-price of every fitted line (2026-11-30, branch `chore/reprice-2026-11-30`, worker reprice)
+
+Dan (2026-11-30 09:28): reprice every fitted BOM line of the latest designs (main c6a78c9), check stock, find
+alternates for what is out, and price 1 set and 10 sets for the US-bought parts route (build at Spark).
+One set = 2 x board A + 1 x board B + 3 x input board: 55 fitted MPNs, the 6 press-fit terminals priced apart.
+
+**How it was read (all 2026-11-30, read only, no logins, nothing bought):**
+- The schematic BOM still matches the locked fab BOMs: every fitted MPN and quantity in
+  `hardware/fab/*/*-bom-full.csv` equals the `docs/parts-audit.csv` rows (the only differences are fab rows marked
+  "do not fit"). No fab file was changed.
+- LCSC: live product pages for all 54 LCSC numbers (`--refresh-lcsc`); C6828431 (press-fit) has no product data.
+- Mouser and Digi-Key: the trustedparts.com (ECIA) search page per MPN, read with the web fetch tool (mouser.com
+  and digikey.com still block scripted reads, ADR-2026-11-24-dist-data). Cut-tape listings are priced; reel-only
+  stock is named in the notes.
+- Octopart: the octopart.com search page per MPN, read by a script from the page's own embedded data (no login).
+  Column `octopart_auth_instock` lists the authorized sellers with stock for the exact MPN. Octopart lists Mouser /
+  Digi-Key for only some parts, so it is the cross-check and the source for other authorized stock (Arrow, Avnet,
+  Newark, Future, TME), not for the Mouser / Digi-Key columns.
+- Generator: `tools/gen_parts_audit_csv.py --dist <tsv> --over <tsv> --octo <tsv> --date 2026-11-30`; totals:
+  `--set-cost`. New CSV columns: `octopart_url`, `octopart_read`, `octopart_auth_instock`, `mpn_qty_1set`,
+  `cheapest_instock_1set`, `cheapest_instock_10set`, `us_route_1set`, `us_route_10set`, `supply_flag`.
+- New cost rule (rule B): per MPN over all boards; a source counts only if its stock covers the quantity; each buy
+  is at least the first price break (cut tape from 1 piece; Royal Ohm resistors only as 5,000 reels). US route =
+  cheapest in-stock of Mouser / Digi-Key, else LCSC + 35 % US duty (ASSUMED, `docs/assembly-options.md` 5).
+  The 2026-11-24 rule (rule A: per line, stock ignored) is kept in `--set-cost` for the comparison.
+
+**Trap fixed.** On 2026-11-24 five resistor lines were priced at Digi-Key with the schematic's Digi-Key field part,
+which is not a repo-approved alternate; for 0805W8F1001T5E (1 %) and ARG05FTC5101 (1 % thin film) that part is a
+**5 %** YAGEO RC0805JR. Those Digi-Key prices are removed (the lines now buy from LCSC); the YAGEO 1 % parts are
+proposed below instead. Rule: a distributor part counts only if it is the same maker and part, or an approved
+alternate from the fab BOM `Approved alternates` column.
+
+**Totals, old vs new (fitted parts, press-fit terminals apart):**
+
+| Line | Old 1 set (2026-11-24) | New 1 set | New 10 sets |
+|---|---|---|---|
+| US-bought parts route, Mouser / Digi-Key part | $260.47 (rule A, LCSC for 4 lines, no duty) | $239.61 | $1,444.62 |
+| US route, LCSC lines with no US stock (+ 35 % duty, ASSUMED) | - | $16.88 + $5.91 (13 MPNs) | $805.62 + $281.97 (15 MPNs) |
+| **US-bought parts route, total** | **$260.47** | **$262.40** | **$2,532.21** ($253 a set) |
+| + shipping (ASSUMED, as 2026-11-24) | $267 | $269 | TBD |
+| Cheapest in-stock source per MPN (LCSC without duty) | - | $206.05 | $2,023.52 |
+| Press-fit terminals 7461084 x 6 per set (Digi-Key) | - | $23.64 | $198.94 |
+| Not priced: no stock at LCSC, Mouser or Digi-Key | 0 | CL21B105KBFNNNE | CL21B105KBFNNNE, CJS-1200TB1 |
+| Rule A for comparison: LCSC / Digi-Key / Mouser one source | $295.98 / $252.70 / $439.58 | $292.04 / $247.92 / $406.74 | - |
+
+The 10-set LCSC share is mostly the 5 V module: 30 x LMZM23601V5SILR at LCSC $664.88, because Mouser has only 29
+SILT and Digi-Key none. If Digi-Key restocks (its 3,000 reel is $4.36 each) that line drops by about $500.
+
+**Out of stock or not at US distributors (stock for the exact MPN, 2026-11-30):**
+
+| MPN (value) | Boards, qty / set | LCSC | Mouser | Digi-Key | Other authorized (Octopart) | What the cost uses |
+|---|---|---|---|---|---|---|
+| **CL21B105KBFNNNE** (1 uF 50 V X7R 0805) | A, B: 6 | 0 | 0 | 0 | none | **TBD** (no stock anywhere) |
+| **STM32F446RET7** (MCU) | A, B: 3 | 0 | 0 (lead 364 d) | 0 | none (brokers only) | approved RET6, Digi-Key 5,175 |
+| LMZM23601V5SILR (5 V module) | A, B: 3 | 115 | 0 | 0 | none | approved SILT, Mouser 29 (10 sets: LCSC) |
+| CJS-1200TB1 (BOOT switch) | A, B: 3 | 0 | 0 | 7 (Digi-Reel only) | CoreStaff 10, Arrow 5 | Digi-Key 1 set; 10 sets **TBD** |
+| CL21B106KPQNNNE (10 uF 10 V X7R 0805) | A, B: 3 | 55,440 | 0 | 0 | TME, Newark, Onlinecomponents | LCSC |
+| GRM21BZ71A226ME15L (22 uF 10 V X7R 0805) | A, B: 6 | 345 | 0 | 0 | Future 1,000 | LCSC (10 sets: 60 of 345) |
+| BAT54S,215 | A, B, input: 33 | 240,000 | 0 | 0 | Future, TME | approved onsemi BAT54SLT1G, Digi-Key |
+| CL05B104KO5NNNC (100 nF 0402) | A, B: 6 | 16,200 | no stock shown | 0 | Future 20,000 | approved YAGEO CC0402KRX7R7BB104, Mouser |
+| PDZ3.3B,115 | A, B: 3 | 4,960 | 0 | cut tape 0 (6,000 on 3,000 reels) | Arrow / Verical 72,000 | LCSC |
+| PDZ5.1B,115 | A, B: 16 | 6,230 | 87 | 0 | Arrow / Verical 54,000 | Mouser (10 sets: LCSC) |
+| PESD5V0F1BL,315 | A, B: 6 | 120,490 | 0 | 0 | UnikeyIC | LCSC (approved PESD5V0F1BLZ also 0) |
+| PMEG2010AEH,115 | A, B: 3 | 9,790 | 0 | 0 | UnikeyIC | LCSC |
+| BTS700121ESPXUMA1 | B: 4 | 8 | not listed | reel 0 | none | approved XUMA2, Mouser 3,866 / Digi-Key 19,854 |
+| Not listed at Mouser / Digi-Key: 0805CG270J500NT, CGA4J1X7R1H475KT0Y0N, FS55X476K250LRG, TCC0402X7R105K100AT, FRC1206J470 TS, ARG05FTC5101 | A, B | in stock | - | - | - | LCSC |
+| UNI-ROYAL 0805W8F1001T5E / 0805W8F1002T5E | A, B: 3 / 13 | in stock | Royal Ohm reel 0 | not an approved part | TME, Verical | LCSC |
+
+LCSC is out but US stock covers it: 0603WAF1002T5E, BM12B-GHS-TBT, CY15B064J-SXE, MCP2562FD-E/SN, SM8S24CA-Q (and
+74650074R / ECS-80-18-30Q-CES-TR, which LCSC does not list). Thin US stock: ECS-80-18-30Q-CES-TR (Digi-Key 7,
+Mouser 779), MCP2562FD-E/SN (Digi-Key 183), SM8S24CA-Q (Mouser 61, Digi-Key 14,790).
+
+**Alternates (PROPOSALS only: each needs Dan's yes before any BOM or fab change; BACKLOG lines "needs owner
+yes").** Same footprint, same or better ratings, same maker first. Stock is Mouser / Digi-Key on 2026-11-30.
+
+| Line | Proposal | Datasheet | Why it fits |
+|---|---|---|---|
+| CL21B105KBFNNNE 1 uF 50 V X7R 10 % 0805 | 1. YAGEO CC0805KKX7R9BB105 (M 327,915, DK 338,460) | [YAGEO](http://datasheet.octopart.com/CC0805KKX7R9BB105-Yageo-datasheet-177165144.pdf) | 1 uF, 50 V, X7R, 10 %, 0805: same in every rating; $0.30-0.32 each for 6, $0.18-0.19 from 10 |
+| | 2. KEMET C0805C105K5RACTU (M 384,573, DK 96,356) | [KEMET](http://datasheet.octopart.com/C0805C105K5RACTU-KEMET-datasheet-178445679.pdf) | 1 uF, 50 V (5), X7R (R), 10 % (K), 0805; dearer ($0.41 at 10) |
+| | 3. TDK C2012X7R1H105K125AB (out, lead 168 d) | [TDK](http://datasheet.octopart.com/C2012X7R1H105K125AB-TDK-datasheet-175423548.pdf) | same ratings; no stock now (listed for a later order) |
+| CL21B106KPQNNNE 10 uF 10 V X7R 10 % 0805 (LCSC has it) | 1. KEMET C0805C106K8RACTU (DK 5,020) | [KEMET](http://datasheet.octopart.com/C0805C106K8RACTU-KEMET-datasheet-178445679.pdf) | 10 uF, 10 V (8), X7R, 10 %, 0805 |
+| | 2. Murata GRM21BR71A106KA73L (lead 133 d) | [Murata](http://datasheet.octopart.com/GRM21BR71A106KA73L-Murata-datasheet-22122223.pdf) | 10 uF, 10 V, X7R, 10 %, 0805 |
+| | 3. YAGEO CC0805KKX7R6BB106 (lead 140 d) | [YAGEO](http://datasheet.octopart.com/CC0805KKX7R6BB106-Yageo-datasheet-177165144.pdf) | 10 uF, 10 V, X7R, 10 %, 0805 |
+| GRM21BZ71A226ME15L 22 uF 10 V X7R 20 % 0805 | approved CCTC TCC0805X7R226M100FT (LCSC only); Murata GRM21BZ71A226ME15K (same part, 10k reel) also out | [CCTC](http://datasheet.octopart.com/TCC0805X7R226M100FT-CCTC-datasheet-194166500.pdf) | no US in-stock 22 uF 10 V X7R 0805 found (Samsung CL21B226MPQNNNE, TDK C2012X7R1A226M125AC, Taiyo Yuden LMK212BB7226MG-T not listed): buy from LCSC |
+| STM32F446RET7 | see below (RET6 approved; RCT7 proposal) | | |
+| LMZM23601V5SILR | approved SILT only; no other pin-compatible fixed 5 V module checked | | 10 sets: wait for Digi-Key / Mouser stock or buy LCSC |
+| CJS-1200TB1 BOOT switch | Nidec CJS-1200TA1 (M lead 150 d, DK reel 0) | [Nidec](http://datasheet.octopart.com/CJS-1200TA1-Nidec-Copal-datasheet-180925892.pdf) | same CJS-1200 series; land pattern and the A / B letter difference not checked (TBD); out of stock too, so no gain now |
+| 0805W8F1001T5E / 1002 / 4701 (UNI-ROYAL 1 % 1/8 W 0805) | YAGEO RC0805FR-071KL / -0710KL / -074K7L (M 2.3 M / 2.9 M / 0.5 M) | [YAGEO RC](http://datasheet.octopart.com/RC0805FR-071KL-Yageo-datasheet-175887523.pdf) | 1 %, 1/8 W, 0805, thick film: same ratings; cut tape (Royal Ohm sells only 5,000 reels) |
+| FRC1206J470 TS (FOJAN 47 R 5 % 1/4 W 1206) | YAGEO RC1206FR-0747RL (M 153,374, DK 75,889) | [YAGEO RC](http://datasheet.octopart.com/RC1206FR-0747RL-Yageo-datasheet-175887523.pdf) | 47 R, 1/4 W, 1206; 1 % (better than 5 %) |
+| ARG05FTC5101 (Viking 5.1 k 1 % thin film 0805) | YAGEO RT0805FRE075K1L (M 5,947, DK 8,961) | [YAGEO RT](http://datasheet.octopart.com/RT0805FRE075K1L-Yageo-datasheet-176402239.pdf) | 5.1 k, 1 %, thin film, 0805; TCR to be checked against the Viking part (TBD) |
+| 0805CG270J500NT (FH 27 pF 5 % 50 V C0G 0805) | YAGEO CC0805JRNPO9BN270 (M 21,186) | [YAGEO](http://datasheet.octopart.com/CC0805JRNPO9BN270-Yageo-datasheet-182140217.pdf) | 27 pF, 5 %, 50 V, NP0 (C0G), 0805: same |
+| FS55X476K250LRG (PSA 47 uF 25 V X7R 10 % 2220) | TDK C5750X7R1E476M230KB (M 24,692, DK 23,418) | [TDK](http://datasheet.octopart.com/C5750X7R1E476M230KB-TDK-datasheet-175423548.pdf) | 47 uF, 25 V, X7R, 2220, but **20 %** (worse than 10 %): only if Dan accepts the wider tolerance on a bulk cap |
+| PDZ3.3B,115, PESD5V0F1BL,315, PMEG2010AEH,115, CGA4J1X7R1H475KT0Y0N, TCC0402X7R105K100AT | none proposed | | LCSC has each in stock; the checked US candidates were out of stock or weaker (BZX384-B3V3 is 300 mW against the PDZ's 400 mW; PMEG2010EH and PESD5V0F1BLZ out) |
+
+**STM32F446RET7 (0 at LCSC on 2026-11-23; asked again 2026-11-30):**
+- RET7 stock: LCSC 0, Mouser 0, Digi-Key 0 (tray and reel), Newark 0, Avnet 0, Arrow 0, TME 0; Anglia (EMEA) 50;
+  Octopart shows no authorized seller with stock (only brokers: Component Stockers USA 1,601, Hi-Tech 770; not
+  authorized, so not used). Lead time: Mouser "Factory Lead Time: 364 Days", Arrow and Future 52 weeks.
+- Approved alternate STM32F446RET6 (s9a; same die, same LQFP-64, 85 C grade; firmware heat limits set for the fitted
+  part): Digi-Key 5,175 ($10.98 at 1, $8.536 at 10), Newark 4,604, Avnet 4,690, Arrow 3,390; Mouser 0 (364 d). The
+  costs above use it.
+- Other packages of the F446 (VET / ZET, LQFP-100 / 144, UFBGA) are **not** pin compatible. The one pin-compatible
+  part found is **STM32F446RCT7** (same LQFP-64, same pinout and 105 C grade, 256 KB flash instead of 512 KB;
+  [datasheet](http://datasheet.octopart.com/STM32F446RCT7-STMicroelectronics-datasheet-140260407.pdf)): Digi-Key 845
+  ($9.54 at 1), Mouser 0. The 2026-11-23 Renode build of `custompdm_b` uses 188,848 bytes of flash (184 KB, read
+  from the ELF load segments), so it fits today with ~70 KB spare, but it needs a firmware linker change
+  (`STM32F446xC.ld`) and Dan's yes: PROPOSAL only.
