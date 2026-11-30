@@ -99,6 +99,7 @@ first estimate section 4). US stencils (Pololu: "$25 for first 4 square inches, 
   Mouser with `*-bom-full.csv` (Mouser and Digi-Key numbers per line: `docs/parts-audit.csv`), and build there.
   About **$533-720**, about $700 under the JLCPCB plan, and about 2 weeks. Check the STM32F446RET7 stock first (0 at
   LCSC, Mouser and Digi-Key on 2026-11-24).
+- How to build it at Spark (stencil, paste, oven, iron list, risks, tooling): `docs/spark-build.md`.
 - **If Spark's line is not free:** one NextPCB quote (3 orders, B qty 1). Use it only if it lands under $1,165 and
   NextPCB confirms ±0.05 mm press-fit holes, resin-filled vias, ENIG, TG155 and 1 oz inner in writing. Otherwise the
   JLCPCB SMT-only route with the spare B left without its through-hole parts ($1,165-1,321).
