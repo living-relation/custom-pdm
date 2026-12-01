@@ -102,7 +102,7 @@ oven on a spare bare board. None of the three needs pick-and-place.
 
 | Not soldered | Refs | How |
 |---|---|---|
-| Wurth 7461084 press-fit power terminals | A J1, J2; B J1, J3 | arbor press after soldering, board supported under every pin (`hardware/fab/board-b/fab-notes.md`). **Never solder them** (tin-plated press-fit pins oxidise under heat, Wesley 2026-11-30); Spark has no press: section 9 |
+| Wurth 7461084 press-fit power terminals | A J1, J2; B J1, J3 | hand press CPDM-JIG-100 after all soldering, board supported under every pin (section 10). **Never solder them** (tin-plated press-fit pins oxidise under heat, Wesley 2026-11-30) |
 | Do not fit | A U1, U14, D3, D5, D16, D17; B U1, U12, D5, D7, D8, D10 | leave empty (alternate footprints and spare LEDs) |
 
 ## 5. Risks in the dense areas, and how to inspect
@@ -139,7 +139,7 @@ oven on a spare bare board. None of the three needs pick-and-place.
 | Fine-tip iron, and a 100 W+ iron with a big tip | USB-C, Micro-Fit, jumpers; REDCUBE backup | ask Spark |
 | Flux (no-clean), solder wick, IPA | touch-up | ask Spark |
 | X-ray | exposed-pad joints | ask Spark |
-| Arbor press + support plate with 1.75 mm holes | Wurth 7461084 press-fit terminals | ask Spark (Dan's job in every route, `docs/assembly-options.md`) |
+| Hand press CPDM-JIG-100 (printed nest + machined base, crosshead, support blocks, cap, gauge; bought M12 / M16 hardware) | Wurth 7461084 press-fit terminals | Spark makes it (no arbor press at Spark); section 10 |
 | Bench supply with current limit, multimeter, thermal camera or probe | first power-up and load checks | ask Spark |
 | SAC305 Type 4 no-clean paste (fresh, in date) | paste print | ask Spark |
 
@@ -172,10 +172,51 @@ F1 a, F2 a (2026-11-30). Board changes by `tools/pcb_dfm_spark.py` (branch `fix/
 | Vias in pads raise the board price | Small-part vias moved just outside their pads with a short track: A 6 of 7, B 14 of 16, input 15 of 21. Left (no DRC-clean spot): A R59.2; B FB1.2, U22.13; input J1.4-J1.8 (JST GH, 1.25 mm pitch), R26.2. The PROFET / 5 V module thermal vias stay (heat and supply path). All via-in-pad is now **plain, tented on the back, not filled** (fab notes + order remark): the POFV option is gone. |
 | Reference designators on the silkscreen | Shown next to each part, 1.02 mm text, clear of pads, other silk and the edge: A 106 of 140, B 154 of 204, input 56 of 62. The rest (dense 0805 rows) had no clear spot: the assembly drawing `hardware/fab/<board>/<board>-assembly.svg` (fab layer: every reference and value, written by `tools/gen_fab_jlcpcb.py`) covers them; print it at 2:1. |
 | T4 paste for the 0.5 mm LQFP and 0.3 mm pads | Spark has only T3: buy one jar of SAC305 (or Sn63/37) Type 4 for this build. |
-| Press-fit terminals: no press at Spark; soldering them oxidises the tin | Würth has **no solder-type REDCUBE with an M6 internal thread** (the THR internal-thread range is M3-M5, 50-85 A), so a swap means new terminals, holes and enclosure parts. Instead: Dan builds a 3D-printed press (design job started 2026-11-30, its own PR) with a support plate that has clearance holes under every pin. Press after reflow and iron work. |
+| Press-fit terminals: no press at Spark; soldering them oxidises the tin | Würth has **no solder-type REDCUBE with an M6 internal thread** (the THR internal-thread range is M3-M5, 50-85 A), so a swap means new terminals, holes and enclosure parts. Instead: Dan builds the hand press CPDM-JIG-100 (section 10): aluminium support blocks with a 1.75 mm hole under every pin. Press after reflow and iron work. |
 | USB-C on board B could go (SWD only) | Kept (Dan A2 a): dingoConfig and firmware updates use it. |
 | Thin traces on board B / input board raise cost | Not changed: the smallest track is 0.2 mm on every board, inside JLCPCB's standard (no-surcharge) process. Ask Wesley which fab he had in mind. |
 | Board B exclusion zone | The stock dingoPDM no-pour area around the 8 MHz crystal Y1 and the MCU (same on board A): keeps noise off the clock. Left as is. |
 | GND pour spokes, 45 degree / sharp corners, messy input routing | Cosmetic or a few dollars on a 2-layer board: not changed (Wesley: "not necessary but better"). |
 | Hand-build unless 10+ sets | Matches Dan A3 a: Spark hand-builds from bare boards + stencils; paid assembly only if a set lands under $650. |
 
+## 10. Pressing the 7461084 terminals (hand press CPDM-JIG-100)
+
+Spark has no arbor press, so Spark builds a small screw press. Model, checks and sources:
+`tooling/press-fit-jig/` (`MADE-WITH.md` has every number with its Wurth source); STEP files and the assembly drawing:
+`models\custom-pdm-press-jig-revA\revA\`.
+
+- **Force.** Wurth's design guide: 140-250 N per pin on a 1.6 mm ENIG board at the smallest hole of our +-0.05 range
+  (1.425 mm), so up to 2000 N for one 8-pin terminal. Every part is checked at 2500 N.
+- **How it works.** An M16 x 2 screw turns in a tapped steel crosshead on two M12 rods over an aluminium base. It pushes
+  a 10 mm steel ball onto an aluminium cap that sits on the terminal's flat top face only (the thread stays free).
+  Under the board an aluminium support block with 8 holes of 1.75 mm (Wurth: 1.75 -0/+0.1, every pin supported)
+  stands straight on the base. About 4 N m on the screw makes 2500 N (friction 0.15 ASSUMED): a 24 mm socket on a
+  ratchet. One turn = 2 mm; about one turn a second = 120 mm/min (Wurth: 100-250 mm/min).
+- **One nest for both boards.** A and B have their terminals at the same place from the left edge and the top edge
+  (KiCad view), so one printed nest holds both: the board lies on the two blocks and four pads, against two edge stops.
+  The nest sits on two dowels (6 mm and 8 mm, so it only fits one way); it has one hole pair for J1 and one for
+  J2 (A) / J3 (B): the pair you put on the dowels puts that terminal under the screw.
+- **Stop.** Two M16 nuts on the screw land on the crosshead when the terminal body is 0.2 mm above the board
+  (Wurth: about 0.1 mm, never pressed onto the board; the frame gives about 0.05 mm under load, so expect about 0.25).
+
+Set the stop (once per session, or after anything on the screw moved):
+1. Nest on the dowels with the J1 hole pair, no board.
+2. Gauge CPDM-JIG-104 (15.30 mm = board 1.6 + gap 0.2 + body 13.5) on the bare J1 block; cap on the gauge, ball in
+   the cap seat. If the board measures thicker than 1.6 mm at its edge (calipers), put a shim of the difference
+   under the gauge.
+3. Turn the screw down until it just touches the ball (no load).
+4. Run the lower M16 nut down onto the crosshead, lock it with the second nut. Back the screw off about 10 turns and
+   take the cap, ball and gauge out.
+
+Press a terminal (A: J1, J2; B: J1, J3):
+1. Only after reflow and all iron work: never solder or heat a pressed terminal (Wurth). Look at the terminal pins
+   and the holes first.
+2. Stand the terminal on its holes by hand (the pin tips go in).
+3. Board on the nest, its left edge and top edge against the stops.
+4. Nest on the dowels with the hole pair of that terminal.
+5. Cap on the terminal (pocket down), ball in the seat.
+6. Turn the screw down in one go, steady, about one turn a second, until the stop nut lands (the torque jumps). Do
+   not stop half way and go again.
+7. Back the screw off and lift the cap. Check: body square to the board, a small gap under it all round, pin tips
+   showing under the board.
+8. Lift the nest, put it on the other hole pair, press the other terminal.
