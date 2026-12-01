@@ -23,7 +23,7 @@ for r in bom:
         s0 = import_step(f); shs = [s0.moved(Location(tuple(l))) for l in meta["parts"][pn]["locs"]]
     items.append(dict(item=int(r["item"]), qty=int(r["qty"]), pn=pn, desc=r["name"][:44], mat=r["material"][:28], shapes=shs,
                       primary=pn in ("CPDM-JIG-101", "CPDM-JIG-102", "CPDM-JIG-105", "CPDM-JIG-103", "CPDM-JIG-106", "ISO3290-G25-D10"),
-                      no_balloon=not shs))
+                      no_balloon=(not shs) or pn == "ISO3290-G25-D10"))   # the engine finds no balloon anchor on a sphere: item 7 is called out in the step-4 text
 NO = {it["pn"]: it["item"] for it in items}
 # context: board B (bare PCB) on the nest with the J1 terminal pressed, in the jig frame (nest at J1)
 pt, qt = P.term_pq("J1")
@@ -39,7 +39,7 @@ steps = [
          base=[NO["CPDM-JIG-101"]], custom=mv("CPDM-JIG-102", (0, 0, 60))),
     dict(no=3, title="BLOCKS INTO THE NEST, NEST ON THE DOWELS, BOARD ON TOP", subtitle="DOWEL PAIR J1 OR J2/J3 UNDER THE SCREW; BOARD AGAINST THE LEFT + TOP STOPS; TERMINAL PINS IN THEIR HOLES",
          base=[NO["CPDM-JIG-101"], NO["CPDM-JIG-102"]], custom=mv("CPDM-JIG-105", (0, -60, 40)) + mv("CPDM-JIG-106", (0, -60, 65))),
-    dict(no=4, title="CAP + BALL ON THE TERMINAL, PRESS TO THE STOP", subtitle="STOP SET WITH GAUGE CPDM-JIG-104 ON THE BARE BLOCK (DOCS/SPARK-BUILD.MD 9)",
+    dict(no=4, title="CAP + BALL ON THE TERMINAL, PRESS TO THE STOP", subtitle="BALL (ITEM 7) IN THE CAP SEAT; STOP SET WITH GAUGE CPDM-JIG-104 ON THE BARE BLOCK (DOCS/SPARK-BUILD.MD 10)",
          base=[NO["CPDM-JIG-101"], NO["CPDM-JIG-102"], NO["CPDM-JIG-105"], NO["CPDM-JIG-106"]], custom=mv("CPDM-JIG-103", (0, 0, 10)) + mv("ISO3290-G25-D10", (0, -40, 22)) + mv("CPDM-JIG-104", (0, 0, 30))),   # ball pulled out in front of the crosshead so it shows
 ]
 for st in steps: st["balloon_base"] = []
