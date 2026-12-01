@@ -23,6 +23,8 @@ try {
     if ($LASTEXITCODE) { throw 'pcb_bom_fields.py failed' }
     & $py9 "$repo\tools\pcb_models_input_board.py" input-board.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak' }   # 2026-11-24: J2 Molex STEP
     if ($LASTEXITCODE) { throw 'pcb_models_input_board.py failed' }
+    & $py9 "$repo\tools\pcb_dfm_spark.py" input-board.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # dfm-spark 2026-11-30: vias out of pads, refdes on silk (Wesley; Dan A1 a)
+    if ($LASTEXITCODE) { throw 'pcb_dfm_spark.py failed' }
     & $kc10 sch erc -o "$Out\ib-erc.rpt" input-board.kicad_sch | Select-Object -Last 1
     & $kc10 pcb drc --schematic-parity -o "$Out\ib-drc.rpt" input-board.kicad_pcb | Select-Object -Last 2
     Set-Content -Path input-board.kicad_pro -Value $pro -NoNewline -Encoding utf8

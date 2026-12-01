@@ -92,6 +92,8 @@ try {
     if ($LASTEXITCODE) { throw 'hw_5v_module.py pcb failed' }
     & $py9 "$repo\tools\tlv_unused.py" pcb DingoPDM.kicad_pcb "$Out\board-a-tlv.net" 2>&1 | Where-Object { $_ -notmatch 'memory leak' }   # tlvunused: OUT-IN- tracks, IN+ GND vias
     if ($LASTEXITCODE) { throw 'tlv_unused.py pcb failed' }
+    & $py9 "$repo\tools\pcb_dfm_spark.py" DingoPDM.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # dfm-spark 2026-11-30: small-part vias out of pads, refdes on silk (Wesley; Dan A1 a)
+    if ($LASTEXITCODE) { throw 'pcb_dfm_spark.py failed' }
     & $py9 "$repo\tools\pcb_stackup.py" DingoPDM.kicad_pcb A   # orderprep 2026-11-22: stackup copper = the ordered copper (tools/copper_order.py)
     if ($LASTEXITCODE) { throw 'pcb_stackup.py failed' }
     Remove-Item -Force "$b\BTS700n_1EPP.kicad_sch"

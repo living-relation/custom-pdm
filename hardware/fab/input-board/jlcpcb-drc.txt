@@ -11,7 +11,7 @@ Worst values from the copper:
   via annular ring min                                   0.200 mm  (JLCPCB 0.05 mm)  ok  
   PTH pad annular ring min                               0.240 mm  (JLCPCB 0.18 mm)  ok  J2
   drill min                                              0.400 mm  (JLCPCB 0.15 mm)  ok  
-  hole-to-hole gap min (via-via)                         0.400 mm  (JLCPCB 0.2 mm)  ok  via  / via
+  hole-to-hole gap min (via-via)                         0.644 mm  (JLCPCB 0.2 mm)  ok  via  / via
   hole-to-hole gap min (pad holes, other footprints)     0.939 mm  (JLCPCB 0.45 mm)  ok  via  / pad J2
 
 DRC with JLCPCB's limits as the only rules (count, worst actual, examples):

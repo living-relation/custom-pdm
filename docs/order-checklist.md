@@ -66,7 +66,7 @@ Why board A gets 1 oz inner copper too: at the default 0.5 oz the copper screen 
 | Inner Copper Weight | **1 oz** (NOT the default: change it) |
 | Specify Stackup | No (the default: JLCPCB's standard stackup) |
 | Material Type | **FR4 TG155** (NOT the default: change it; board B runs near 118 C at full load) |
-| Via Covering | **Epoxy Filled & Capped** (JLCPCB may call it "via-in-pad" / POFV): 58 vias sit inside solder pads |
+| Via Covering | **Tented** (NOT epoxy filled / POFV; Dan A1 a, 2026-11-30): the vias still inside pads are plain thermal vias, tented on the back; see the fab-notes "Via covering" line and paste the order remark |
 | Via Plating Method | Not Specified (the default) |
 | Mark on PCB | Remove Mark (the default) |
 | Electrical Test, Board Outline Tolerance, Min via hole size/diameter | leave the defaults |
@@ -122,7 +122,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D3, R3, R12,
 
 - The **press-fit holes**: finished 1.475 mm +-0.05 mm, and how thick the copper on the hole wall is. The terminal maker (Wurth) wants 25-60 um; JLCPCB publishes an 18 um average. If they answer "under 25 um", do not approve: tell Claude.
 - Board thickness not below 1.6 mm.
-- Epoxy-filled and capped vias as asked.
+- Vias tented, not filled (no POFV charge).
 
 ### 8. What arrives NOT fitted, and how to fit it
 
@@ -159,7 +159,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D3, R3, R12,
 | Inner Copper Weight | **1 oz** (NOT the default: change it) |
 | Specify Stackup | No (the default: JLCPCB's standard stackup) |
 | Material Type | **FR4 TG155** (NOT the default: change it; board B runs near 118 C at full load) |
-| Via Covering | **Epoxy Filled & Capped** (JLCPCB may call it "via-in-pad" / POFV): 151 vias sit inside solder pads |
+| Via Covering | **Tented** (NOT epoxy filled / POFV; Dan A1 a, 2026-11-30): the vias still inside pads are plain thermal vias, tented on the back; see the fab-notes "Via covering" line and paste the order remark |
 | Via Plating Method | Not Specified (the default) |
 | Mark on PCB | Remove Mark (the default) |
 | Electrical Test, Board Outline Tolerance, Min via hole size/diameter | leave the defaults |
@@ -218,7 +218,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D5, R3, U1, 
 
 - The **press-fit holes**: finished 1.475 mm +-0.05 mm, and how thick the copper on the hole wall is. The terminal maker (Wurth) wants 25-60 um; JLCPCB publishes an 18 um average. If they answer "under 25 um", do not approve: tell Claude.
 - Board thickness not below 1.6 mm.
-- Epoxy-filled and capped vias as asked. 1 oz inner copper as selected.
+- Vias tented, not filled (no POFV charge). 1 oz inner copper as selected.
 - Ask at quote time: T1-T4 sit close to the U8-U11 chips (their outlines overlap on the drawing); can they place both? (BACKLOG 2026-11-19 "PCB order blockers".)
 
 ### 8. What arrives NOT fitted, and how to fit it
@@ -253,7 +253,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D5, R3, U1, 
 | Silkscreen | White |
 | Surface Finish | ENIG (gold thickness: leave the default) |
 | Outer Copper Weight | 1 oz |
-| Via Covering | **Epoxy Filled & Capped** (JLCPCB may call it "via-in-pad" / POFV): 21 vias sit inside solder pads |
+| Via Covering | **Tented** (NOT epoxy filled / POFV; Dan A1 a, 2026-11-30): the vias still inside pads are plain thermal vias, tented on the back; see the fab-notes "Via covering" line and paste the order remark |
 | Mark on PCB | Remove Mark (the default) |
 | Electrical Test, Board Outline Tolerance, Min via hole size/diameter, Via Plating Method | leave the defaults |
 | Gold Fingers, Castellated Holes | No |
@@ -286,7 +286,7 @@ Every line has an LCSC number: all lines should match by themselves.
 
 ### 7. What JLCPCB must confirm before they build
 
-- Epoxy-filled and capped vias as asked. Nothing else.
+- Vias tented, not filled (no POFV charge). Nothing else.
 
 ### 8. What arrives NOT fitted: the pull-up / pull-down solder jumpers
 
