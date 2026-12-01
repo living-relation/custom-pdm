@@ -84,8 +84,18 @@ def gauge():
     return cyl(0, 0, P.GAUGE_D, 0, P.GAUGE_H)
 
 
-def ball():
-    return Sphere(P.BALL_D / 2)
+def ball():   # sphere dia 10 revolved from two quarter arcs, so it carries an equator edge (drawing balloon anchor)
+    from build123d import BuildPart, BuildSketch, BuildLine, CenterArc, Line, make_face, revolve, Plane, Axis
+    r = P.BALL_D / 2
+    with BuildPart() as b:
+        with BuildSketch(Plane.XZ):
+            with BuildLine():
+                a1 = CenterArc((0, 0), r, -90, 90)
+                a2 = CenterArc((0, 0), r, 0, 90)
+                Line(a2 @ 1, a1 @ 0)
+            make_face()
+        revolve(axis=Axis.Z)
+    return b.part.solids()[0]
 
 
 # placements (jig frame) -------------------------------------------------------------

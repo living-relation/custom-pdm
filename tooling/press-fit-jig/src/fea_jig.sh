@@ -9,11 +9,11 @@
 set -euo pipefail
 QF="$CAD_HOME/tools/quick_fea.py"; PY="$SIM_VENV/bin/python"; R="$RUN_DIR"; O="$R/fea"; mkdir -p "$O"
 AL="--E 68900 --nu 0.33 --yield 276"
-for sz in 1.0 0.5; do
+for sz in 1.0 0.7; do      # 0.5 runs over 6 min a case on DansPC; 1.0 -> 0.7 is the mesh check
   $PY "$QF" "$R/fea_block.step" --fix z:min --load z:16 --force 0,0,-2500 $AL --size $sz --out "$O/block_top_s$sz"
   $PY "$QF" "$R/fea_block_pinfield.step" --fix z:min --load z:16.5 --force 0,0,-2500 $AL --size $sz --out "$O/block_pinfield_s$sz"
 done
-for sz in 0.8 0.4; do
+for sz in 0.8 0.5; do
   $PY "$QF" "$R/fea_cap.step" --fix z:5 --load z:max --force 0,0,-2500 $AL --size $sz --out "$O/cap_s$sz"
 done
 $PY - "$O" <<'EOF'
