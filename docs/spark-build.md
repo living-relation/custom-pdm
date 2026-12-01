@@ -16,7 +16,7 @@ or runs; nothing here assumes it.
   oven pass. No BGA, no 0201, no QFN. The smallest passives are three 0402 caps per board A / B; the finest pitch
   is the 0.5 mm LQFP-64 MCU. Nothing needs a pick-and-place machine.
 - **The hard parts are the exposed pads**: 8 PROFET switches on board B and 4 on each board A have a big thermal pad
-  under the body on filled vias into the +12 V copper, and the TI 5 V module (MicroSiP, 0.6 mm pitch) has its pads
+  under the body on plain thermal vias (tented on the back, not filled) into the +12 V copper, and the TI 5 V module (MicroSiP, 0.6 mm pitch) has its pads
   fully under the body. These must go through the oven (or hot air with board preheat), and their joints can only be
   checked by X-ray or by testing.
 - **Board B is the heaviest to reflow**: about 127 cm2 of +12 V and 122 cm2 of GND copper (all four 1 oz layers
@@ -40,7 +40,7 @@ Later boards of the same design go faster.
 | Finest pitch | 1.25 mm (J1 JST GH) | 0.5 mm (U4 LQFP-64, pads 0.3 mm) | 0.5 mm (U4 LQFP-64, pads 0.3 mm) |
 | Leadless (pads under body) | 0 | 3: U21 MicroSiP-10 (0.6 mm), D26, D27 | 3: U27 MicroSiP-10 (0.6 mm), D29, D30 |
 | Exposed thermal pad (leaded) | 0 | 4 TDSO-14 (U8, U10, U11, U13) + D2 (DO-218AB tab 10.7 x 9.8 mm) | 4 TSDSO-24 (U8-U11) + 4 TDSO-14 (U23-U26) + D2 |
-| Via-in-pad (filled, capped) | 21 | 58 (12 in each TDSO) | 151 (21 in each TSDSO, 12 in each TDSO) |
+| Via-in-pad (plain, back tented; was filled + capped, section 9) | 6 (J1 x5, R26) | 55 (12 in each TDSO + U21 6 + R59) | 140 (21 in each TSDSO, 12 in each TDSO, U27 6, FB1, U22) |
 | Sides | top only | top only | top only |
 | Through-hole | J2 Micro-Fit 2x6 (iron) | J5 USB-C (iron); J1, J2 press-fit | J2 USB-C (iron); T1-T8 REDCUBE THR (oven); J1, J3 press-fit |
 | BGA | none | none | none |
@@ -94,7 +94,7 @@ oven on a spare bare board. None of the three needs pick-and-place.
 
 | Oven or hot air with preheat only (no iron) | Refs | Why |
 |---|---|---|
-| PROFET switches, exposed pad | A U8, U10, U11, U13 (TDSO-14); B U8-U11 (TSDSO-24), U23-U26 (TDSO-14) | the +12 V supply goes only through the pad under the body, on 12-21 filled vias into the big +12 V copper |
+| PROFET switches, exposed pad | A U8, U10, U11, U13 (TDSO-14); B U8-U11 (TSDSO-24), U23-U26 (TDSO-14) | the +12 V supply goes only through the pad under the body, on 12-21 plain thermal vias into the big +12 V copper |
 | TI 5 V module, MicroSiP-10 | A U21, B U27 | all pads under the body, 0.3 mm wide |
 | SOD-882 ESD diodes (1.0 x 0.6 mm, leadless) | A D26, D27; B D29, D30 | pads under the body |
 | TVS diode DO-218AB | A D2, B D2 | 10.7 x 9.8 mm tab on the GND copper: too much heat for an iron |
@@ -102,7 +102,7 @@ oven on a spare bare board. None of the three needs pick-and-place.
 
 | Not soldered | Refs | How |
 |---|---|---|
-| Wurth 7461084 press-fit power terminals | A J1, J2; B J1, J3 | hand press CPDM-JIG-100 after all soldering, board supported under every pin (section 9) |
+| Wurth 7461084 press-fit power terminals | A J1, J2; B J1, J3 | hand press CPDM-JIG-100 after all soldering, board supported under every pin (section 10). **Never solder them** (tin-plated press-fit pins oxidise under heat, Wesley 2026-11-30) |
 | Do not fit | A U1, U14, D3, D5, D16, D17; B U1, U12, D5, D7, D8, D10 | leave empty (alternate footprints and spare LEDs) |
 
 ## 5. Risks in the dense areas, and how to inspect
@@ -139,7 +139,7 @@ oven on a spare bare board. None of the three needs pick-and-place.
 | Fine-tip iron, and a 100 W+ iron with a big tip | USB-C, Micro-Fit, jumpers; REDCUBE backup | ask Spark |
 | Flux (no-clean), solder wick, IPA | touch-up | ask Spark |
 | X-ray | exposed-pad joints | ask Spark |
-| Hand press CPDM-JIG-100 (printed nest + machined base, crosshead, support blocks, cap, gauge; bought M12 / M16 hardware) | Wurth 7461084 press-fit terminals | Spark makes it (no arbor press at Spark); section 9 |
+| Hand press CPDM-JIG-100 (printed nest + machined base, crosshead, support blocks, cap, gauge; bought M12 / M16 hardware) | Wurth 7461084 press-fit terminals | Spark makes it (no arbor press at Spark); section 10 |
 | Bench supply with current limit, multimeter, thermal camera or probe | first power-up and load checks | ask Spark |
 | SAC305 Type 4 no-clean paste (fresh, in date) | paste print | ask Spark |
 
@@ -161,7 +161,25 @@ oven on a spare bare board. None of the three needs pick-and-place.
   (0.15-0.18 mm over T1-T8, 0.12 mm elsewhere; step stencils are framed only at JLCPCB). Default: plain 0.12 mm.
 - No board change is proposed: nothing measured here blocks a hand build.
 
-## 9. Pressing the 7461084 terminals (hand press CPDM-JIG-100)
+## 9. Wesley's review (2026-11-30) and what changed
+
+Wesley (Spark SMT line) reviewed the layouts (not the schematics) on 2026-11-30; Dan's answers A1 a, A2 a, A3 a,
+F1 a, F2 a (2026-11-30). Board changes by `tools/pcb_dfm_spark.py` (branch `fix/dfm-spark`); DRC before / after:
+0 active violations, 0 unconnected on all three boards.
+
+| Wesley's point | Change |
+|---|---|
+| Vias in pads raise the board price | Small-part vias moved just outside their pads with a short track: A 6 of 7, B 14 of 16, input 15 of 21. Left (no DRC-clean spot): A R59.2; B FB1.2, U22.13; input J1.4-J1.8 (JST GH, 1.25 mm pitch), R26.2. The PROFET / 5 V module thermal vias stay (heat and supply path). All via-in-pad is now **plain, tented on the back, not filled** (fab notes + order remark): the POFV option is gone. |
+| Reference designators on the silkscreen | Shown next to each part, 1.02 mm text, clear of pads, other silk and the edge: A 106 of 140, B 154 of 204, input 56 of 62. The rest (dense 0805 rows) had no clear spot: the assembly drawing `hardware/fab/<board>/<board>-assembly.svg` (fab layer: every reference and value, written by `tools/gen_fab_jlcpcb.py`) covers them; print it at 2:1. |
+| T4 paste for the 0.5 mm LQFP and 0.3 mm pads | Spark has only T3: buy one jar of SAC305 (or Sn63/37) Type 4 for this build. |
+| Press-fit terminals: no press at Spark; soldering them oxidises the tin | Würth has **no solder-type REDCUBE with an M6 internal thread** (the THR internal-thread range is M3-M5, 50-85 A), so a swap means new terminals, holes and enclosure parts. Instead: Dan builds the hand press CPDM-JIG-100 (section 10): aluminium support blocks with a 1.75 mm hole under every pin. Press after reflow and iron work. |
+| USB-C on board B could go (SWD only) | Kept (Dan A2 a): dingoConfig and firmware updates use it. |
+| Thin traces on board B / input board raise cost | Not changed: the smallest track is 0.2 mm on every board, inside JLCPCB's standard (no-surcharge) process. Ask Wesley which fab he had in mind. |
+| Board B exclusion zone | The stock dingoPDM no-pour area around the 8 MHz crystal Y1 and the MCU (same on board A): keeps noise off the clock. Left as is. |
+| GND pour spokes, 45 degree / sharp corners, messy input routing | Cosmetic or a few dollars on a 2-layer board: not changed (Wesley: "not necessary but better"). |
+| Hand-build unless 10+ sets | Matches Dan A3 a: Spark hand-builds from bare boards + stencils; paid assembly only if a set lands under $650. |
+
+## 10. Pressing the 7461084 terminals (hand press CPDM-JIG-100)
 
 Spark has no arbor press, so Spark builds a small screw press. Model, checks and sources:
 `tooling/press-fit-jig/` (`MADE-WITH.md` has every number with its Wurth source); STEP files and the assembly drawing:
