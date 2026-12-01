@@ -89,6 +89,7 @@ try {
     Run-Py9 (Join-Path $Repo "tools\hw_protect.py") pcb $Pcb "$Out\board-b.net" B   # hwprotect: new parts placed + connected
     Run-Py9 (Join-Path $Repo "tools\hw_5v_module.py") pcb $Pcb "$Out\board-b.net" B   # hw5v: TSR out, 125 C module in its outline (last stage)
 
+    Run-Py9 (Join-Path $Repo "tools\pcb_dfm_spark.py") $Pcb                    # dfm-spark 2026-11-30: small-part vias out of pads, refdes on silk (Wesley; Dan A1 a)
     Run-Py9 (Join-Path $Repo "tools\pcb_models_board_b.py") $Pcb               # orderprep 2026-11-22: U8-U11 3D body = Models/PG-TSDSO-24_bestguess.step (tools/tsdso24_model.py)
     Run-Py9 (Join-Path $Repo "tools\pcb_stackup.py") $Pcb B                    # orderprep 2026-11-22: stackup copper = the ordered copper (Dan c1 = a: 1 oz inner)
     python (Join-Path $Repo "tools\drc_erc_waivers.py") B                      # drcclean 2026-11-23: DRC / ERC review stage (last; docs/drc-erc-review.md)
