@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 532f59a
+Last_Verified_SHA: 6aa6eec
 Updated: 2026-12-01 -- claude-cloud-coordinator
 
 ## Current Goal
@@ -14,7 +14,7 @@ Updated: 2026-12-01 -- claude-cloud-coordinator
 
 ## Next Single Step
 - [NEXT] Waiting on Dan: H2 press-fit holes closer than Wurth's 3 mm to parts / edge (a accept for prototypes, watch for cracks (rec) / b move parts or holes: board + enclosure change); press CPDM-JIG-100 merged (PR #181): buy hardware, print the nest
-- [NEXT] E2 a: open the handbuilt-cad PR with drawing-engine patch v2 (WSL ~/scratch/bomoverlap/bom-overflow.patch), merge when green; boards quoted at JLCPCB 2026-12-01 (one set USD 207.27 + 25.51 shipping, ADR-2026-12-01-dan-answers)
+- [NEXT] Boards are order-ready for the Spark build: one set of bare boards USD 207.27 + 25.51 shipping at JLCPCB (ADR-2026-12-01-dan-answers); order when Dan says go. E2 done: handbuilt-cad PR #94 merged (11780e5)
 - [NEXT] Waiting on Dan: E3 b = enclosure drawing revF.02 stays unlocked until he says lock
 
 ## Pointers
