@@ -17,7 +17,7 @@ to Fusion folder `electronics-2026-11-23b` (board-A / board-B / input-board, v1 
 | Nets with 2+ pads (split / merged / pins missing) | 116 / 116 (0 / 0 / 0; was 113: the 3 op-amp ties) | 139 / 139 (0 / 0 / 0) | 36 / 36 (0 / 0 / 0) |
 | Pads | 528 / 517 (same 11 paste-only openings) | 798 / 755 (same 43) | 159 / 159 |
 | Vias | 328 / 328 (was 325) | 678 / 678 | 117 / 117 (was 136) |
-| Copper layers, outline | 4 / 4, 72.39 x 95.25 mm | 4 / 4, 111.39 x 95.25 mm | 2 / 2, 66.0 x 64.0 mm |
+| Copper layers, outline | 4 / 4, 72.39 x 95.25 mm (checked then; now 72.64 x 96.80, presfit-edge 2026-12-01, Fusion import not re-run) | 4 / 4, 111.39 x 95.25 mm (now 111.64 x 96.80) | 2 / 2, 66.0 x 64.0 mm |
 
 Fusion DRC (JLC rules) and ERC, what changed against section 3 / 4 (raw lists `docs/fusion-check/drc-*.txt`, `erc-*.txt`):
 

@@ -160,7 +160,7 @@ harness wire pads (A J3, B J6) are Dan's in every route, so they are left out of
 | Need per PDM | 2 | 1 | 3 |
 | Bare boards (smallest lot) | 5 | 5 | 5 |
 | Assembled (smallest lot) | 2 | **2** (JLCPCB minimum is 2: 1 spare B) | 3 |
-| Layers, size | 4, 72.4 x 95.3 mm | 4, 111.4 x 95.3 mm | 2, 66.1 x 64.1 mm |
+| Layers, size | 4, 72.7 x 96.8 mm | 4, 111.7 x 96.8 mm | 2, 66.1 x 64.1 mm |
 | Special fab items | ENIG, 1 oz inner, TG155, epoxy-filled vias (58), press-fit holes | same (151 filled vias) | ENIG, epoxy-filled vias (21) |
 | JLCPCB BOM lines / placed parts | 44 / 129 | 47 / 194 | 7 / 46 |
 | Basic / extended lines (`docs/parts-audit.md` 13.2; unknown = extended, ASSUMED) | 8 / 35 + 1 global | 8 / 37 + 2 global | 4 / 3 |

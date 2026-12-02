@@ -8,12 +8,17 @@ STEP 7461084 (rev1) (hardware/board-b-max/Models/). Units mm. Frames:
   jig frame (origin on the screw axis at the base top, X = p - p_t, Y = q - q_t for the terminal t under the screw)."""
 
 # --- boards (KiCad, edge line centres) ---
-X0, Y0 = -37.846, -33.274            # KiCad coords of the board top-left corner (both boards)
-BOARD_W = {"A": 72.39, "B": 111.39}  # u size
-BOARD_H = 95.25                      # v size (both)
+# presfit-edge (2026-12-01, Dan H2, tools/pcb_presfit_edge.py): both outlines grew 0.25 to the left and 1.55 to the top so
+# every press-fit hole wall keeps Wurth's 3 mm to the edge; parts kept their KiCad coordinates, so every u / v below moved
+# by (+0.25, +1.55) against the old 72.39 / 111.39 x 95.25 outline. The top edge carries arc notches r 5.0 for the lid-screw
+# bosses (A: 4, two of them on the top corners; B: 2): the stops stay straight walls, the board bears on the straight rest
+# of its top edge and on its left edge (check_jig.py check 7).
+X0, Y0 = -38.096, -34.824            # KiCad coords of the board top-left corner (both boards)
+BOARD_W = {"A": 72.64, "B": 111.64}  # u size
+BOARD_H = 96.80                      # v size (both)
 T_PCB = 1.6                          # fab-notes.md thickness (the KiCad stackup sums 1.77; the fab order is 1.6)
-TERM = {"J1": (13.208, 60.452),      # board A J1 / board B J1 (u, v)
-        "J2": (7.366, 6.096)}        # board A J2 / board B J3
+TERM = {"J1": (13.458, 62.002),      # board A J1 / board B J1 (u, v)
+        "J2": (7.616, 7.646)}        # board A J2 / board B J3
 PIN_DU = (-3.81, -1.27, 1.27, 3.81)  # pad offsets from the footprint centre (footprint M6_Hole_8Pin_7461084)
 PIN_DV = (-3.81, 3.81)
 
@@ -42,10 +47,10 @@ BOSS_HALF = 8.0        # square aluminium support block (CPDM-JIG-106) around ea
 #   (a printed PETG boss reached SF 1.30 peak / 1.86 at the 99.9 % stress in the quick FEA at 2500 N: below 2)
 #   The nest pocket is the block size (light press; scrape the print to fit).
 PAD_D = 10.0
-PADS = [(66.0, 6.0), (66.0, 89.0), (106.0, 21.3), (106.0, 68.0)]  # extra support pads (u, v); the u 106 pads sit
-#   between board B's REDCUBE THR pin fields (bottom leads at u 102.7-109.7, v 6.2-13.2 / 29.5-36.5 / 52.8-59.8 / 76.1-83.1)
+PADS = [(66.25, 7.55), (66.25, 90.55), (106.25, 22.85), (106.25, 69.55)]  # extra support pads (u, v); the u 106.25 pads sit
+#   between board B's REDCUBE THR pin fields (bottom leads at u 102.95-109.95, v 7.75-14.75 / 31.05-38.05 / 54.35-61.35 / 77.65-84.65)
 HOLE_DEPTH = 6.0       # support holes (pins stick out about 1.7 below the board)
-NEST_P = (-WALL_T, 114.4)          # p range
+NEST_P = (-WALL_T, 114.65)         # p range
 NEST_Q = (-(BOARD_H + 4.0), 12.0)  # q range
 DOWEL = [(6.0, (45.0, 12.0)), (8.0, (45.0, -30.0))]  # (dia, jig XY) of the two base dowels; two sizes = one way only
 DOWEL_HOLE_CL = 0.1    # nest dowel holes dia + 0.1 (ream)

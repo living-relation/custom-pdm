@@ -94,6 +94,8 @@ try {
     if ($LASTEXITCODE) { throw 'tlv_unused.py pcb failed' }
     & $py9 "$repo\tools\pcb_dfm_spark.py" DingoPDM.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # dfm-spark 2026-11-30: small-part vias out of pads, refdes on silk (Wesley; Dan A1 a)
     if ($LASTEXITCODE) { throw 'pcb_dfm_spark.py failed' }
+    & $py9 "$repo\tools\pcb_presfit_edge.py" DingoPDM.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # presfit-edge 2026-12-01: outline grows so the 7461084 press-fit holes keep Wurth's 3 mm to the edge (Dan H2)
+    if ($LASTEXITCODE) { throw 'pcb_presfit_edge.py failed' }
     & $py9 "$repo\tools\pcb_stackup.py" DingoPDM.kicad_pcb A   # orderprep 2026-11-22: stackup copper = the ordered copper (tools/copper_order.py)
     if ($LASTEXITCODE) { throw 'pcb_stackup.py failed' }
     Remove-Item -Force "$b\BTS700n_1EPP.kicad_sch"

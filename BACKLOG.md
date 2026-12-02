@@ -217,3 +217,7 @@
 - 2026-11-30 [BKLG] press-jig: confirm on the first pressed terminal: body-to-board gap (target 0.2, expect about 0.25 under load), pins showing under the board; the data sheet's unlabelled "0.3 +-0.2" is TBD (may be the standoff).
 - [closed 2026-11-30] from fix/dfm-spark: the press-fit 7461084 press design: hand press CPDM-JIG-100 (branch feat/press-fit-jig, docs/spark-build.md section 10, ADR-2026-11-30-press-jig)
 - [closed 2026-12-01] needs owner yes: YAGEO RT0805FRD075K1L as the alternate for ARG05FTC5101 (Dan E1 a; ADR-2026-12-01-dan-answers)
+- 2026-12-01 [BKLG] from fix/presfit-edge-3mm: press jig CPDM-JIG-100 revB (jig_params moved with the grown outline; check_jig.py check 7 = board contact on the edge stops with the lid-screw notches) to publish to the models folder (publish-to-models) with its drawing re-run
+- 2026-12-01 [BKLG] from fix/presfit-edge-3mm: Fusion import re-check of boards A / B with the grown, notched outline (docs/fusion-electronics-check.md still shows the 2026-11 import)
+- 2026-12-01 [BKLG] from fix/presfit-edge-3mm: sim/heat/geometry.py still uses the old board sizes (72.39 / 111.39 x 95.25, no notches): update to A 72.64 / B 111.64 x 96.80 with the 0.25 left shift; the enclosure gap between boards is now 1.75 (was 2.0)
+- 2026-12-01 [BKLG] from fix/presfit-edge-3mm: board edge to press-fit hole wall met (>= 3.0, notches included); parts within 3 mm of J1's holes stay as the 2026-11-30 press-jig item

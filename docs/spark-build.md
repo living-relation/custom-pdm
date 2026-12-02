@@ -33,7 +33,7 @@ Later boards of the same design go faster.
 
 | | Input board (x3) | Board A (x2) | Board B (x1) |
 |---|---|---|---|
-| Size, layers | 66.1 x 64.1 mm, 2 | 72.4 x 95.3 mm, 4 | 111.4 x 95.3 mm, 4 |
+| Size, layers | 66.1 x 64.1 mm, 2 | 72.7 x 96.8 mm, 4 | 111.7 x 96.8 mm, 4 |
 | Placements (CPL rows) | 46: 45 SMT + 1 THT | 129: 128 SMT + 1 THT | 194: 185 SMT + 8 THR + 1 THT |
 | Unique parts (BOM lines) | 7 | 49 (5 "do not fit") | 52 (4 "do not fit") |
 | Smallest part | 0603 (R / C) | 0402 (C52-C54); SOD-882 (D26, D27) | 0402 (C63-C65); SOD-882 (D29, D30) |

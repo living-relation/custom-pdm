@@ -147,7 +147,7 @@ Quantities for one PDM (hardware/fab/README.md; README.md "three boards"): **2 x
 |---|---|---|---|---|
 | Gerbers: copper layers = board layers; mask, paste, silk both sides; Edge.Cuts | 4 of 4, all present (11 files) | 4 of 4, all present (11) | 2 of 2, all present (9) | PASS |
 | Drill files: PTH + NPTH; hits = PCB holes | 380 = 55 pad holes + 325 vias; NPTH 3 = 3 | 759 = 81 + 678; NPTH 11 = 11 | 148 = 12 + 136; NPTH 4 = 4 | PASS |
-| Outline: Gerber = PCB = fab notes; copper inside it | 72.4 x 95.3 mm | 111.4 x 95.3 mm | 66.1 x 64.1 mm | PASS |
+| Outline: Gerber = PCB = fab notes; copper inside it | 72.7 x 96.8 mm (presfit-edge 2026-12-01: outline grown 0.25 left / 1.55 top for Wurth's 3 mm press-fit hole to edge, tools/pcb_presfit_edge.py) | 111.7 x 96.8 mm | 66.1 x 64.1 mm | PASS |
 | BOM (full) = fitted footprints on the PCB | 136 refs; not in the BOM: G2 logo, H1-H4 holes, J3 / J4 wire pads, JP1 (no part) | 200 refs; not in the BOM: G2, H1-H4, J5 / J6, JP1 | 48 = 48 | PASS |
 | Every BOM line has maker + MPN | yes (51 lines) | yes (52 lines) | yes (9 lines) | PASS |
 | LCSC number on every JLCPCB BOM line | yes | **no for T1-T8 (Wurth 74650074R) and Y1 (ECS-80-18-30Q-CES-TR)**: "global sourcing" by MPN | yes | order-time step (known: ADR-2026-11-20-hwprotect a; section 7) |

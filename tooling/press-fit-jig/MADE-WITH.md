@@ -28,7 +28,7 @@
 | Body-to-board gap after pressing | about 0.1 mm, not pressed onto the board; pins stick out slightly | Design Guide (process); the data sheet's 0.3 +-0.2 is not labelled: TBD (unconfirmed meaning) |
 | Press speed | 100-250 mm/min | Design Guide |
 | Press type | manual lever press or pneumatic press | Design Guide |
-| Clearance holes to parts / edge | press-fit holes 3 mm from other parts and the board edge | data sheet |
+| Clearance holes to parts / edge | press-fit holes 3 mm from other parts and the board edge ("The press-fit plated through-holes must be at least 3 mm away from the other components or the edge of the PCB"; no figure: read as the hole wall). Edge: met since presfit-edge 2026-12-01 (hole wall at drill dia 1.60 to the Edge.Cuts line >= 3.0: left 3.006, top 3.036; the lid-screw notches in the top edge keep >= 3.0 too; `tools/pcb_presfit_edge.py`; the notches leave the top stop a shorter contact, `check_jig.py` check 7); other parts near J1: not met (BACKLOG) | data sheet; design guide (Processing) |
 | PETG (rejected for the load path) | yield 39 +-2 MPa, E 1.7 GPa (printed, horizontal) | Prusament PETG V0 TDS v1.0, 2023-08-17; https://cdn.shopify.com/s/files/1/1745/6181/files/prusament-petg-v0-technical-data-sheet.pdf |
 | 6061-T6 | yield 276 MPa, E 68.9 GPa, nu 0.33, 2.7 g/cc | Aerospace Specification Metals, "Aluminum 6061-T6; 6061-T651"; https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6061-T6-6061-T651.pdf |
 | M12 8.8 / M16 8.8 / ISO 8734 / ISO 3290 hardware | standard designations; supplier part numbers TBD at order (McMaster pages are not machine-readable here) | ISO 4017, ISO 4032, ISO 7089, DIN 976-1, ISO 8734, ISO 3290-1 |
