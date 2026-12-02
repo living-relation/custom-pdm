@@ -2,7 +2,7 @@
 1 nest vs every board solid (bottom-side leads, pads, the board itself): no overlap;
 2 cap + ball vs every board solid with the cap on J1 and on J2 at the stop: no overlap;
 3 tallest board part vs the crosshead and the screw end; 4 nest vs the rod feet in both positions; 5 nest on the base;
-6 every press-fit pin over a support hole with boss material all round.
+6 every press-fit pin over a support hole with boss material all round; 7 board contact length on the left and top stops.
 Writes <RUN_DIR>/checks.json. Usage: RUN_DIR=<run> BOARD_STEPS=<dir with pcb-a.step, pcb-b.step> $CAD_PY check_jig.py"""
 import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -56,6 +56,14 @@ for brd in ("A", "B"):
                 sb = s.bounding_box(); hits.append(dict(i=i, vol=round(v, 4), p=round(sb.center().X, 1), q=round(sb.center().Y, 1), zmin=round(sb.min.Z - P.ZS, 2)))
     r["nest_overlaps"] = hits
     if hits: res["fails"].append(f"{brd}: nest overlaps {len(hits)} board solids")
+    # 7 edge-stop contact (presfit-edge 2026-12-01): the lid-screw notches (tools/pcb_presfit_edge.py) cut the top edge
+    #   and the top corners; the board must still bear on the left and the top stop along most of each edge
+    sl = 0.05
+    for side, slab, full, need in (("top", B.box(-1, P.BOARD_W[brd] + 1, -sl, 0.01, P.ZS - 1, P.ZS + 3), P.BOARD_W[brd], 0.6),
+                                   ("left", B.box(-0.01, sl, -P.BOARD_H - 1, 1, P.ZS - 1, P.ZS + 3), P.BOARD_H, 0.9)):
+        cl = overlap(pcb, slab) / (sl * pb.size.Z)
+        r[f"stop_{side}_contact_mm"] = round(cl, 2)
+        if cl < need * full: res["fails"].append(f"{brd}: {side} stop contact {cl:.1f} of {full} mm (< {need:.0%})")
     r["below_board"] = [dict(i=i, p=[round(sb.min.X, 1), round(sb.max.X, 1)], q=[round(sb.min.Y, 1), round(sb.max.Y, 1)], zmin=round(sb.min.Z - P.ZS, 2))
                         for i, sb in ((i, s.bounding_box()) for i, s in enumerate(sols)) if sb.min.Z < P.ZS - 0.05]
     # lowest point below the board (leads) and tallest part above it

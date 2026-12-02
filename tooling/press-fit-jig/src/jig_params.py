@@ -10,7 +10,9 @@ STEP 7461084 (rev1) (hardware/board-b-max/Models/). Units mm. Frames:
 # --- boards (KiCad, edge line centres) ---
 # presfit-edge (2026-12-01, Dan H2, tools/pcb_presfit_edge.py): both outlines grew 0.25 to the left and 1.55 to the top so
 # every press-fit hole wall keeps Wurth's 3 mm to the edge; parts kept their KiCad coordinates, so every u / v below moved
-# by (+0.25, +1.55) against the old 72.39 / 111.39 x 95.25 outline.
+# by (+0.25, +1.55) against the old 72.39 / 111.39 x 95.25 outline. The top edge carries arc notches r 5.0 for the lid-screw
+# bosses (A: 4, two of them on the top corners; B: 2): the stops stay straight walls, the board bears on the straight rest
+# of its top edge and on its left edge (check_jig.py check 7).
 X0, Y0 = -38.096, -34.824            # KiCad coords of the board top-left corner (both boards)
 BOARD_W = {"A": 72.64, "B": 111.64}  # u size
 BOARD_H = 96.80                      # v size (both)
