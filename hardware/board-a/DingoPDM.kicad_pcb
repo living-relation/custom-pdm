@@ -22754,6 +22754,18 @@
 				)
 			)
 		)
+		(property "Alternates" "YAGEO RT0805FRD075K1L (25 ppm/C thin film; DK 13-RT0805FRD075K1LCT-ND; Dan E1 a 2026-12-01)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2d32b152-eb4f-448f-b71f-71b4749a2404")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property ki_fp_filters "R_*")
 		(path "/00000000-0000-0000-0000-00005f5b308f/b8ac8e97-545d-4b3e-83b6-2d6924dacb9b")
 		(sheetname "/Connectors/")
@@ -36694,6 +36706,18 @@
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "4634a7ab-cbb5-4c5a-b139-fb435efdb8dd")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Alternates" "YAGEO RT0805FRD075K1L (25 ppm/C thin film; DK 13-RT0805FRD075K1LCT-ND; Dan E1 a 2026-12-01)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "08f5458a-2039-4635-8cd9-81c434da56f8")
 			(effects
 				(font
 					(size 1.27 1.27)

@@ -216,3 +216,4 @@
 - 2026-11-30 [BKLG] press-jig: fasteners (M12 rods, nuts, washers, M16 screw, dowels) to be added with SR Fasteners once CPDM-JIG-100 is in Fusion (handbuilt-cad rule 22; the Fusion save location is Dan's, rule 29); supplier part numbers for those and the 10 mm ball at order time; a saved minimum printed wall for the nest (cnc_check printed walls not judged).
 - 2026-11-30 [BKLG] press-jig: confirm on the first pressed terminal: body-to-board gap (target 0.2, expect about 0.25 under load), pins showing under the board; the data sheet's unlabelled "0.3 +-0.2" is TBD (may be the standoff).
 - [closed 2026-11-30] from fix/dfm-spark: the press-fit 7461084 press design: hand press CPDM-JIG-100 (branch feat/press-fit-jig, docs/spark-build.md section 10, ADR-2026-11-30-press-jig)
+- [closed 2026-12-01] needs owner yes: YAGEO RT0805FRD075K1L as the alternate for ARG05FTC5101 (Dan E1 a; ADR-2026-12-01-dan-answers)

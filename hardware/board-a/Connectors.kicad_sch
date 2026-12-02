@@ -5856,6 +5856,17 @@
 				)
 			)
 		)
+		(property "Alternates" "YAGEO RT0805FRD075K1L (25 ppm/C thin film; DK 13-RT0805FRD075K1LCT-ND; Dan E1 a 2026-12-01)"
+			(at 83.82 149.225 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "db1a9d29-cb9b-46ce-a6f9-c886d65b5ff1")
 		)
@@ -7171,6 +7182,17 @@
 			)
 		)
 		(property "MPN" "ARG05FTC5101"
+			(at 93.345 149.225 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Alternates" "YAGEO RT0805FRD075K1L (25 ppm/C thin film; DK 13-RT0805FRD075K1LCT-ND; Dan E1 a 2026-12-01)"
 			(at 93.345 149.225 0)
 			(hide yes)
 			(show_name no)

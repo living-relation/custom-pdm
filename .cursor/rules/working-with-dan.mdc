@@ -23,3 +23,4 @@ Enforcer: none yet (review by the coordinator).
 - The CANBoard is dropped from the project: do not mention it, suggest it or build for it unless Dan raises it (Dan, 2026-11-23 07:00; ADR-2026-11-23-ecu-loss).
 - Drift-watcher findings are fixed at once in the next available PR with no question to Dan; the watcher report only flags them (Dan, 2026-11-23 07:12; ADR-2026-11-23-drift-fixes).
 - In-house build cost at Spark Robotic (any cost study): component reels / spools at each part's MOQ + blank PCBs from PCBWay / JLCPCB only; no labour or machine cost; common CNC-controller parts are assumed in stock (Dan, 2026-11-23 09:10, c8; ADR-2026-11-23-order-gates).
+- Never ask about the board B licence (D2: dingoPDM-Max has no licence) again, in any form, unless Dan raises it himself (Dan, 2026-12-01 19:37: 'D2 stop asking'; ADR-2026-12-01-dan-answers).
