@@ -11,3 +11,5 @@ Enforcer: kicad-cli ERC / DRC, the parity tool, `tools/gen_fab_jlcpcb.py` hole c
 - Never do: leave debug files in a board folder (they are git-ignored now).
 - Stitching or GND vias must not pierce a high-current feed path: compare tools/verify_copper.py before / after any via change on a feed (a GND via row on board A's feed side raised the drop from 41.2 to 43.8 mV, 2026-11-20).
 - KiCad 9 python: ZONE.SetOutline can crash pcbnew: rebuild zones via a new ZONE instead (d2tvs job, 2026-11-20). When moving a part, clear any silk label it would clip (text only).
+- A same-net higher-priority pour whose edge sits a fraction of a mm inside a notched board edge leaves a sliver in the lower-priority pour; only the kicad-cli 10 refill DRC (drc_erc_waivers --check) shows it, not the KiCad 9 fill (presfit-edge, 2026-12-01).
+- Saving a board from KiCad 9 python rewrites the .kicad_pro to the older format: restore it (git checkout) before committing (presfit-edge, 2026-12-01).
