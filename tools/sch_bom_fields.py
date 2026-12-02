@@ -82,7 +82,8 @@ PARTS = [
     # 1 % YAGEO part (311-1.20KCRCT-ND), same footprint
     ("C2933520", "UNI-ROYAL", "0805W8F1201T5E", "C17379", KEEP, "YAGEO RC0805FR-071K2L (DK 311-1.20KCRCT-ND)", None),
     ("C2907508", "FOJAN", "FRC1206J470 TS", "C2907508", KEEP, "", None),                      # 47R 1206
-    ("C218638", "Viking", "ARG05FTC5101", "C218638", KEEP, "", None),                         # 5.1k USB CC
+    ("C218638", "Viking", "ARG05FTC5101", "C218638", KEEP,
+     "YAGEO RT0805FRD075K1L (25 ppm/C thin film; DK 13-RT0805FRD075K1LCT-ND; Dan E1 a 2026-12-01)", None),  # 5.1k USB CC
     # ---- ICs, modules, crystal
     ("C124016", "Microchip", "MCP2562FD-E/SN", "C124016", KEEP, "", None),
     ("C1343794", "STMicroelectronics", "STM32F446RET7", "C1343794", KEEP,
