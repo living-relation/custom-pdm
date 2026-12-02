@@ -23,7 +23,7 @@ JLCPCB's live stock (needs your login).
 |---|---|---|---|
 | Need for one PDM | 2 | 1 | 3 |
 | Layers | 4 | 4 | 2 |
-| Size (JLCPCB reads it from the zip) | 72.4 x 95.3 mm | 111.4 x 95.3 mm | 66.1 x 64.1 mm |
+| Size (JLCPCB reads it from the zip) | 72.7 x 96.8 mm | 111.7 x 96.8 mm | 66.1 x 64.1 mm |
 | Outer copper weight | 1 oz | 1 oz | 1 oz |
 | **Inner copper weight** | **1 oz (change it!)** | **1 oz (change it!)** | not shown |
 | Remark to paste | yes | yes (longer) | yes (short) |
@@ -53,7 +53,7 @@ Why board A gets 1 oz inner copper too: at the default 0.5 oz the copper screen 
 |---|---|
 | Base Material | FR-4 |
 | Layers | 4 |
-| Dimensions | filled in from the zip: check it reads 72.4 x 95.3 mm |
+| Dimensions | filled in from the zip: check it reads 72.7 x 96.8 mm |
 | PCB Qty | 5 |
 | Product Type | Industrial/Consumer electronics |
 | Different Design | 1 |
@@ -146,7 +146,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D3, R3, R12,
 |---|---|
 | Base Material | FR-4 |
 | Layers | 4 |
-| Dimensions | filled in from the zip: check it reads 111.4 x 95.3 mm |
+| Dimensions | filled in from the zip: check it reads 111.7 x 96.8 mm |
 | PCB Qty | 5 |
 | Product Type | Industrial/Consumer electronics |
 | Different Design | 1 |

@@ -6,6 +6,7 @@
 #        -> tools\wirepads.py pcb J6 (a2b: wire pads in the J6 holes) -> tools\pcb_board_power.py -> tools\pcb_digikey.py -> tools\pcb_bom_fields.py -> tools\pcb_hole_keepout.py -> tools\pcb_feed_board_b.py -> tools\d2_tvs.py pcb (D2 + clamp copper) -> DRC summary + renders.
 #        (schematic side: tools\d2_tvs.py lib / sch after sch_bom_fields.py: DO-218 D2 footprint; then tools\hw_protect.py sch B)
 #        -> tools\hw_protect.py pcb (NRST / VDDA caps, USB ESD diodes; ADR-2026-11-20-presim-findings)
+#        -> ... tools\pcb_dfm_spark.py -> tools\pcb_presfit_edge.py (outline: Wurth 3 mm from the press-fit holes to the edge)
 param([switch]$SchOnly, [switch]$NoRoute)
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path $PSScriptRoot -Parent
@@ -90,6 +91,7 @@ try {
     Run-Py9 (Join-Path $Repo "tools\hw_5v_module.py") pcb $Pcb "$Out\board-b.net" B   # hw5v: TSR out, 125 C module in its outline (last stage)
 
     Run-Py9 (Join-Path $Repo "tools\pcb_dfm_spark.py") $Pcb                    # dfm-spark 2026-11-30: small-part vias out of pads, refdes on silk (Wesley; Dan A1 a)
+    Run-Py9 (Join-Path $Repo "tools\pcb_presfit_edge.py") $Pcb                 # presfit-edge 2026-12-01: outline grows so the 7461084 press-fit holes keep Wurth's 3 mm to the edge (Dan H2)
     Run-Py9 (Join-Path $Repo "tools\pcb_models_board_b.py") $Pcb               # orderprep 2026-11-22: U8-U11 3D body = Models/PG-TSDSO-24_bestguess.step (tools/tsdso24_model.py)
     Run-Py9 (Join-Path $Repo "tools\pcb_stackup.py") $Pcb B                    # orderprep 2026-11-22: stackup copper = the ordered copper (Dan c1 = a: 1 oz inner)
     python (Join-Path $Repo "tools\drc_erc_waivers.py") B                      # drcclean 2026-11-23: DRC / ERC review stage (last; docs/drc-erc-review.md)

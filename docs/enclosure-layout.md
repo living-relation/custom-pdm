@@ -13,15 +13,15 @@ Three main boards lie flat in one row on one aluminium base plate (the heat sink
 
 | Item | Size from the placed layout | Basis |
 |---|---|---|
-| Main row | 28 + 111.4 + 10 + 72.4 + 10 + 72.4 + 10 = **314.2 mm** long, 95.3 mm deep | board outlines from the PCB files; 28 / 10 / 10 mm margins are ASSUMED |
-| Whole inner plan | **314.2 x 261.3 mm** = 45 + 95.3 + 12 + 64.0 + 45 | 45 mm north and south = X1 / X2 inside part (about 28 mm, TBD for HD34) + wire bend; ASSUMED |
+| Main row | 28 + 111.6 + 10 + 72.6 + 10 + 72.6 + 10 = **314.8 mm** long, 96.8 mm deep | board outlines from the PCB files; 28 / 10 / 10 mm margins are ASSUMED |
+| Whole inner plan | **314.8 x 262.8 mm** = 45 + 96.8 + 12 + 64.0 + 45 | 45 mm north and south = X1 / X2 inside part (about 28 mm, TBD for HD34) + wire bend; ASSUMED |
 | Inner height | **TBD**, see section 3 | lower bound 30.1 mm (J3 housing), the mated DT plug adds more |
 
-Board outlines (Edge.Cuts rectangle): A 72.39 x 95.25 mm, B 111.39 x 95.25 mm, input board 66.0 x 64.0 mm. Board thickness 1.77 mm (A, B), 1.6 mm (input) from the board setup. Source: `hardware/board-a/DingoPDM.kicad_pcb`, `hardware/board-b-max/dingoPDM-Max.kicad_pcb`, `hardware/input-board/input-board.kicad_pcb`, read with `tools/pcb_info.py` style scripts.
+Board outlines (Edge.Cuts rectangle): A 72.64 x 96.80 mm, B 111.64 x 96.80 mm (presfit-edge 2026-12-01: outline grown 0.25 left / 1.55 top for Wurth's 3 mm press-fit hole to edge, tools/pcb_presfit_edge.py; was 72.39 / 111.39 x 95.25), input board 66.0 x 64.0 mm. Board thickness 1.77 mm (A, B), 1.6 mm (input) from the board setup. Source: `hardware/board-a/DingoPDM.kicad_pcb`, `hardware/board-b-max/dingoPDM-Max.kicad_pcb`, `hardware/input-board/input-board.kicad_pcb`, read with `tools/pcb_info.py` style scripts.
 
 ## 2. Board placements and what they carry
 
-Board coordinates are KiCad coordinates (board A and B share one frame; outline starts at x -37.846, y -33.274).
+Board coordinates are KiCad coordinates (board A and B share one frame; outline starts at x -38.096, y -34.824; before presfit-edge 2026-12-01 at x -37.846, y -33.274: parts did not move).
 
 | Board | Placed at (inner coords, mm) | Notable items (from the board file) |
 |---|---|---|
