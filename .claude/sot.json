@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "name": "harness master (wire list, connectors, key)",
+      "paths": ["harness/enclosure-wire-list.csv", "harness/enclosure-connectors.csv", "harness/enclosure-key.csv"],
+      "checks": [{"run": "python harness/src/enclosure_harness.py check", "fast": true}],
+      "regenerate": ["python harness/src/enclosure_harness.py build", "python harness/src/enclosure_harness.py diagram"],
+      "derived": ["harness/enclosure.harness", "harness/enclosure.harnesslib", "harness/enclosure-wiring-diagram*.svg", "harness/enclosure-wiring-diagram.pdf"],
+      "report": "cells"
+    },
+    {
+      "name": "firmware pin values (custom board folders)",
+      "paths": ["firmware/tools_custom/port_boards.py"],
+      "checks": [{"run": "python firmware/tools_custom/port_boards.py firmware && git diff --exit-code -- firmware/boards/custompdm_a firmware/boards/custompdm_b", "fast": true}],
+      "regenerate": ["python firmware/tools_custom/port_boards.py firmware"],
+      "derived": ["firmware/boards/custompdm_a/", "firmware/boards/custompdm_b/"]
+    }
+  ]
+}
