@@ -22,18 +22,9 @@ public class UiWalkLiveSimTests(ITestOutputHelper output)
 {
     private const int Port = 3392;   // own port: 3333 is the play bridge, 3391 SlcanBridgeTests
 
-    private static string BridgePath()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(dir!.FullName, "ui", "tests", "sim_bridge.py"))) dir = dir.Parent;
-        var win = Path.Combine(dir.FullName, "ui", "tests", "sim_bridge.py");
-        return "/mnt/" + char.ToLowerInvariant(win[0]) + win[2..].Replace('\\', '/');
-    }
-
     private static void Ctl(string so, string lines)
     {
-        using var p = Process.Start(new ProcessStartInfo("wsl.exe", $"-e bash -c \"printf '{lines}' > {so}/ctl{Port}\"")
-            { UseShellExecute = false })!;
+        using var p = Process.Start(SimProcess.Bash($"printf '{lines}' > {so}/ctl{Port}"))!; // custom-pdm: buildcheck
         p.WaitForExit(10000);
     }
 
@@ -84,8 +75,7 @@ public class UiWalkLiveSimTests(ITestOutputHelper output)
             var connect = PdmAutoConnect.RunAsync(manager, plan!, tries: 20, gap: TimeSpan.FromSeconds(1));
             await Task.Delay(4500);
             Assert.False(connect.IsCompleted);   // (manager.IsConnected is no test here: stock reports true while a try runs)
-            bridge = Process.Start(new ProcessStartInfo("wsl.exe", $"-e python3 {BridgePath()} {so} --slcan-tcp {Port}")
-                { RedirectStandardOutput = true, UseShellExecute = false })!;
+            bridge = Process.Start(SimProcess.Bridge($"{so} --slcan-tcp {Port}"))!; // custom-pdm: buildcheck
             var (ok, text) = await connect;
             output.WriteLine(text);
             Assert.True(ok, text);

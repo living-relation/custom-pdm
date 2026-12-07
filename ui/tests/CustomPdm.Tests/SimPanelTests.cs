@@ -234,10 +234,6 @@ public class SimPanelLiveSimTests(ITestOutputHelper output)
     public async Task TheBridgeAnswersTheHelloAndActsOnThePlayLinesOfThePanel()
     {
         var so = Environment.GetEnvironmentVariable("CUSTOMPDM_SIM_SO")!;
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(dir!.FullName, "ui", "tests", "sim_bridge.py"))) dir = dir.Parent;
-        var win = Path.Combine(dir.FullName, "ui", "tests", "sim_bridge.py");
-        var wsl = "/mnt/" + char.ToLowerInvariant(win[0]) + win[2..].Replace('\\', '/');
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -247,8 +243,7 @@ public class SimPanelLiveSimTests(ITestOutputHelper output)
         var rx = new ConcurrentQueue<CanFrame>();
         manager.DataReceived += (_, e) => rx.Enqueue(e.Frame);
         using var sim = new PdmSimService(manager);
-        var bridge = Process.Start(new ProcessStartInfo("wsl.exe", $"-e python3 {wsl} {so} --slcan-tcp {Port}")
-            { RedirectStandardOutput = true, UseShellExecute = false })!;
+        var bridge = Process.Start(SimProcess.Bridge($"{so} --slcan-tcp {Port}"))!; // custom-pdm: buildcheck
         try
         {
             var (plan, _) = PdmAutoConnect.Plan("SLCAN TCP", $"localhost:{Port}", "1000K", false, null);

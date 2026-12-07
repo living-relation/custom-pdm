@@ -16,13 +16,8 @@ public class SlcanBridgeTests(ITestOutputHelper output)
     public async Task DingoConfigSlcanTcpAdapterTalksToTheSim()
     {
         var so = Environment.GetEnvironmentVariable("CUSTOMPDM_SIM_SO");
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(dir!.FullName, "ui", "tests", "sim_bridge.py"))) dir = dir.Parent;
-        var win = Path.Combine(dir.FullName, "ui", "tests", "sim_bridge.py");
-        var wsl = "/mnt/" + char.ToLowerInvariant(win[0]) + win[2..].Replace('\\', '/');
         const int port = 3391;
-        using var p = Process.Start(new ProcessStartInfo("wsl.exe", $"-e python3 {wsl} {so} --slcan-tcp {port}")
-            { RedirectStandardOutput = true, UseShellExecute = false })!;
+        using var p = Process.Start(SimProcess.Bridge($"{so} --slcan-tcp {port}"))!; // custom-pdm: buildcheck
         try
         {
             Assert.StartsWith("SLCAN TCP on port", await p.StandardOutput.ReadLineAsync());
