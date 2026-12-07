@@ -3,6 +3,7 @@ CLAUDE.local.md
 .claude/*
 !.claude/rules/
 !.claude/settings.json
+!.claude/sot.json
 TASK.md
 # KiCad
 *-backups/
