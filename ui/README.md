@@ -76,6 +76,8 @@ Tests (without `CUSTOMPDM_SIM_SO` the live ones are reported as Skipped):
     dotnet test ui\tests\CustomPdm.Tests
     $env:CUSTOMPDM_SIM_SO='/home/daniel/scratch/ui-sim/so'; dotnet test ui\tests\CustomPdm.Tests
 
+On Linux (cloud sessions, CI) the same tests run without WSL: build the `.so` files with `bash firmware/sim/build.sh custompdm_a <so dir> 1` (then `custompdm_a <so dir> 2`, `custompdm_b <so dir> 1`; needs only g++), then `CUSTOMPDM_SIM_SO=<so dir> dotnet test ui/tests/CustomPdm.Tests` (.NET 10 SDK). The bridge starts through `SimProcess` (WSL on Windows, python3 directly on Linux).
+
 Use the app with the simulated boards (A1 0x500, A2 0x540, B 0x580, 1000K): start the bridge, then in dingoConfig pick adapter "SLCAN TCP", port `localhost:3333`, bit rate 1000K, add the three devices (types "custom-pdm A" / "custom-pdm B"), and open /pdm: it reads the connected boards by itself (read on connect, p2a) before any write (a hand-added device holds stock dingoPDM defaults, not our factory defaults). One Write All takes about 5.6 s per board through the bridge (measured 2026-11-21: A1 5.6 s, A2 5.6 s, B 5.8 s; 41 s per board before the pacer fix, uipolish above). The /pdm Write All has no fixed wait: per board, it restarts on every frame the PC sends to that board and every config reply from it, fails "no reply (no answer for 10 s while writing)" 10 s after the last one, and gives up at 5 min per board ("write not confirmed in 5 min"):
 
     wsl -e python3 /mnt/c/projects/active/custom-pdm/ui/tests/sim_bridge.py /home/daniel/scratch/ui-sim/so --slcan-tcp 3333
