@@ -14,11 +14,20 @@ Z_TOP = Z_BOT + T_PCB  # board top 5.77
 FIN_H, FIN_T, FIN_PITCH, FIN_EDGE = 30.0, 2.0, 6.0, 10.0
 FOOT_D = 16.0
 
-# board placement (pack: 2.0 mm gaps)
+# board placement (pack: 2.0 mm gaps between the ORIGINAL 72.39 / 111.39 x 95.25 outlines). X0 is the pack origin of
+# each board (the KiCad-to-world map W() keys on it): enclosure/v2c/src/build_v2c.py places the boards by it, so it
+# stays as it was.
 X0 = {"B": 0.0, "A1": 111.39 + 2.0}
 X0["A2"] = X0["A1"] + 72.39 + 2.0
-BOARD_W = {"B": 111.39, "A1": 72.39, "A2": 72.39}
-BOARD_D = 95.25
+# board outlines (ADR-2026-12-01-presfit-edge, tools/pcb_presfit_edge.py): A / B grew 0.25 mm left and 1.55 mm top for the
+# Wurth 7461084 press-fit holes; parts keep their KiCad coordinates, so in the world frame each board now runs from
+# X0 - 0.25 to the old east edge and from Y -95.25 to +1.55 (A 72.64, B 111.64 x 96.80; gap between boards 1.75).
+# The top edge carries r 5.0 arc notches round the lid CPDM-ENC-102 north lid-screw bosses (B 2, A1 / A2 2 each).
+GROW_W, GROW_N = 0.25, 1.55
+BOARD_W = {"B": 111.39 + GROW_W, "A1": 72.39 + GROW_W, "A2": 72.39 + GROW_W}
+BOARD_X0 = {n: X0[n] - GROW_W for n in X0}                  # west edge of each board outline
+BOARD_Y0, BOARD_Y1 = -95.25, GROW_N                         # south / north edge
+BOARD_D = BOARD_Y1 - BOARD_Y0                               # 96.80
 
 # sink footprint, variant b (pack HANDOFF 4: 280.2 x 119.25; lid_footprint())
 LX0, LX1 = -10.0, X0["A2"] + 72.39 + 10.0
@@ -41,6 +50,18 @@ if HEAT_GEOM == "revF":
     PAD_T = 0.86
     Z_BOT = PED_H + PAD_T
     Z_TOP = Z_BOT + T_PCB
+# north lid screws (build_v2c.py LID_SCREWS: X = LX0 + 30 + i (LX1 - LX0 - 60) / 4, Y = LY1 - 5.0); the board notch
+# round each is r 5.0 (lid boss dia 9 / 2 + 0.5, tools/pcb_presfit_edge.py NOTCH_R)
+NOTCH_R = 5.0
+LID_N = [(LX0 + 30 + i * (LX1 - LX0 - 60) / 4, LY1 - 5.0) for i in range(5)]
+
+
+def notches(n):
+    """(X, Y) world centres of the lid-screw notches that cut board n's outline (circle reaches below the north edge)"""
+    return [(X, Y) for (X, Y) in LID_N if Y - NOTCH_R < BOARD_Y1 and
+            BOARD_X0[n] - NOTCH_R < X < BOARD_X0[n] + BOARD_W[n] + NOTCH_R]
+
+
 HOLES_AB = {"H1": (-33.02, 21.59), "H2": (26.67, -21.59), "H3": (-21.082, -21.59), "H4": (26.67, 21.59)}
 HOLES_B = {"H5": (69.044, -10.684), "H6": (69.044, 35.896)}
 BOSS_D = 6.0

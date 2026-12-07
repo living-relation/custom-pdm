@@ -153,7 +153,7 @@ def post(vtu, h, load):
         tb = float(T[sel].max()); pw = chip_w(load, c)
         res["chips"][c["id"]] = dict(type=c["type"], P=pw, board_max=tb, tj_est=tb + pw * G.RTHJC_MAX[c["type"]])
     for n in ("B", "A1", "A2"):
-        sel = on_top & (P[:, 0] >= G.X0[n] - 1e-4) & (P[:, 0] <= G.X0[n] + G.BOARD_W[n] + 1e-4)
+        sel = on_top & (P[:, 0] >= G.BOARD_X0[n] - 1e-4) & (P[:, 0] <= G.BOARD_X0[n] + G.BOARD_W[n] + 1e-4)
         res["boards"][n] = dict(top_max=float(T[sel].max()), top_mean=float(T[sel].mean()))
     sink = m.extract_cells(np.where(gid == 1)[0])
     ps = sink.points * sc

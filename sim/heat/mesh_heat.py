@@ -5,7 +5,8 @@ Bodies (physical volume tags): 1 sink (plate + fins + pedestals, Al), 2 gap pads
 (layered-board equivalent), 4 via patch, 12 vias (BTS7008 / BTS7004 EP), 5 via patch, 9 vias (BTS70012 EP).
 Boundaries (physical surface tags): 1 fin field (fins + plate underside), 2 plate outer edges,
 3.. one per chip EP top face (heat flux in). Every other face is adiabatic (inside the lid).
-Simplifications: no corner radii, holes, bosses, feet, screws or lid; boards are uniform slabs.
+Simplifications: no corner radii, holes, feet, screws or lid; boards are uniform slabs with the real outline
+(grown + lid-screw notches, ADR-2026-12-01-presfit-edge); revF adds the board-mount bosses.
 """
 import json, os, sys
 import gmsh
@@ -25,8 +26,12 @@ for (x0, x1, y0, y1) in G.fins():
 for (x0, x1, y0, y1) in G.pedestals():
     ents.append(box(x0, x1, y0, y1, 0.0, G.PED_H))
     ents.append(box(x0, x1, y0, y1, G.PED_H, G.Z_BOT))
-for n in ("B", "A1", "A2"):
-    ents.append(box(G.X0[n], G.X0[n] + G.BOARD_W[n], -G.BOARD_D, 0.0, G.Z_BOT, G.Z_TOP))
+for n in ("B", "A1", "A2"):      # board outline (ADR-2026-12-01-presfit-edge: grown + lid-screw notches)
+    slab = [(3, box(G.BOARD_X0[n], G.BOARD_X0[n] + G.BOARD_W[n], G.BOARD_Y0, G.BOARD_Y1, G.Z_BOT, G.Z_TOP))]
+    cut = [(3, occ.addCylinder(X, Y, G.Z_BOT - 1.0, 0.0, 0.0, G.T_PCB + 2.0, G.NOTCH_R)) for (X, Y) in G.notches(n)]
+    if cut:
+        slab, _ = occ.cut(slab, cut)
+    ents += [t for (_, t) in slab]
 CH = G.chips()
 for c in CH:
     x0, x1, y0, y1 = c["rect"]; ents.append(box(x0, x1, y0, y1, G.Z_BOT, G.Z_TOP))
@@ -44,7 +49,7 @@ def is_boss(b): return b[2] > -eps and b[5] <= G.Z_BOT + eps and b[3] - b[0] < G
 def board_of(b):
     xc = (b[0] + b[3]) / 2
     for n, tag in (("B", 3), ("A1", 6), ("A2", 7)):
-        if G.X0[n] - eps <= xc <= G.X0[n] + G.BOARD_W[n] + eps: return tag
+        if G.BOARD_X0[n] - eps <= xc <= G.BOARD_X0[n] + G.BOARD_W[n] + eps: return tag
     raise SystemExit(f"board volume outside the boards: {b}")
 
 vol = {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []}

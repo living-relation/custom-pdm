@@ -91,6 +91,28 @@ off: converged to 0.3 K. The box model's chip spots are NOT converged (112.1 / 1
 uniform slabs, so the box gives the sink, pedestal and lid-air temperatures only; chip, laminate and part temperatures
 come from the board models (sections 3, 4), which take the pedestal temperature from this run.
 
+**Grown board outlines (2026-12-07, ADR-2026-12-01-presfit-edge).** The box model now uses the real A / B outlines:
+each board grew 0.25 mm west and 1.55 mm north (A 72.64, B 111.64 x 96.80 mm; gap between boards 1.75, was 2.0), with
+the r 5.0 lid-screw notches in the north edge (B 2, A1 2, A2 2); `sim/heat/geometry.py` `BOARD_X0` / `BOARD_Y0` /
+`BOARD_Y1` / `notches()`. Parts, pedestals, bosses and the sink did not move. Re-run on mesh m2 (830k tetrahedra; Elmer
+9.0, Gmsh 4.15, Ubuntu 24.04 cloud session): the old geometry re-run there first gave the 2026-11-23 table above to
+0.1 K (same 828,224 tetrahedra), so the change alone moves every result by 0.3 K or less:
+
+| Load | Air | Sink mean / max (C), old -> new | Pedestal max B / A1 / A2 (C), new | R_sys B / A (K/W), new |
+|---|---|---|---|---|
+| feed150 | fans on | 68.9 / 75.9 -> 68.9 / 76.0 | 74.4 / 68.0 / 66.0 | 0.543 |
+| feed150a | fans on | 68.9 / 70.9 -> 68.9 / 71.0 | 70.0 / 70.9 / 70.7 | A 0.412 |
+| car | fans on | 67.1 / 72.3 -> 67.1 / 72.4 | 71.5 / 67.1 / 65.0 | 0.541 |
+| rating (INFO) | fans on | 84.0 / 97.6 -> 84.0 / 97.9 | 94.2 / 84.4 / 80.8 | 0.481 |
+| feed150 | fans off, wall | 86.0 / 92.0 -> 86.0 / 92.1 | 90.7 / 85.5 / 84.1 | 1.160 |
+| car | fans off, wall | 83.0 / 87.3 -> 83.0 / 87.3 | 86.5 / 83.2 / 81.7 | B 1.252, A 1.096 |
+
+Lid air and input-board temperatures move 0.1 K at most; energy balance within 0.002 W. `R_SYS` 0.54 / 1.25 and
+`R_SYS_A` 0.41 / 1.09 still hold, so the board models' pedestal inputs do not change. The board models
+(`tools/thermal_a.py`, `tools/thermal_board_b.py`) read copper and outline from the KiCad files themselves; they were not
+re-run here (KiCad 9 python, DansPC). The extra 0.25 / 1.55 mm strips carry no parts, so their results can only move a
+few tenths of a kelvin cooler.
+
 What changed against the 11-12 model (`HEAT_GEOM=revF`, `sim/heat/geometry.py`, from `enclosure/v2c/src/build_v2c.py`
 and the revF release in the models folder):
 - Pedestals 3.14 mm (were 3.0) and the Bergquist GAP PAD TGP 3000, 0.040 in (1.016 mm) squeezed 15 % to 0.86 mm, k 3.0
