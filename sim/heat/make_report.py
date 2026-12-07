@@ -69,7 +69,7 @@ P = m.points * sc; T = np.asarray(m.point_data["temperature"]); s = np.abs(P[:, 
 fig, ax = plt.subplots(figsize=(7.5, 3.2), dpi=110)
 tc = ax.tricontourf(P[s, 0], P[s, 1], T[s], levels=24, cmap="inferno")
 for n in ("B", "A1", "A2"):
-    ax.add_patch(plt.Rectangle((G.X0[n], -G.BOARD_D), G.BOARD_W[n], G.BOARD_D, fill=False, lw=0.8, ec="w"))
+    ax.add_patch(plt.Rectangle((G.BOARD_X0[n], G.BOARD_Y0), G.BOARD_W[n], G.BOARD_D, fill=False, lw=0.8, ec="w"))
     ax.text(G.X0[n] + 3, -8, n, color="w", fontsize=8)
 fig.colorbar(tc, ax=ax, label="board top (C)"); ax.set_aspect("equal"); ax.set_xlabel("X (mm)"); ax.set_ylabel("Y (mm)")
 ax.set_title("Board top, worst case 31.1 W, two fans, gap pad k = 3 W/mK", fontsize=9)

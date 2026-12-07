@@ -46,7 +46,7 @@ def pedestal_max(key):
     top = np.abs(ps[:, 2] - G.PED_H) < 1e-3
     out = {}
     for n in ("B", "A1", "A2"):
-        s = top & (ps[:, 0] >= G.X0[n]) & (ps[:, 0] <= G.X0[n] + G.BOARD_W[n])
+        s = top & (ps[:, 0] >= G.BOARD_X0[n]) & (ps[:, 0] <= G.BOARD_X0[n] + G.BOARD_W[n])
         out[n] = float(ts[s].max())
     # the east end of the fins, where the 6 mm fan wall (not modelled) carries the two fans: the fans' frame temperature
     out["fan_end"] = float(ts[ps[:, 0] >= G.fin_span()[1] - 3.0].max())
@@ -109,7 +109,7 @@ def board_map(key, fname, title):
     fig, ax = plt.subplots(2, 1, figsize=(9, 7.6), dpi=110)
     tc = ax[0].tricontourf(ps[stop, 0], ps[stop, 1], ts[stop], levels=24, cmap="inferno")
     for n in ("B", "A1", "A2"):
-        ax[0].add_patch(plt.Rectangle((G.X0[n], -G.BOARD_D), G.BOARD_W[n], G.BOARD_D, fill=False, lw=0.8, ec="w"))
+        ax[0].add_patch(plt.Rectangle((G.BOARD_X0[n], G.BOARD_Y0), G.BOARD_W[n], G.BOARD_D, fill=False, lw=0.8, ec="w"))
         ax[0].text(G.X0[n] + 3, -8, n, color="w", fontsize=8)
     for cid, c in R["runs"][key]["chips"].items():
         x0, x1, y0, y1 = next(ch["rect"] for ch in json.load(open(os.path.join(RUN, "groups.json")))["chips"] if ch["id"] == cid)
