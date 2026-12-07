@@ -14,12 +14,12 @@ Updated: 2026-12-07 -- claude-cloud-thread (for the coordinator)
 
 ## Next Single Step
 - [NEXT] Press jig revB: publish to the models folder with its drawing re-run; Fusion import re-check of A / B (grown + notched outline); sim/heat/geometry.py board sizes (BACKLOG 2026-12-01)
-- [NEXT] Board order ON HOLD (Dan J2 d, ADR-2026-12-07-order-hold): nothing bought; on go, re-quote JLCPCB boards + stencils in Dan's Chrome (prices dated 2026-12-01) and re-check 10-set supply; Section 301 bare-board exclusion ends 2027-01-09; J1 (assembled quote) parked
+- [NEXT] Lean hand build chosen (Dan J3 a, ADR-2026-12-07-lean-build, ~USD 505-530; docs/lean-build-plan.md); board order ON HOLD (Dan J2 d, ADR-2026-12-07-order-hold): nothing bought; on go, re-quote JLCPCB boards + stencils in Dan's Chrome (prices dated 2026-12-01) and re-check 10-set supply; Section 301 bare-board exclusion ends 2027-01-09; J1 (assembled quote) parked
 - [NEXT] Waiting on Dan: E3 b = enclosure drawing revF.02 stays unlocked until he says lock
 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-07-order-hold
+- Latest_ADR: ADR-2026-12-07-lean-build
 - Last_Cleanup: 2026-11-30 @ c6a78c9
-- Question_Counter: J2
+- Question_Counter: J3
