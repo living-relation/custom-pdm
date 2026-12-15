@@ -32,3 +32,30 @@ One PDM = 2 x board A, 1 x board B, 3 x input board. Prices USD, landed in the U
 - Re-read JLCPCB prices in Dan's Chrome before checkout (board prices are from 2026-12-01).
 
 Sources: jlcpcb.com/capabilities/pcb-capabilities (press-fit +-0.05, multilayer ENIG); jlcpcb.com/help/article/us-tariff-policy-faq (35-92.5 %, updated 2026-10-29); jlcpcb.com/help/article/combine-multiple-pcb-designs-onto-one-smt-stencil; jlcpcb.com/help/article/extra-charge-for-stencil; jlcpcb.com/help/article/pcb-assembly-price; nextpcb.com/pcb-capabilities (+-0.075); nextpcb.com/blog/nextpcb-discount; community.aisler.net/t/press-fit/4429; ghy.com/?p=31331 (exclusion to 2027-01-09); repo docs/parts-audit.csv, docs/quotes-2026-11-30.md.
+
+## Final plan (Dan 2026-12-15: frameless stencil OK on Spark's printer; J4 b = Dan imports, DDP)
+
+Itemized, one PDM, landed in the US, USD. Parts prices read 2026-11-30 (`docs/parts-audit.csv`), board prices
+2026-12-01 (JLCPCB web price at the grown sizes): **re-quote both at go**. ASSUMED = no published price.
+
+| # | Item | Qty | USD | Basis |
+|---|---|---|---|---|
+| 1 | Board A, 4 layer, ENIG, TG155, 1 / 1 oz, press-fit holes | 5 (2 used) | 80.60 | JLCPCB web price 2026-12-01 |
+| 2 | Board B, same spec | 5 (1 used) | 105.80 | JLCPCB web price 2026-12-01 |
+| 3 | Input board, 2 layer, lead-free HASL | 5 (3 used) | ~5.90 | ENIG price 21.10 minus JLCPCB's ENIG charge 15.20 (ASSUMED) |
+| 4 | New-customer PCB coupon | | -6.00 | JLCPCB help 1142 (2026-09-09) |
+| 5 | JLCPCB DDP tariff on 1-4 (~35 %) | | ~65.20 | JLCPCB tariff FAQ (35-92.5 %, 2026-10-29) |
+| 6 | UPS DDP shipping, boards + stencil in one box | | 25.51 | JLCPCB checkout estimate 2026-12-01 |
+| 7 | Stencil: ONE frameless 280 x 280, 0.12 mm, all 3 designs, electropolished | 1 | ~9.72 | ~5.00 (ASSUMED, "from $3") + electropolish 4.72 (JLCPCB help) |
+| 8 | JLCPCB stencil tariff (~90 %) | | ~8.75 | ASSUMED from the 2026-03-17 rate |
+| 9 | Parts, cheapest in-stock source per line (`docs/lean-build-bom.csv`, 55 lines) | 1 set | 226.19 | Mouser 116.84 (17 lines), Digi-Key 38.17 (4), LCSC 71.18 incl. 35 % duty (33) |
+| 10 | Press-fit terminals Wurth 7461084 (Digi-Key) | 6 | 23.64 | Digi-Key 2026-11-30 |
+| 11 | Parts shipping: Mouser free over $100; Digi-Key ~7; LCSC ~20 | | ~27.00 | ASSUMED (Mouser help page) |
+| 12 | Paste (SAC305 Type 4) and flux | | 0 | Spark stock |
+| | **Total** | | **~$573** | |
+| | Spark-stock passives, if on hand (17 lines marked `maybe`) | | -10.19 | c8 rule: confirm with Spark |
+| | Stencil laid out by us instead of JLCPCB's $4.20 | | 0 | JLCPCB charges nothing under 5 designs if we panel it |
+
+Why it is above the 2026-12-07 estimate of $505-530: Dan chose DDP (CPT would save ~$30-45), parts shipping
+(~$27) was not counted, and only ~$10 of passives are cheap generic lines that Spark might hold (not ~$25-31).
+Left levers: Spark imports CPT (-30 to -45); have LCSC ship the LCSC lines with the JLCPCB boards (ASSUMED -20).
