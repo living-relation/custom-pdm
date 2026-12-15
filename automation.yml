@@ -23,6 +23,32 @@ automations:
     slow: true
     check_cmd: kicad-cli pcb drc --schematic-parity hardware/board-a/DingoPDM.kicad_pcb
     owner: claude
+  - id: one-board-build
+    script: tools/build_one_board.py
+    helpers: [tools/one_board_sch.py, tools/one_board_pcb.py, tools/one_board_join.py, tools/route_board_a.py]
+    trigger: manual
+    reads: ["hardware/board-a/*.kicad_sch", hardware/board-a/DingoPDM.kicad_pcb, hardware/board-a/DingoPDM.kicad_pro, hardware/board-a/DingoPDM.kicad_dru,
+            "hardware/board-b-max/*.kicad_sch", hardware/board-b-max/dingoPDM-Max.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pro, hardware/board-b-max/dingoPDM-Max.kicad_dru]
+    writes: ["hardware/one-board/*.kicad_sch", hardware/one-board/one-board.kicad_pcb, hardware/one-board/one-board.kicad_pro, hardware/one-board/one-board.kicad_dru]
+    committed: yes
+    auto_commit: false
+    enabled: true
+    run_cmd: python tools/build_one_board.py
+    slow: true
+    check_cmd: python tools/build_one_board.py   # ends with ERC / DRC / parity / refill check, exit 0 = pass
+    owner: claude
+  - id: one-board-verify-copper
+    script: tools/one_board_verify_copper.py
+    helpers: [tools/verify_copper.py, tools/copper_order.py]
+    trigger: manual
+    reads: [hardware/one-board/one-board.kicad_pcb]
+    writes: []
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: python tools/one_board_verify_copper.py
+    slow: true
+    owner: claude
   - id: input-board-build
     script: tools/build_input_board.ps1
     helpers: [tools/gen_input_board_sch.py, tools/gen_input_board_pcb.py, tools/route_board_a.py, tools/pcb_rework.py,
