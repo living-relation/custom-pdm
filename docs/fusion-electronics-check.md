@@ -188,3 +188,25 @@ input board 3D PCB has the same STEP size as before):
 The 3D PCB is not part of the .f3z (Fusion makes it from the board on demand); the package carries it as the
 separate `.f3d` and `.step`. In Fusion's 3D PCB the input board J2 is still Fusion's own package body, not the
 Molex STEP (that one is in the KiCad project and the KiCad board STEP).
+
+Run 2026-12-15 (job leanpkg; folder `electronics-2026-12-15-pkg` in hub "Dan Personal", imported from origin/main
+2bbece9; boards grown by presfit-edge). Fusion was driven through its local MCP server (`http://127.0.0.1:27182/mcp`,
+`fusion_mcp_execute` script) plus screen control for the upload dialogs and File > Export. Hub name in
+`export_package.py` is now "Dan Personal" (the old "dgrip" hub is gone). Board A was uploaded twice (two jobs before one
+driver was agreed); the folder holds a duplicate set, left in place.
+
+| Board | brdinfo.ulp (elements / signals / vias) | KiCad (parts / vias) | Outline, Fusion board edges vs KiCad | Files (3D .f3d / .step, EAGLE .brd / .sch) |
+|---|---|---|---|---|
+| A | 145 / 120 / 328 | 145 / 328 | 72.64 x 96.80 mm, 10 edges (lid-screw notches), same | 23.1 / 66.0 MB, 0.80 / 0.93 MB |
+| B | 211 / 143 / 678 | 211 / 678 | 111.64 x 96.80 mm, 8 edges, same | 30.5 / 89.2 MB, 0.98 / 1.11 MB |
+| Input | 64 / 36 / 117 | 64 / 117 | 66.00 x 64.00 mm, same | 8.5 / 23.7 MB, 0.16 / 0.15 MB |
+
+`compare2.py`: 0 nets split, 0 merged, 0 pins missing on every board; the pad differences are the same paste-only pads
+as before (A: D2, U21, D26, D27; B: T1-T8, D2, U27, D29, D30).
+
+**.f3z not made this run.** The three File > Export .f3z jobs stayed at "Processing" (full bar) for over 30 minutes with
+no file written. Cause seen: Fusion's active team was SparkleBots while the designs live in "Dan Personal", and the
+pre-export save is refused ("Cannot be saved: Cross-Team Design"). Fix for next time: switch Fusion's active team to the
+hub that holds the designs before exporting. Package `custom-pdm-lean-build-package-2026-12-14-ff4268b.zip` (86.1 MB,
+46 files) carries the 3D PCB, EAGLE and brdinfo files without the .f3z; rebuild with `make_lean_package.py --fusion`
+once the .f3z files exist.
