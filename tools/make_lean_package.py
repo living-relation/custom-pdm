@@ -2,7 +2,7 @@
 
 Contents: per-board fab files (Gerber zip, fab notes, full BOM, CPL, refdes assembly map), the paste layers for the
 one combined stencil, the itemized parts list with prices, the build / order docs, optional Fusion exports
-(--fusion DIR: the .f3z / .f3d / .step files made on DansPC), build-info.txt and SHA256SUMS.txt.
+(--fusion DIR: the .f3z / .f3d / .step / EAGLE .sch .brd files made on DansPC), build-info.txt and SHA256SUMS.txt.
 
 Usage: python tools/make_lean_package.py --out DIR [--fusion DIR]
 The zip name is custom-pdm-lean-build-package-<YYYY-MM-DD>-<sha>.zip. Needs a clean, committed checkout.
@@ -23,7 +23,7 @@ pick-and-place program. Plan and itemized prices: docs/lean-build-plan.md. Parts
 |---|---|
 | boards/<board>/ | <board>-gerber.zip (upload to JLCPCB), fab-notes.md (options + order remark), BOM (full, with MPNs and alternates), CPL (part positions), assembly SVG (every refdes) |
 | stencil/ | the three top paste layers: ONE frameless 280 x 280 mm, 0.12 mm, electropolished stencil holding all three designs (JLCPCB 'combine designs on one stencil') |
-| fusion/ | Autodesk Fusion files per board: .f3z (electronics design: schematic + board), 3D PCB .f3d and .step |
+| fusion/ | Autodesk Fusion files per board: .f3z (electronics design: schematic + board), 3D PCB .f3d and .step, EAGLE 9.X .sch / .brd, and the brdinfo.ulp count file |
 | docs/ | build guide (spark-build.md: order of work, paste, oven, inspection, press-fit), order checklist, plan |
 
 Build order (docs/spark-build.md): one input board first (practice), profile the oven on a spare bare board B,
