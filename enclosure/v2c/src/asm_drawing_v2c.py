@@ -7,7 +7,7 @@ Install order (access_v2c.py STAGES, Dan 2026-11-20): heat-sink subassembly (set
 boards -> standoffs / copper / carrier -> input deck, hub, harness -> lid + lid screws -> feet + foot screws (the feet cover the
 corner lid screws, so the lid screws go in first). Boards are drawn as their bare PCB (largest solid of the board STEP) so the
 hidden-line pass stays tractable; every other part is its full model. Never edit the PDF: change the build, re-run this."""
-import os, sys, json, csv, datetime
+import os, sys, json, csv, shutil
 import numpy as np
 VAR = sys.argv[1] if len(sys.argv) > 1 else "F1"
 HB = os.environ.get("HANDBUILT_CAD", os.path.expanduser("~/projects/handbuilt-cad"))
@@ -72,21 +72,34 @@ steps = [
 for st in steps: st["balloon_base"] = []
 rl = os.path.join(OUT, APN + ".REVLOG.md")
 if os.path.exists(rl): os.remove(rl)
-RELEASED = datetime.date(2026, 11, 22)   # the dates printed on the released rev F drawing; a re-run must not restamp them with today
-REV_ROWS = [("A", "Initial", datetime.date(2026, 11, 13)),
-            ("B", "v2c: rebuilt from own sources (KiCad board STEPs, maker CAD); every part its own STEP with PN", RELEASED),
-            ("C", "Maker CAD for the Sunon fan, Phoenix 3240083 ring lug and LTW bulkhead", RELEASED),
-            ("D", "Separate feet, gap pads, heat-sink subassembly; fan wall 6.0; CnLinko USB-C bulkhead; standoffs on set-screw studs; board-boss taps 6.5; screw-on 168 C tie mounts; fan-lead cord grip; ruthex maker STEP; install-order sheets", RELEASED),
-            ("E", "Real round 3-D wires: harness subassembly CPDM-HAR-200 (one solid per wire ID) replaces the ribbon / USB placeholders; boards with the 5 V module", RELEASED),
-            ("F", "USB hub under X2 on M2.5 screws, right-angle USB-C plugs at the boards; real X1 / X2 cavity map; loom re-laid; wire-end parts (T5-T8 lugs, Micro-Fit / GH housings, splices, fan-lead sleeve)", RELEASED)]
+# Each letter's date comes from its release record (DRAWING-RULES 12a), never typed here: the repo keeps the register in
+# enclosure/v2c/release/<APN>.RELEASES.json (dates from the merged PRs / release records: A #46, B #110, C + D #118, E #130, F #131),
+# copied beside the rev log so revs.add_release reads it; a mismatch stops the build (RevRecordError).
+REL_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release", APN + ".RELEASES.json")
+shutil.copyfile(REL_SRC, os.path.join(OUT, APN + ".RELEASES.json"))
+REV_ROWS = [("A", "Initial"),
+            ("B", "v2c: rebuilt from own sources (KiCad board STEPs, maker CAD); every part its own STEP with PN"),
+            ("C", "Maker CAD for the Sunon fan, Phoenix 3240083 ring lug and LTW bulkhead"),
+            ("D", "Separate feet, gap pads, heat-sink subassembly; fan wall 6.0; CnLinko USB-C bulkhead; standoffs on set-screw studs; board-boss taps 6.5; screw-on 168 C tie mounts; fan-lead cord grip; ruthex maker STEP; install-order sheets"),
+            ("E", "Real round 3-D wires: harness subassembly CPDM-HAR-200 (one solid per wire ID) replaces the ribbon / USB placeholders; boards with the 5 V module"),
+            ("F", "USB hub under X2 on M2.5 screws, right-angle USB-C plugs at the boards; real X1 / X2 cavity map; loom re-laid; wire-end parts (T5-T8 lugs, Micro-Fit / GH housings, splices, fan-lead sleeve)")]
 DRAWING_REV = os.environ.get("DRAWING_REV") or None   # clerical drawing rev (e.g. F.01, DRAWING-RULES 5); unset = the newest rev-log letter
-for L_, d_, dt in REV_ROWS: revs.add_release(rl, L_, d_, date=dt, title=APN)
+for L_, d_ in REV_ROWS: revs.add_release(rl, L_, d_, date=None, title=APN)
+# DRAWING-RULES 33: triangles accumulate, so every letter after A marks what it changed (lists as released: D PR #118,
+# E PR #130, F PR #131; B and C added 2026-12-15). B rebuilt every part from our own sources, so its one mark is note 4 (the
+# model / STEP note) rather than every BOM row; C swapped in maker CAD with the same part numbers, so it marks those parts' rows.
+def _rows(rev, *pre): return [dict(rev=rev, bom=NO[pn]) for pn in NO if pn.startswith(pre)]
+REV_MARKS = ([dict(rev="B", note=4)]
+             + _rows("C", "MF30101V1", "3240083")
+             + _rows("D", "94868A", "92015A", "1722N", "8183K", "ISO7380", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101", "ISO4762-M3x16", "ISO4762-M3x6")
+             + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
+             + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, rev=DRAWING_REV, source="build_v2c.py (build123d)",
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:]], bom_h=1.5,
             notes=["INSTALL ORDER: {sheets:step:1..step:7} (STEPS 1-7). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
                    "BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP.", "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."],
-            rev_marks=[dict(rev="F", bom=NO[pn]) for pn in NO if pn.startswith(("CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))])   # DRAWING-RULES 33: rev F triangles at the changed BOM rows
+            rev_marks=REV_MARKS)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
-print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "rev_marks", "rev_marks_unplaced")}, default=str)[:3000])
+print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems")}, default=str)[:3000])
