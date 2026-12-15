@@ -12,7 +12,7 @@ imports the same KiCad files into a new folder of its own and exports from that 
 untouched. The 3D PCB has no external references, so Fusion offers .f3d (not .f3z) for it.
 
 Functions:
-    folder(*names)                      -> DataFolder in hub "dgrip", project "custom-pdm" (created if missing)
+    folder(*names)                      -> DataFolder in hub "Dan Personal", project "custom-pdm" (created if missing)
     upload(names, kicad_pro)            -> starts DataFolder.uploadFile of a .kicad_pro: Fusion shows "ECAD Design
                                            Upload Options" (Sheets, Create Electronics Design): click OK
     listing(*names)                     -> prints the folder's files (name, extension, version, id)
@@ -30,7 +30,7 @@ import time
 import adsk.core
 import adsk.fusion
 
-HUB, PROJECT = "dgrip", "custom-pdm"
+HUB, PROJECT = "Dan Personal", "custom-pdm"  # hub renamed from "dgrip" (seen 2026-12-14)
 
 
 def _app():
