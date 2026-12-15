@@ -1,6 +1,6 @@
 # Git, branches and PRs
 
-Enforcer: CI `state-check`, `no-claude-files`, `registry-check`; hooks; none yet for the rest.
+Enforcer: CI `state-check`, `state-fresh`, `no-claude-md`, `pr-base-watch`, `registry-check`; hooks; none yet for the rest.
 
 - Private remote (Dan, 2026-11-10): work on a feature branch, run the checks, push, open a PR, merge when green (agents merge their own PRs when green, fix-ups included; Dan 2026-11-08), then bring local `main` level with `origin/main`. Pulls are fast-forward only; never force-push; never `--no-verify`.
 - Worktrees (Dan, 2026-11-11): every worktree lives inside the repo root, `C:\projects\active\custom-pdm\.claude\worktrees\<job>` (git-ignored), never beside it in `C:\projects\active`.
@@ -12,4 +12,4 @@ Enforcer: CI `state-check`, `no-claude-files`, `registry-check`; hooks; none yet
 - Never commit or print secrets (API keys, tokens, account details). Sign memory notes `-- <agent>, YYYY-MM-DD` (absolute dates only).
 - Any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/CLAUDE.md` is folded into the `AGENTS.md` of its folder (keep every rule, drop exact duplicates) and deleted in a PR (Dan, 2026-11-17, pre-approved).
 - Do not push anything upstream to dingoPDM / dingoFW / dingoConfig.
-- Tidy up after every push or merge (Dan, 2026-11-21): remove the job's worktree (after the ignored-files check), delete its local and remote branch, fast-forward local `main`, check its `STATE-<slug>.md` went to `archives/` as the PR's last commit (before merge; `state-files-gate`), update the root STATE through the coordinator's PR (`Kept_Branches`, `Last_Verified_SHA`, NEXT), run `state_lint`, clear the job's scratch / temp folders, and end with `git status` clean and `git worktree list` showing only live jobs.
+- Tidy up after every push or merge (Dan, 2026-11-21): remove the job's worktree (after the ignored-files check), delete its local and remote branch, fast-forward local `main`, check its `STATE-<slug>.md` went to `archives/` and the trunk `STATE.md` was rewritten as the PR's last commit (before merge; `state-files-gate`, `state-fresh`; `Kept_Branches`, `Last_Verified_SHA`, NEXT), run `state_lint`, clear the job's scratch / temp folders, and end with `git status` clean and `git worktree list` showing only live jobs.
