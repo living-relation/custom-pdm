@@ -49,6 +49,19 @@ automations:
     run_cmd: python tools/one_board_verify_copper.py
     slow: true
     owner: claude
+  - id: one-board-fab
+    script: tools/one_board_fab.py
+    helpers: [tools/gen_fab_jlcpcb.py, tools/copper_order.py]
+    trigger: manual
+    reads: [hardware/one-board/one-board.kicad_pcb]
+    writes: []                      # hardware/fab/one-board/ (listed under fab-jlcpcb's hardware/fab/* globs)
+    committed: yes
+    auto_commit: false
+    enabled: true
+    run_cmd: python tools/one_board_fab.py   # KiCad 9 python; --kicad-cli <kicad-cli 10> off Windows
+    slow: true
+    check_cmd: git diff --exit-code hardware/fab/one-board   # a re-run on an unchanged board writes identical files
+    owner: claude
   - id: input-board-build
     script: tools/build_input_board.ps1
     helpers: [tools/gen_input_board_sch.py, tools/gen_input_board_pcb.py, tools/route_board_a.py, tools/pcb_rework.py,
