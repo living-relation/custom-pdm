@@ -21,6 +21,6 @@ Updated: 2026-12-15 -- coordinator (cloud thread)
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-15-panel-no-redesign
+- Latest_ADR: ADR-2026-12-15-template-migrate
 - Last_Cleanup: 2026-11-30 @ c6a78c9
-- Question_Counter: J6
+- Question_Counter: J7

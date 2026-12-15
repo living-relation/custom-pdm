@@ -14,7 +14,7 @@ Store unreachable (PC offline, cloud session): live state is still in the repo; 
 ## Role table
 | Role | Location | Read when |
 |---|---|---|
-| Router | `AGENTS.md` (this file; the only agent instruction file: no `CLAUDE.md` / `CLAUDE.local.md` / `.claude/CLAUDE.md`, CI `no-claude-files` enforces) | every session, first |
+| Router | `AGENTS.md` (this file; the only agent instruction file: no `CLAUDE.md` / `CLAUDE.local.md` / `.claude/CLAUDE.md`, CI `no-claude-md` enforces) | every session, first |
 | Decisions (why) | `DECISIONS.md` | every session, and before changing behavior |
 | Rules (how) | `.claude/rules/` (Cursor copies generated) | before any edit or commit |
 | SPEC (done criteria) | none (today's done criteria: the expected check counts under Commands and `docs/feature-parity.md`) | before calling a feature done |

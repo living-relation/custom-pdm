@@ -48,3 +48,6 @@ TestResults/
 
 # harness: optional Excel copy of the CSV master (enclosure_harness.py xlsx)
 harness/*.generated.xlsx
+
+# pinned gitleaks (scripts/fetch-gitleaks.sh)
+.tools/
