@@ -265,15 +265,37 @@ automations:
     auto_commit: false
     enabled: true                   # GitHub CI; runs on every PR (private remote since 2026-11-10)
     owner: claude
-  - id: no-claude-files
-    script: .github/workflows/no-claude-files.yml
-    helpers: [.github/no-claude-files.sh]
+  - id: no-claude-md
+    script: .github/workflows/no-claude-md.yml
+    helpers: [scripts/check_no_claude_md.py, scripts/test_check_no_claude_md.py, .python-version]   # workstation-core template da07757c9623 (ADR-2026-12-15-template-migrate)
     trigger: pr-check
     reads: ["**"]
     writes: []
     committed: yes
     auto_commit: false
-    enabled: false                  # GitHub only; same as state-check
+    enabled: true                   # GitHub CI; fails a commit that tracks CLAUDE.md / CLAUDE.local.md / .claude/CLAUDE.md
+    run_cmd: python3 scripts/check_no_claude_md.py
+    owner: claude
+  - id: state-fresh
+    script: .github/workflows/state-fresh.yml
+    helpers: [.github/state-fresh.sh]   # workstation-core template da07757c9623
+    trigger: pr-check
+    reads: [the git diff of the PR against its base]
+    writes: []
+    committed: yes
+    auto_commit: false
+    enabled: true                   # blocks a code PR into main that leaves STATE.md unchanged (label no-state-change skips)
+    run_cmd: bash .github/state-fresh.sh origin/main HEAD
+    owner: claude
+  - id: pr-base-watch
+    script: .github/workflows/pr-base-watch.yml
+    helpers: []                     # workstation-core template da07757c9623
+    trigger: push to main
+    reads: [open PRs]
+    writes: []                      # PR comments only
+    committed: no
+    auto_commit: false
+    enabled: true                   # comments on open PRs left conflicted or tested on an older base
     owner: claude
   - id: state-files-gate
     script: .github/workflows/state-files-gate.yml

@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: ea76430
-Updated: 2026-12-15 -- coordinator (cloud thread)
+Updated: 2026-12-15 -- coordinator (cloud thread), registry entries for the template checks
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM built at Spark (D1 a, hand-build: ADR-2026-11-30-dfm-spark), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured PDM)
