@@ -123,7 +123,7 @@ automations:
     # --check below proves nothing would change). Edits: ERC / DRC exclusions with reasons (.kicad_pro), parity
     # Datasheet fields and duplicate sheet UUIDs (.kicad_sch); never the .kicad_pcb.
     reads: []
-    writes: ["hardware/*/*.kicad_dru"]   # custom rules with reasons (produced by this script)
+    writes: [hardware/board-a/DingoPDM.kicad_dru, hardware/board-b-max/dingoPDM-Max.kicad_dru, "hardware/input-board/*.kicad_dru"]   # custom rules with reasons (produced by this script); hardware/one-board/ is one-board-build's
     committed: yes
     auto_commit: false
     enabled: true
