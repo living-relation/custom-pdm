@@ -1,6 +1,6 @@
 # enclosure v2c release records (F1)
 
-The releases themselves (STEPs, drawings, checks) are in the OneDrive models folder `custom-pdm-enclosure-rev<current>\rev<letter>\` (now `custom-pdm-enclosure-revF`, holding revF and the previous revE) (see `docs/enclosure-v2c.md`). Kept here, and locked in `VERIFIED.lock`:
+The releases themselves (STEPs, drawings, checks) are in the OneDrive models folder `custom-pdm-enclosure-rev<current>\rev<letter>\` (now `custom-pdm-enclosure-revF`, holding revF with its clerical revF.01-revF.03 and the previous revE) (see `docs/enclosure-v2c.md`). Kept here, and locked in `VERIFIED.lock`:
 
 | Rev | Date | Manifest copy (sha256 of every released file) | BOM generated from the assembly placements (`build_v2c.py`) |
 |---|---|---|---|
@@ -11,5 +11,6 @@ The releases themselves (STEPs, drawings, checks) are in the OneDrive models fol
 | F | 2026-11-22 | `MANIFEST-revF.sha256` | `BOM-v2c-F1-revF.csv` (hub under X2 on M2.5 screws, wire-end parts, loom re-laid; 56 part numbers, 175 components) |
 | F.01 | 2026-11-30 | `MANIFEST-revF.01.sha256` | clerical, drawing only (folder `revF.01`): BOM no longer over the title block (items 45-56 on new BOM sheet 4), step subtitles wrapped; model = revF (rebuilt, geometry identical) |
 | F.02 | 2026-11-30 | `MANIFEST-revF.02.sha256` | clerical, drawing only (folder `revF.02`, supersedes F.01): BOM continuation right after sheet 1 (sheet 2: items 45-56), install steps on sheets 3-4, every sheet number in the notes resolved from an anchor; model = revF (rebuilt, 57 part STEPs geometry identical, BOM identical) |
+| F.03 | 2026-12-18 | `MANIFEST-revF.03.sha256` | clerical, drawing only (folder `revF.03`, supersedes F.02; not in `VERIFIED.lock`, unlocked per Dan E3 b): rev-log dates from the release record `CPDM-ENC-100-F1.RELEASES.json` (A 13/11/26, B 20/11/26, C 20/11/26, D 21/11/26, E 21/11/26, F 22/11/26), revision triangles B to F, SOURCE box = assembly STEP name; model = revF (rebuilt, 57 part STEPs geometry identical, BOM identical) |
 
 All are generated outputs: change `enclosure/v2c/src/build_v2c.py`, rebuild, re-release as a new rev letter with new file names; never edit or overwrite these.
