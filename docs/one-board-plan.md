@@ -50,7 +50,7 @@ Output: `hardware/one-board/` (PCB KiCad 9 format 20241229, schematics KiCad 10 
 - The copy: `enclosure/one-board/build_one.py` runs the released `build_v2c.py` with the three main-board items swapped for `CPDM-PCB-ONE` (assembly CPDM-ENC-200-F1, run folder `F1-one`); `--check` proves the swaps still apply. Building it needs `board-ONE.step` plus the vendor CAD cache: a DansPC job (cloud has no vendor CAD).
 
 ## Heat model (2026-12-18, cloud, Elmer, HEAT_GEOM=revF, mesh m2 0.6)
-`sim/heat/one_board.py` runs the unchanged revF model with the three board slabs joined across the seams (each seam split between its neighbours; same loads, sink, pads and bosses). Upper bound on seam conduction: the seam is modelled with the whole board's in-plane k, the real seam has copper on 2 of 4 layers.
+`tools/one_board_heat.py` runs the unchanged revF model with the three board slabs joined across the seams (each seam split between its neighbours; same loads, sink, pads and bosses). Upper bound on seam conduction: the seam is modelled with the whole board's in-plane k, the real seam has copper on 2 of 4 layers.
 
 | Case | Sink max 3-board / one-board (C) | Hottest part, Tj (C) | Board B / A1 / A2 max Tj, 3-board -> one-board (C) |
 |---|---|---|---|

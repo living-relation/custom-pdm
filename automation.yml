@@ -63,7 +63,7 @@ automations:
     check_cmd: git diff --exit-code hardware/fab/one-board   # a re-run on an unchanged board writes identical files
     owner: claude
   - id: one-board-heat
-    script: sim/heat/one_board.py
+    script: tools/one_board_heat.py
     helpers: [sim/heat/geometry.py, sim/heat/mesh_heat.py, sim/heat/run_cases.py, sim/heat/convection.py]
     trigger: manual
     reads: ["sim/heat/*.py", sim/heat/loads_revF.json]   # HEAT_GEOM=revF; the three board slabs joined across the seams
@@ -71,7 +71,7 @@ automations:
     committed: no
     auto_commit: false
     enabled: true
-    run_cmd: HEAT_GEOM=revF python3 -I sim/heat/one_board.py mesh_heat.py <run> 0.6 && HEAT_GEOM=revF python3 -I sim/heat/one_board.py run_cases.py <run>
+    run_cmd: HEAT_GEOM=revF python3 -I tools/one_board_heat.py mesh_heat.py <run> 0.6 && HEAT_GEOM=revF python3 -I tools/one_board_heat.py run_cases.py <run>
     slow: true
     owner: claude
   - id: one-board-enclosure

@@ -1,6 +1,6 @@
 """Run a sim/heat script on the one-board geometry (docs/one-board-plan.md), leaving the 3-board model unchanged.
 
-usage: HEAT_GEOM=revF python3 -I sim/heat/one_board.py <mesh_heat.py | run_cases.py | report_revf.py> [args ...]
+usage: HEAT_GEOM=revF python3 -I tools/one_board_heat.py <mesh_heat.py | run_cases.py | report_revf.py> [args ...]
 
 The one-board PCB is the three boards joined across the two 1.75 mm seams (tools/one_board_pcb.py: same parts and
 copper, the board outlines merged, seam copper on In1 GND and B.Cu +12V). Here each seam is split between its two
@@ -11,7 +11,7 @@ import os
 import runpy
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sim", "heat")   # kept out of sim/heat so heat-sim outputs do not read as stale
 sys.path.insert(0, HERE)
 import geometry as G  # noqa: E402
 
