@@ -47,7 +47,7 @@ Output: `hardware/one-board/` (PCB KiCad 9 format 20241229, schematics KiCad 10 
 ## Enclosure and box fit (2026-12-18)
 - Dan (2026-12-18): the 3-board enclosure stays unchanged; the big board gets its own modified copy, and nothing on the enclosure's outside or look changes (changes stay inside the box; ask him before anything that would touch the outside).
 - Box fit (from `enclosure/v2c/src/build_v2c.py` and `harness_routes_v2c.json`): the one-board outline is the three released outlines plus the two 1.75 mm seams (world X 111.39-113.14 and 185.78-187.53). In those strips: no pedestal, gap pad or lid boss; board B's H5 / H6 bosses reach under the first seam from below (support only); the GH link cables W065-W082 leave A1 / A2's J6 west at Z 6.77 (wire bottom about 0.5 mm above the board top) and rise to the deck there, so they pass over the seam, not through it (insulated wire may touch the board anyway, rules/cad.md). Result: **no enclosure part moves**; the copy only swaps the three main boards for one.
-- The copy: `enclosure/one-board/build_one.py` runs the released `build_v2c.py` with the three main-board items swapped for `CPDM-PCB-ONE` (assembly CPDM-ENC-200-F1, run folder `F1-one`); `--check` proves the swaps still apply. Building it needs `board-ONE.step` plus the vendor CAD cache: a DansPC job (cloud has no vendor CAD).
+- The copy: `enclosure/one-board/build_one.py` runs the released `build_v2c.py` with the three main-board items swapped for `CPDM-PCB-ONE` (assembly CPDM-ENC-200-F1, own run folder via `enclosure/one-board/run_one.sh`); `--check` proves the swaps still apply. Building it needs `board-ONE.step` plus the vendor CAD cache: a DansPC job (cloud has no vendor CAD).
 
 ## Heat model (2026-12-18, cloud, Elmer, HEAT_GEOM=revF, mesh m2 0.6)
 `tools/one_board_heat.py` runs the unchanged revF model with the three board slabs joined across the seams (each seam split between its neighbours; same loads, sink, pads and bosses). Upper bound on seam conduction: the seam is modelled with the whole board's in-plane k, the real seam has copper on 2 of 4 layers.
@@ -67,6 +67,22 @@ Output: `hardware/one-board/` (PCB KiCad 9 format 20241229, schematics KiCad 10 
 
 Result: the one-board heats the same as the 3-board build within 2.3 K everywhere. The hottest part in every case is the same or up to 1.0 K cooler; A1 next to board B runs up to 2.3 K warmer (B's heat spreads over the seam) and stays far below B. The firmware temperature limits (docs/heat-analysis.md section 5) need no change for the one-board.
 
+## Enclosure copy built and checked (2026-12-18, DansPC WSL, handbuilt-cad venv; no Fusion)
+- `enclosure/one-board/export_one_board.ps1` exported `board-ONE.step` (kicad-cli 10.0.7, every 3D model found). `enclosure/one-board/run_one.sh` built the copy (`done F1 59 items 55 part numbers`, would-strip 0 0: the v2c box has 61 items / 56 part numbers, three boards became one) and ran every v2c check unchanged on its own run folder (~/scratch/encl-one), in 40 min:
+  - clearance / show_check: every contact with board-ONE is a by-design one that the three boards also have (screws in board holes, bars / risers / lugs seated on the press-fit terminals, the GH housing in A2's J6), none in the two seam strips; no new unintended overlap.
+  - lugcheck: head rule 0 findings of 48. bomcheck: 0 fails (CPDM-PCB-ONE x1, CPDM-PCB-IN x3). access (install order): 0 fails. wirecheck: 0 fails, no wire outside the free space. CNC check: all 9 machined parts rc 0.
+- The outside and look are unchanged: no enclosure part moved or changed; only the boards inside differ. Not a release yet (no models-folder publish, no drawing): that waits until Dan wants the one-board built.
+
+## Cost re-quote (2026-12-18, JLCPCB online calculator, SOURCED; nothing ordered)
+Same spec as the 2026-12-15 quote: 4 layers 1.6 mm, ENIG, FR4 TG155, 1 / 1 oz, plugged vias, press-fit holes +-0.05; input board 2 layers, ENIG, tented vias. Web price, 3-4 day build, no shipping, no duty. Five complete PDMs:
+
+| Build | Boards | Price (USD) |
+|---|---|---|
+| 3-board design | 10 x A 72.64 x 96.8 (89.55) + 5 x B 111.64 x 96.8 (105.83) + 15 x input 66.1 x 64.1 (28.30) | **223.68** |
+| One-board (J7 a) | 5 x one-board 260.42 x 96.8 (120.95) + 15 x input (28.30) | **149.25** |
+
+The one-board saves about 74 USD of bare boards per 5 PDMs (33 %): one design pays the fixed per-design fees (engineering, ENIG, inner copper, press-fit, about 100 USD a design) once instead of twice. Parts are the same in both builds. Shipping (UPS DDP, one box) was quoted at 24.82-29.57 either way. Stencils (ESTIMATE): one main-board stencil instead of an A and a B stencil. Section 301 bare-board exclusion ends 2027-01-09 (duty 12.5 % -> 37.5 %) for either build ordered after that date.
+
 ## Next
 - Phase 2: closed. Dan picked J7 a (2026-12-18): keep the 3 small input boards on the deck; the main PCB keeps the GH links J1006 / J2006 / J3007.
-- Phase 3: heat model and box fit done (above); left: build the enclosure copy on DansPC (export board-ONE.step, run build_one.py and the v2c checks on F1-one), cost re-quote. Fab outputs done (above). Section 301 bare-board exclusion ends 2027-01-09: a one-board order lands after it (about +35 USD on 5 boards, notes/board-count-cost-2026-12-15.md).
+- Phase 3: done (fab, box fit, heat, enclosure copy built and checked, cost). Left only if Dan wants to build the one-board: publish the copy to the models folder with its drawing, then the order route (order hold stands; Section 301 bare-board exclusion ends 2027-01-09).

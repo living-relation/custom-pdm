@@ -2,14 +2,13 @@
 modified copy; nothing on the outside or the look of the enclosure changes).
 
 This is NOT a second copy of the enclosure source: it reads enclosure/v2c/src/build_v2c.py (the released 3-board build,
-never edited from here), swaps the three main boards for the one-board PCB, gives the build its own assembly number and
-run folder, and runs it. Every other part, the outside, the lid, the sink, the bars, the deck with the 3 input boards and
+never edited from here), swaps the three main boards for the one-board PCB, gives the build its own assembly number, and
+runs it (run_one.sh gives it its own RUN_DIR, so the v2c checks run on it unchanged). Every other part, the outside, the lid, the sink, the bars, the deck with the 3 input boards and
 the wiring stay byte-for-byte what v2c builds. Box fit (docs/one-board-plan.md): the one-board outline is the three
 outlines plus the two 1.75 mm seams; the seams cross nothing in the box (GH cables pass 0.5 mm above them, the board
 bosses below them are supports), so no enclosure part moves.
 
-usage (WSL, like enclosure/v2c/src/run.sh): BOARDS=<folder with board-ONE.step + the v2c board STEPs> VENDOR=... \
-    $CAD_PY enclosure/one-board/build_one.py [F1]
+usage (WSL): bash enclosure/one-board/run_one.sh   (build + every v2c check, own RUN_DIR)
 board-ONE.step: kicad-cli pcb export step of hardware/one-board/one-board.kicad_pcb with the A / B model folders (as
 export_boards.ps1 does for board A / B), placed like board B (same KiCad frame).
 """
@@ -27,8 +26,6 @@ def swap(old, new, count=1):
     text = text.replace(old, new)
 
 
-swap('OUT = os.path.join(os.environ.get("RUN_DIR", "/tmp/v2c"), VAR)',
-     'OUT = os.path.join(os.environ.get("RUN_DIR", "/tmp/v2c"), VAR + "-one")')
 swap('ASM = f"CPDM-ENC-100-{VAR}"', 'ASM = f"CPDM-ENC-200-{VAR}"')
 swap('stepI = import_step(os.path.join(BOARDS, "input-board.step"))',
      'stepI = import_step(os.path.join(BOARDS, "input-board.step"))\n'
