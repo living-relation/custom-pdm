@@ -75,7 +75,9 @@ if os.path.exists(rl): os.remove(rl)
 # Each letter's date comes from its release record (DRAWING-RULES 12a), never typed here: the repo keeps the register in
 # enclosure/v2c/release/<APN>.RELEASES.json (dates from the merged PRs / release records: A #46, B #110, C + D #118, E #130, F #131),
 # copied beside the rev log so revs.add_release reads it; a mismatch stops the build (RevRecordError).
-REL_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release", APN + ".RELEASES.json")
+# run.sh runs a copy of src/ in scratch, so the record is read from the worktree (WT, set by run.sh) when given.
+REL_SRC = os.path.join(os.environ["WT"], "enclosure", "v2c", "release", APN + ".RELEASES.json") if os.environ.get("WT") \
+    else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release", APN + ".RELEASES.json")
 shutil.copyfile(REL_SRC, os.path.join(OUT, APN + ".RELEASES.json"))
 REV_ROWS = [("A", "Initial"),
             ("B", "v2c: rebuilt from own sources (KiCad board STEPs, maker CAD); every part its own STEP with PN"),
@@ -94,7 +96,7 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("D", "94868A", "92015A", "1722N", "8183K", "ISO7380", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101", "ISO4762-M3x16", "ISO4762-M3x6")
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
              + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))
-spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, rev=DRAWING_REV, source="build_v2c.py (build123d)",
+spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:]], bom_h=1.5,
             notes=["INSTALL ORDER: {sheets:step:1..step:7} (STEPS 1-7). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
