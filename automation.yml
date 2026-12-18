@@ -62,6 +62,31 @@ automations:
     slow: true
     check_cmd: git diff --exit-code hardware/fab/one-board   # a re-run on an unchanged board writes identical files
     owner: claude
+  - id: one-board-heat
+    script: sim/heat/one_board.py
+    helpers: [sim/heat/geometry.py, sim/heat/mesh_heat.py, sim/heat/run_cases.py, sim/heat/convection.py]
+    trigger: manual
+    reads: ["sim/heat/*.py", sim/heat/loads_revF.json]   # HEAT_GEOM=revF; the three board slabs joined across the seams
+    writes: []                      # run folder only; results are quoted in docs/one-board-plan.md
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: HEAT_GEOM=revF python3 -I sim/heat/one_board.py mesh_heat.py <run> 0.6 && HEAT_GEOM=revF python3 -I sim/heat/one_board.py run_cases.py <run>
+    slow: true
+    owner: claude
+  - id: one-board-enclosure
+    script: enclosure/one-board/build_one.py
+    helpers: [enclosure/v2c/src/build_v2c.py]
+    trigger: manual
+    reads: [enclosure/v2c/src/build_v2c.py]   # plus board-ONE.step and the vendor CAD (git-ignored cache, DansPC)
+    writes: []                      # run folder <RUN_DIR>/F1-one (not committed until a release)
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: $CAD_PY enclosure/one-board/build_one.py F1   # WSL on DansPC, env as enclosure/v2c/src/run.sh
+    slow: true
+    check_cmd: python enclosure/one-board/build_one.py --check   # the swaps still apply to the current build_v2c.py
+    owner: claude
   - id: input-board-build
     script: tools/build_input_board.ps1
     helpers: [tools/gen_input_board_sch.py, tools/gen_input_board_pcb.py, tools/route_board_a.py, tools/pcb_rework.py,
