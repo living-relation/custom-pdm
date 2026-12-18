@@ -44,6 +44,29 @@ Output: `hardware/one-board/` (PCB KiCad 9 format 20241229, schematics KiCad 10 
 - `hardware/fab/one-board/`: 13 Gerber / drill files, 452 placements in 49 BOM lines, assembly SVG, fab notes (copper as board B: 1 oz outer + 1 oz inner).
 - JLCPCB limits: no DRC violations, no co-located holes, no hole pairs under the limits, zone fill current; worst: PTH annular ring 0.150 mm (J1005, limit 0.15), via-via hole gap 0.241 mm (limit 0.2). A re-run writes identical files.
 
+## Enclosure and box fit (2026-12-18)
+- Dan (2026-12-18): the 3-board enclosure stays unchanged; the big board gets its own modified copy, and nothing on the enclosure's outside or look changes (changes stay inside the box; ask him before anything that would touch the outside).
+- Box fit (from `enclosure/v2c/src/build_v2c.py` and `harness_routes_v2c.json`): the one-board outline is the three released outlines plus the two 1.75 mm seams (world X 111.39-113.14 and 185.78-187.53). In those strips: no pedestal, gap pad or lid boss; board B's H5 / H6 bosses reach under the first seam from below (support only); the GH link cables W065-W082 leave A1 / A2's J6 west at Z 6.77 (wire bottom about 0.5 mm above the board top) and rise to the deck there, so they pass over the seam, not through it (insulated wire may touch the board anyway, rules/cad.md). Result: **no enclosure part moves**; the copy only swaps the three main boards for one.
+- The copy: `enclosure/one-board/build_one.py` runs the released `build_v2c.py` with the three main-board items swapped for `CPDM-PCB-ONE` (assembly CPDM-ENC-200-F1, run folder `F1-one`); `--check` proves the swaps still apply. Building it needs `board-ONE.step` plus the vendor CAD cache: a DansPC job (cloud has no vendor CAD).
+
+## Heat model (2026-12-18, cloud, Elmer, HEAT_GEOM=revF, mesh m2 0.6)
+`tools/one_board_heat.py` runs the unchanged revF model with the three board slabs joined across the seams (each seam split between its neighbours; same loads, sink, pads and bosses). Upper bound on seam conduction: the seam is modelled with the whole board's in-plane k, the real seam has copper on 2 of 4 layers.
+
+| Case | Sink max 3-board / one-board (C) | Hottest part, Tj (C) | Board B / A1 / A2 max Tj, 3-board -> one-board (C) |
+|---|---|---|---|
+| rating, fans | 97.8 / 97.7 | B-U9 162.9 -> 162.6 | 162.9 -> 162.6 / 125.3 -> 125.8 / 121.2 -> 121.4 |
+| feed150, fans | 76.0 / 75.9 | B-U9 115.0 -> 114.8 | 115.0 -> 114.8 / 68.2 -> 69.9 / 66.3 -> 66.5 |
+| feed150, fans, pad k 1.5 | 76.3 / 76.2 | B-U9 122.7 -> 122.4 | 122.7 -> 122.4 / 68.3 -> 70.6 / 66.3 -> 66.7 |
+| feed150, passive upper | 92.1 / 92.0 | B-U9 131.3 -> 131.0 | 131.3 -> 131.0 / 85.6 -> 87.2 / 84.3 -> 84.5 |
+| feed150, passive lower | 128.6 / 128.4 | B-U9 167.7 -> 167.5 | 167.7 -> 167.5 / 122.0 -> 123.6 / 120.6 -> 120.9 |
+| feed150a, fans | 71.0 / 70.8 | A1-U11 111.7 -> 110.7 | 74.9 -> 75.7 / 111.7 -> 110.2 / 110.9 -> 110.7 |
+| car, fans | 72.3 / 72.3 | B-U9 118.3 -> 118.2 | 118.3 -> 118.2 / 82.0 -> 82.3 / 67.8 -> 68.0 |
+| car, passive upper | 87.3 / 87.3 | B-U9 133.4 -> 133.3 | 133.4 -> 133.3 / 98.1 -> 98.5 / 84.4 -> 84.7 |
+| car, passive lower | 116.5 / 116.4 | B-U9 162.5 -> 162.4 | 162.5 -> 162.4 / 127.2 -> 127.5 / 113.5 -> 113.7 |
+| drive, fans | 63.8 / 63.8 | B-U8 84.9 -> 84.8 | 84.9 -> 84.8 / 64.1 -> 64.2 / 61.8 -> 61.8 |
+
+Result: the one-board heats the same as the 3-board build within 2.3 K everywhere. The hottest part in every case is the same or up to 1.0 K cooler; A1 next to board B runs up to 2.3 K warmer (B's heat spreads over the seam) and stays far below B. The firmware temperature limits (docs/heat-analysis.md section 5) need no change for the one-board.
+
 ## Next
-- Phase 2: waits on Dan's J7 pick (finding 2). With (a) nothing changes on the main PCB: the GH links J1006 / J2006 / J3007 stay and the deck stays.
-- Phase 3: box heat model (sim/heat) with the one-board geometry, enclosure clash checks (input deck gone, same studs, bars, pedestals), cost re-quote. Fab outputs done (below). Section 301 bare-board exclusion ends 2027-01-09: a one-board order lands after it (about +35 USD on 5 boards, notes/board-count-cost-2026-12-15.md).
+- Phase 2: closed. Dan picked J7 a (2026-12-18): keep the 3 small input boards on the deck; the main PCB keeps the GH links J1006 / J2006 / J3007.
+- Phase 3: heat model and box fit done (above); left: build the enclosure copy on DansPC (export board-ONE.step, run build_one.py and the v2c checks on F1-one), cost re-quote. Fab outputs done (above). Section 301 bare-board exclusion ends 2027-01-09: a one-board order lands after it (about +35 USD on 5 boards, notes/board-count-cost-2026-12-15.md).
