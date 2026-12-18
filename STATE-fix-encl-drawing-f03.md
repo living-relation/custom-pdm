@@ -13,7 +13,7 @@ Updated: 2026-12-18 -- encF03 (Claude Code)
 - Detail: none
 
 ## Next Single Step
-- [NEXT] Check F.03 checks.json, file revF.03 in models, add MANIFEST-revF.03 + README row, PR, merge when green, tidy (delete origin claude/project-thread-3t63ss)
+- [NEXT] Coordinator: root STATE line for revF.03 (filed, unlocked per E3 b); Dan decides when to lock
 
 ## Pointers
 - Branch_States: none
