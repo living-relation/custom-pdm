@@ -33,7 +33,7 @@ One PDM = 2 x board A, 1 x board B, 3 x input board. Prices USD, landed in the U
 
 Sources: jlcpcb.com/capabilities/pcb-capabilities (press-fit +-0.05, multilayer ENIG); jlcpcb.com/help/article/us-tariff-policy-faq (35-92.5 %, updated 2026-10-29); jlcpcb.com/help/article/combine-multiple-pcb-designs-onto-one-smt-stencil; jlcpcb.com/help/article/extra-charge-for-stencil; jlcpcb.com/help/article/pcb-assembly-price; nextpcb.com/pcb-capabilities (+-0.075); nextpcb.com/blog/nextpcb-discount; community.aisler.net/t/press-fit/4429; ghy.com/?p=31331 (exclusion to 2027-01-09); repo docs/parts-audit.csv, docs/quotes-2026-11-30.md.
 
-## Final plan (Dan 2026-12-15: frameless stencil OK on Spark's printer; J4 b = Dan imports, DDP)
+## Final plan (J4 b = Dan imports, DDP; stencil changed to FRAMED by Dan 2026-12-19, ADR-2026-12-19-framed-stencil)
 
 Itemized, one PDM, landed in the US, USD. Parts prices read 2026-11-30 (`docs/parts-audit.csv`), board prices
 2026-12-01 (JLCPCB web price at the grown sizes): **re-quote both at go**. ASSUMED = no published price.
@@ -46,7 +46,7 @@ Itemized, one PDM, landed in the US, USD. Parts prices read 2026-11-30 (`docs/pa
 | 4 | New-customer PCB coupon | | -6.00 | JLCPCB help 1142 (2026-09-09) |
 | 5 | JLCPCB DDP tariff on 1-4 (~35 %) | | ~65.20 | JLCPCB tariff FAQ (35-92.5 %, 2026-10-29) |
 | 6 | UPS DDP shipping, boards + stencil in one box | | 25.51 | JLCPCB checkout estimate 2026-12-01 |
-| 7 | Stencil: ONE frameless 280 x 280, 0.12 mm, all 3 designs, electropolished | 1 | ~9.72 | ~5.00 (ASSUMED, "from $3") + electropolish 4.72 (JLCPCB help) |
+| 7 | Stencil: ONE framed 736 x 736 mm (29 x 29 in, MPM AccuFlex frame; valid area 500 x 500), 0.12 mm, electropolished, holding the 270 x 170 panel | 1 | TBD | JLCPCB quote tool only (price not published); ships apart from the boards, own shipping TBD (supersedes the frameless ~9.72) |
 | 8 | JLCPCB stencil tariff (~90 %) | | ~8.75 | ASSUMED from the 2026-03-17 rate |
 | 9 | Parts, cheapest in-stock source per line (`docs/lean-build-bom.csv`, 55 lines) | 1 set | 226.19 | Mouser 116.84 (17 lines), Digi-Key 38.17 (4), LCSC 71.18 incl. 35 % duty (33) |
 | 10 | Press-fit terminals Wurth 7461084 (Digi-Key) | 6 | 23.64 | Digi-Key 2026-11-30 |
@@ -59,3 +59,12 @@ Itemized, one PDM, landed in the US, USD. Parts prices read 2026-11-30 (`docs/pa
 Why it is above the 2026-12-07 estimate of $505-530: Dan chose DDP (CPT would save ~$30-45), parts shipping
 (~$27) was not counted, and only ~$10 of passives are cheap generic lines that Spark might hold (not ~$25-31).
 Left levers: Spark imports CPT (-30 to -45); have LCSC ship the LCSC lines with the JLCPCB boards (ASSUMED -20).
+
+### Stencil change (Dan 2026-12-19, B2: "Framed, update now")
+Spark's printer runs framed stencils only (Dan 2026-12-18: "We can only run framed stencil in the machine"); a frameless
+sheet would mean rolling paste by hand. The order uses ONE JLCPCB framed stencil 736 x 736 mm (valid area 500 x 500) for
+the 270 x 170 panel. Its price and separate shipping are TBD until the JLCPCB quote at go; rows 7-8 above change with it.
+Flow at Spark (Dan 2026-12-19): paste printer (framed stencil) -> parts placed by hand (no pick-and-place program) ->
+reflow oven. The stencil and its frame go only in the paste printer; the oven sees only the board.
+OPEN for Wesley: the frame size Spark's MPM AccuFlex holds (the 736 x 736 mm / 29 x 29 in here is the public standard,
+not confirmed on Spark's unit); the stencil must be ordered to that exact frame size.

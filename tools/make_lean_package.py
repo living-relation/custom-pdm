@@ -22,7 +22,7 @@ pick-and-place program. Plan and itemized prices: docs/lean-build-plan.md. Parts
 | Folder | What |
 |---|---|
 | boards/<board>/ | <board>-gerber.zip (upload to JLCPCB), fab-notes.md (options + order remark), BOM (full, with MPNs and alternates), CPL (part positions), assembly SVG (every refdes) |
-| stencil/ | the three top paste layers: ONE frameless 280 x 280 mm, 0.12 mm, electropolished stencil holding all three designs (JLCPCB 'combine designs on one stencil') |
+| stencil/ | the three top paste layers: ONE framed 736 x 736 mm (MPM AccuFlex 29 x 29 in), 0.12 mm, electropolished stencil for the 270 x 170 panel of all three designs |
 | fusion/ | Autodesk Fusion files per board: .f3z (electronics design: schematic + board), 3D PCB .f3d and .step, EAGLE 9.X .sch / .brd, and the brdinfo.ulp count file |
 | docs/ | build guide (spark-build.md: order of work, paste, oven, inspection, press-fit), order checklist, plan |
 
