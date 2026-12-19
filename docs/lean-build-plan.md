@@ -64,3 +64,7 @@ Left levers: Spark imports CPT (-30 to -45); have LCSC ship the LCSC lines with 
 Spark's printer runs framed stencils only (Dan 2026-12-18: "We can only run framed stencil in the machine"); a frameless
 sheet would mean rolling paste by hand. The order uses ONE JLCPCB framed stencil 736 x 736 mm (valid area 500 x 500) for
 the 270 x 170 panel. Its price and separate shipping are TBD until the JLCPCB quote at go; rows 7-8 above change with it.
+Flow at Spark (Dan 2026-12-19): paste printer (framed stencil) -> parts placed by hand (no pick-and-place program) ->
+reflow oven. The stencil and its frame go only in the paste printer; the oven sees only the board.
+OPEN for Wesley: the frame size Spark's MPM AccuFlex holds (the 736 x 736 mm / 29 x 29 in here is the public standard,
+not confirmed on Spark's unit); the stencil must be ordered to that exact frame size.
