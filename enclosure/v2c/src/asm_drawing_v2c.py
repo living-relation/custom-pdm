@@ -117,6 +117,8 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
              + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
+            company=" ",   # title-block company box stays blank (Dan K2 a, 2026-12-22); "" would print the engine's COMPANY placeholder
+            ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)
             model_units="mm", units="mm",   # units follow the model: build_v2c.py is designed in mm (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:8], steps[8:]], bom_h=1.5,
@@ -125,4 +127,4 @@ spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, r
             rev_marks=REV_MARKS)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
-print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems")}, default=str)[:3000])
+print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "ortho_sheet", "ortho_scale", "ortho_warnings", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems")}, default=str)[:3000])
