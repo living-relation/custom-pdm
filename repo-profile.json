@@ -8,6 +8,10 @@
   ],
   "branch_mode": "short-lived",
   "base_branch": "main",
+  "sweep_trigger": 2,
+  "branch_owners": [
+    "living-relation"
+  ],
   "autopilot": {
     "tracker": "github",
     "spec_home": "github-issues",
@@ -19,10 +23,10 @@
       "wontfix"
     ],
     "glossary": "GLOSSARY.md",
-    "trust_rung": 2,
+    "trust_rung": 3,
     "test": "dotnet test ui/tests/CustomPdm.Tests",
     "typecheck": null,
     "ui": null
   },
-  "template_id": "da07757c9623"
+  "template_id": "9679a8203ab2"
 }
