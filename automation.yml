@@ -331,7 +331,7 @@ automations:
     owner: claude
   - id: no-claude-md
     script: .github/workflows/no-claude-md.yml
-    helpers: [scripts/check_no_claude_md.py, scripts/test_check_no_claude_md.py, .python-version]   # workstation-core template da07757c9623 (ADR-2026-12-15-template-migrate)
+    helpers: [scripts/check_no_claude_md.py, scripts/test_check_no_claude_md.py, .python-version]   # workstation-core template (ADR-2026-12-15-template-migrate)
     trigger: pr-check
     reads: ["**"]
     writes: []
@@ -339,6 +339,16 @@ automations:
     auto_commit: false
     enabled: true                   # GitHub CI; fails a commit that tracks CLAUDE.md / CLAUDE.local.md / .claude/CLAUDE.md
     run_cmd: python3 scripts/check_no_claude_md.py
+    owner: claude
+  - id: secret-scan
+    script: .github/workflows/secret-scan.yml
+    helpers: [scripts/fetch-gitleaks.sh, .gitleaks.toml, .gitleaks-version]   # workstation-core template 9679a8203ab2
+    trigger: pr-check
+    reads: ["**"]
+    writes: []
+    committed: yes
+    auto_commit: false
+    enabled: true                   # GitHub CI; fails a PR whose new commits hold a secret
     owner: claude
   - id: state-fresh
     script: .github/workflows/state-fresh.yml

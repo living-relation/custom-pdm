@@ -8,6 +8,11 @@ default, 1 oz / 2 oz on 4-layer boards). The assembly (PCBA) fields only show af
 not checked live; the page changes now and then, so a name may read a little differently. Not checked here: prices, and
 JLCPCB's live stock (needs your login).
 
+> **Order route changed (2026-12-15 to 12-19), order ON HOLD.** The boards go out as ONE JLCPCB customer panel 270 x 170 mm
+> (A + B + input, so the input board comes out 4-layer ENIG) with ONE framed 736 x 736 mm stencil and hand placement at Spark
+> (ADR-2026-12-15-panel-no-redesign, ADR-2026-12-19-framed-stencil). The three separate orders below are kept for each board's
+> option values and remarks; the panel order's own steps get written when the panel gerber exists (BACKLOG 2026-12-14).
+
 ## Before you start
 
 1. The Gerber zip files are not stored in git. Make them fresh (or ask Claude to): from the repo folder run
@@ -77,7 +82,7 @@ Why board A gets 1 oz inner copper too: at the default 0.5 oz the copper screen 
 
 ### 3. PCB remark (paste this whole paragraph)
 
-> Press-fit holes: footprints J1, J2 (8 holes each, Wurth 7461084 press-fit terminal). Finished hole 1.475 mm +-0.05 mm (as in the drill file), round, plated; hole wall copper 25-60 um (Wurth 7461084 data sheet). Board thickness must not be below 1.6 mm (terminal range 1.6-3.2 mm). Please confirm the hole wall copper you can hold; if under 25 um, please say so before production. Via in pad: 58 vias sit in SMD pads (fab-notes.md lists the parts): please epoxy-fill and cap them (plated over, flat) so no solder wicks into them. Copper: outer layers 1 oz, inner layers 1 oz (35 um finished) as selected on the order form: please do not build this board with 0.5 oz inner copper.
+> Press-fit holes: footprints J1, J2 (8 holes each, Wurth 7461084 press-fit terminal). Finished hole 1.475 mm +-0.05 mm (as in the drill file), round, plated; hole wall copper 25-60 um (Wurth 7461084 data sheet). Board thickness must not be below 1.6 mm (terminal range 1.6-3.2 mm). Please confirm the hole wall copper you can hold; if under 25 um, please say so before production. Via in pad: 52 plain vias sit in SMD pads on purpose (fab-notes.md lists the parts): please leave them unfilled and tent them on the bottom side only; no epoxy fill / POFV. Copper: outer layers 1 oz, inner layers 1 oz (35 um finished) as selected on the order form: please do not build this board with 0.5 oz inner copper.
 
 ### 4. Assembly (PCBA) options
 
@@ -170,7 +175,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D3, R3, R12,
 
 ### 3. PCB remark (paste this whole paragraph)
 
-> Press-fit holes: footprints J1, J3 (8 holes each, Wurth 7461084 press-fit terminal). Finished hole 1.475 mm +-0.05 mm (as in the drill file), round, plated; hole wall copper 25-60 um (Wurth 7461084 data sheet). Board thickness must not be below 1.6 mm (terminal range 1.6-3.2 mm). Please confirm the hole wall copper you can hold; if under 25 um, please say so before production. Via in pad: 151 vias sit in SMD pads (fab-notes.md lists the parts): please epoxy-fill and cap them (plated over, flat) so no solder wicks into them. Copper: outer layers 1 oz, inner layers 1 oz (35 um finished) as selected on the order form: please do not build this board with 0.5 oz inner copper.
+> Press-fit holes: footprints J1, J3 (8 holes each, Wurth 7461084 press-fit terminal). Finished hole 1.475 mm +-0.05 mm (as in the drill file), round, plated; hole wall copper 25-60 um (Wurth 7461084 data sheet). Board thickness must not be below 1.6 mm (terminal range 1.6-3.2 mm). Please confirm the hole wall copper you can hold; if under 25 um, please say so before production. Via in pad: 137 plain vias sit in SMD pads on purpose (fab-notes.md lists the parts): please leave them unfilled and tent them on the bottom side only; no epoxy fill / POFV. Copper: outer layers 1 oz, inner layers 1 oz (35 um finished) as selected on the order form: please do not build this board with 0.5 oz inner copper.
 
 ### 4. Assembly (PCBA) options
 
@@ -261,7 +266,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D5, R3, U1, 
 
 ### 3. PCB remark (paste this whole paragraph)
 
-> Via in pad: 21 vias sit in SMD pads (fab-notes.md lists the parts): please epoxy-fill and cap them (plated over, flat) so no solder wicks into them.
+> Via in pad: 6 plain vias sit in SMD pads on purpose (fab-notes.md lists the parts): please leave them unfilled and tent them on the bottom side only; no epoxy fill / POFV.
 
 ### 4. Assembly (PCBA) options
 
