@@ -35,7 +35,11 @@ NO = {r["part_number"]: i + 1 for i, r in enumerate(bom)}
 items = []
 for r in bom:
     pn = r["part_number"]; shs = [s for nm, p in PL.items() if p["pn"] == pn for s in INST[nm]]
-    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mat=(r.get("material") or "")[:28], shapes=shs,
+    # DRAWING-RULES 102: MFR P/N = the maker's part number of a bought item; blank for made parts, boards, harnesses and
+    # standard fasteners (ISO / DIN: the part number says the size) and the generic splice. Material wraps in its column.
+    std = r["maker"].startswith(("ISO", "DIN", "generic"))
+    mfr = pn if r["kind"].startswith("bought") and not std else ""
+    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mfr=mfr, mat=r.get("material") or "", shapes=shs,
                       primary=pn in ("CPDM-ENC-102", f"CPDM-ENC-101-{VAR}", "CPDM-ENC-112", "CPDM-ENC-113")))
 def no(nm): return NO[PL[nm]["pn"]]
 def pick(*pre): return [nm for nm in PL if nm.startswith(pre)]
@@ -47,26 +51,42 @@ FAN = tuple(float(v) for v in fan_ax * 45.0); FANS = tuple(float(v) for v in fan
 SINK = [no("heat-sink")]; BOARDS = [no(nm) for nm in pick("board-")]
 scr = lambda grp: [nm for nm in PL if nm.startswith("screws_") and nm.endswith("_" + grp)]
 plain_m3x8 = [nm for nm in PL if nm == "screws_ISO4762-M3x8"]
+# Install steps (Dan 2026-12-21: "explode views are too busy ... hide components to make explode views follow assembly order,
+# using part groups"): one part group per step, in the access_v2c.py STAGES order (heat-sink-sub, boards, harness, lid, feet).
+# Each step shows only the part(s) its group mounts onto (base, by BOM item: no screws, so no not-yet-fitted screw shows) and
+# explodes only its own group; everything not installed yet, and earlier parts it does not need, is hidden.
+items_of = lambda *pre: list(dict.fromkeys(no(nm) for nm in pick(*pre)))
+STD = items_of("standoffs-M3x25"); RISE = items_of("copper-risers", "carrier-", "ring-lugs")
 steps = [
-    dict(no=1, title="HEAT-SINK SUBASSEMBLY", subtitle="SET SCREWS 5.0 INTO THE BOSSES, GAP PADS, TIE MOUNTS + M3 x 6 BUTTON SCREWS, FAN-LEAD CORD GRIP, FANS + FAN SCREWS",
-         base=SINK, custom=mv(pick("standoff-studs-"), (0, 0, 40)) + mv(pick("gap-pads-"), (0, 0, 22)) + mv(pick("tie-points"), (0, 0, 22)) + mv(scr("tie"), (0, 0, 45))
-         + mv(pick("fan-lead-gland"), (0, 0, 30))
-         + mv(pick("fans-"), FAN) + mv(scr("fan"), FANS)),
-    dict(no=2, title="BOARDS ON THE GAP PADS AND STUDS", subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES",
+    # STAGE heat-sink-sub
+    dict(no=1, title="SET SCREWS, GAP PADS, TIE MOUNTS", subtitle="SET SCREWS 5.0 INTO THE M3 SINK BOSSES; TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
+         base=SINK, custom=mv(pick("standoff-studs-"), (0, 0, 40)) + mv(pick("gap-pads-"), (0, 0, 22)) + mv(pick("tie-points"), (0, 0, 22)) + mv(scr("tie"), (0, 0, 45))),
+    dict(no=2, title="FAN-LEAD CORD GRIP, FANS, FAN SCREWS", subtitle="FAN SCREWS M3 x 16 INTO THE FAN WALL",
+         base=SINK, custom=mv(pick("fan-lead-gland"), (0, 0, 30)) + mv(pick("fans-"), FAN) + mv(scr("fan"), FANS)),
+    # STAGE boards
+    dict(no=3, title="BOARDS ON THE GAP PADS AND STUDS", subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES",
          base=SINK, custom=mv(pick("board-"), (0, 0, 40)) + mv(scr("board"), (0, 0, 75))),
-    dict(no=3, title="STANDOFFS, COPPER, RISERS, CARRIER, LUGS", subtitle="F-F STANDOFFS SPUN ONTO THE STUDS; M6 / M4 / M3 SCREWS",
-         base=SINK + BOARDS, custom=mv(pick("standoffs-"), (0, 0, 30)) + mv(pick("screws_M6"), (0, 0, 40)) + mv(pick("copper-bar"), (0, 0, 55)) + mv(pick("copper-boss"), (0, 0, 95))
-         + mv(pick("copper-risers"), (0, 0, 45)) + mv(pick("carrier-"), (0, 0, 95)) + mv(pick("ring-lugs"), (0, 0, 115))
-         + mv(pick("screws_ISO4762-M6", "screws_ISO4762-M4x6", "screws_ISO4762-M4x8", "screws_ISO4762-M3x6"), (0, 0, 135))),
-    dict(no=4, title="INPUT DECK, INPUT BOARDS, HUB, CONNECTORS, OUT1-4 WIRES", subtitle="DECK SCREWS M3 x 8 INTO THE STANDOFFS; HUB SCREWS M2.5 x 12 THROUGH THE SPACERS",
-         base=SINK + BOARDS, custom=mv(pick("input-deck"), (0, 0, 40)) + mv(pick("input-board", "vendor-J2"), (0, 0, 70)) + mv(plain_m3x8, (0, 0, 95))
-         + mv(pick("vendor-hub", "hub-standoffs"), (0, 0, 40)) + mv(scr("hub"), (0, 0, 60)) + mv(pick("vendor-X", "vendor-plug", "usbc-"), (0, -80, 0)) + mv(pick("panel-washers"), (0, -40, 0)) + mv(pick("panel-nuts"), (0, 25, 0))
-         + mv(pick("wires-"), (0, 0, 60))),
-    dict(no=5, title="HARNESS CPDM-HAR-200", subtitle="AFTER THE DECK SCREWS, BEFORE THE LID: PADS SOLDERED, X1 / X2 CONTACTS IN FROM INSIDE, MICRO-FIT / GH PLUGGED, FAN LEADS THROUGH THE CORD GRIP",
-         base=SINK + BOARDS, custom=mv(pick("harness-", "splices-", "fan-lead-sleeve"), (0, 0, 70)) + mv(pick("microfit-housings"), (0, -45, 105)) + mv(pick("gh-housings"), (0, 30, 120))),   # revF: the wire-end parts go in with the harness
-    dict(no=6, title="HEAT-SET INSERTS INTO THE LID, LID, LID SCREWS", subtitle="LID SCREWS M4 x 12 FROM BELOW - BEFORE THE FEET",
+    dict(no=4, title="STANDOFFS, M6 STUDS, COPPER BARS AND BOSSES", subtitle="F-F STANDOFFS SPUN ONTO THE STUDS (HEAT SINK HIDDEN FOR CLARITY)",
+         base=BOARDS, custom=mv(pick("standoffs-"), (0, 0, 30)) + mv(pick("screws_M6"), (0, 0, 40)) + mv(pick("copper-bar"), (0, 0, 55)) + mv(pick("copper-boss"), (0, 0, 95))),
+    dict(no=5, title="RISERS, CARRIER, LUGS, SCREWS", subtitle="M6 / M4 / M3 SCREWS (HEAT SINK HIDDEN FOR CLARITY)",
+         base=BOARDS + items_of("copper-bar", "copper-boss"), custom=mv(pick("copper-risers"), (0, 0, 45)) + mv(pick("carrier-"), (0, 0, 75)) + mv(pick("ring-lugs"), (0, 0, 95))
+         + mv(pick("screws_ISO4762-M6", "screws_ISO4762-M4x6", "screws_ISO4762-M4x8", "screws_ISO4762-M3x6"), (0, 0, 120))),
+    dict(no=6, title="INPUT DECK AND INPUT BOARDS", subtitle="DECK SCREWS M3 x 8 INTO THE STANDOFFS (HEAT SINK HIDDEN FOR CLARITY)",
+         base=BOARDS + STD, custom=mv(pick("input-deck"), (0, 0, 40)) + mv(pick("input-board", "vendor-J2"), (0, 0, 70)) + mv(plain_m3x8, (0, 0, 95))),
+    dict(no=7, title="USB HUB", subtitle="HUB SCREWS M2.5 x 12 THROUGH THE SPACERS",
+         base=SINK, custom=mv(pick("hub-standoffs"), (0, 0, 25)) + mv(pick("vendor-hub"), (0, 0, 45)) + mv(scr("hub"), (0, 0, 70))),
+    dict(no=8, title="PANEL CONNECTORS X1 / X2, USB-C BULKHEAD", subtitle="LOCK WASHERS AND PANEL NUTS INSIDE; MATING PLUGS SHOWN",
+         base=SINK, custom=mv(pick("vendor-X", "vendor-plug", "usbc-"), (0, -80, 0)) + mv(pick("panel-washers"), (0, -40, 0)) + mv(pick("panel-nuts"), (0, 25, 0))),
+    dict(no=9, title="OUT1-4 WIRES", subtitle="10 AWG WIRES ONTO THE OUT1-4 LUGS (HEAT SINK HIDDEN FOR CLARITY)",
+         base=BOARDS + RISE, custom=mv(pick("wires-"), (0, 0, 60))),
+    # STAGE harness
+    dict(no=10, title="HARNESS CPDM-HAR-200", subtitle="AFTER THE DECK SCREWS, BEFORE THE LID: PADS SOLDERED, X1 / X2 CONTACTS IN FROM INSIDE, MICRO-FIT / GH PLUGGED, FAN LEADS THROUGH THE CORD GRIP",
+         base=BOARDS + items_of("input-deck", "input-board", "vendor-X"), custom=mv(pick("harness-", "splices-", "fan-lead-sleeve"), (0, 0, 70)) + mv(pick("microfit-housings"), (0, -45, 105)) + mv(pick("gh-housings"), (0, 30, 120))),
+    # STAGE lid
+    dict(no=11, title="HEAT-SET INSERTS INTO THE LID, LID, LID SCREWS", subtitle="LID SCREWS M4 x 12 FROM BELOW - BEFORE THE FEET",
          base=SINK, custom=mv(pick("lid"), (0, 0, 130)) + mv(pick("heat-set-inserts"), (0, 0, 60)) + mv(scr("lid"), (0, 0, -70))),
-    dict(no=7, title="FEET AND FOOT SCREWS", subtitle="AFTER THE LID SCREWS: THE FEET COVER THE CORNER LID SCREWS",
+    # STAGE feet
+    dict(no=12, title="FEET AND FOOT SCREWS", subtitle="AFTER THE LID SCREWS: THE FEET COVER THE CORNER LID SCREWS",
          base=SINK + [no("lid")], custom=mv(pick("heat-sink-foot"), (0, 0, -45)) + mv(scr("feet"), (0, 0, -95))),
 ]
 for st in steps: st["balloon_base"] = []
@@ -96,10 +116,11 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("D", "94868A", "92015A", "1722N", "8183K", "ISO7380", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101", "ISO4762-M3x16", "ISO4762-M3x6")
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
              + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))
-spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
+spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
+            model_units="mm", units="mm",   # units follow the model: build_v2c.py is designed in mm (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
-            iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:]], bom_h=1.5,
-            notes=["INSTALL ORDER: {sheets:step:1..step:7} (STEPS 1-7). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
+            iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:8], steps[8:]], bom_h=1.5,
+            notes=["INSTALL ORDER: {sheets:step:1..step:12} (STEPS 1-12). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
                    "BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP.", "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."],
             rev_marks=REV_MARKS)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
