@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-sr-fasteners
-Last_Verified_SHA: 7b0fef1
+Last_Verified_SHA: b42b224
 Updated: 2026-12-22 -- Claude Code (DansPC)
 
 ## Current Goal
@@ -13,7 +13,7 @@ Updated: 2026-12-22 -- Claude Code (DansPC)
 - Detail: none
 
 ## Next Single Step
-- [NEXT] Read the dry-run drawing + part comparison (WSL ~/scratch/encSR/d.out, geo.log, runs/F1/drawings/*.checks.json), look at sheets 1-2, then report phase 1 to the project (rows, check result, size table)
+- [NEXT] Phase 2 on the work PC once Fusion is free: enclosure/v2c/src/fusion_v2c.py sr_place, STEP export, step_diff, rev G release, PR (BACKLOG 2026-12-22). Dry run passed 2026-12-22: drawing check ok, 57 part models = rev F
 
 ## Pointers
 - Branch_States: none
