@@ -35,7 +35,11 @@ NO = {r["part_number"]: i + 1 for i, r in enumerate(bom)}
 items = []
 for r in bom:
     pn = r["part_number"]; shs = [s for nm, p in PL.items() if p["pn"] == pn for s in INST[nm]]
-    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mat=(r.get("material") or "")[:28], shapes=shs,
+    # DRAWING-RULES 102: MFR P/N = the maker's part number of a bought item; blank for made parts, boards, harnesses and
+    # standard fasteners (ISO / DIN: the part number says the size) and the generic splice. Material wraps in its column.
+    std = r["maker"].startswith(("ISO", "DIN", "generic"))
+    mfr = pn if r["kind"].startswith("bought") and not std else ""
+    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mfr=mfr, mat=r.get("material") or "", shapes=shs,
                       primary=pn in ("CPDM-ENC-102", f"CPDM-ENC-101-{VAR}", "CPDM-ENC-112", "CPDM-ENC-113")))
 def no(nm): return NO[PL[nm]["pn"]]
 def pick(*pre): return [nm for nm in PL if nm.startswith(pre)]
@@ -112,8 +116,8 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("D", "94868A", "92015A", "1722N", "8183K", "ISO7380", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101", "ISO4762-M3x16", "ISO4762-M3x6")
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
              + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))
-spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, project="custom-pdm enclosure v2c", revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
-            units="mm",   # the model is in mm; the engine defaults to inches (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block
+spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
+            model_units="mm", units="mm",   # units follow the model: build_v2c.py is designed in mm (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:8], steps[8:]], bom_h=1.5,
             notes=["INSTALL ORDER: {sheets:step:1..step:12} (STEPS 1-12). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
