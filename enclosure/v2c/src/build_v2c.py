@@ -583,8 +583,11 @@ L6 = P["collar_top"] + 1.0 - ZB1                                    # boss top 1
 bo = hexp(P["boss6_af"], (0, 0, 0), L6).cut(cyl(5.0, (0, 0, L6 - 12), 12.1)).cut(cyl(5.0, (0, 0, -0.1), 10.1))   # M6 tap drill 5.0 both ends
 part("CPDM-ENC-106", bo, "Copper terminal boss M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
 item("copper-boss-M6-BATT-GND", "CPDM-ENC-106", [L(X, Y, ZB1) for (X, Y) in FEED.values()], (0.85, 0.5, 0.25))
-part("DIN976-M6x19", cyl(6.0, (0, 0, 0), 19.0), "Threaded rod (stud) DIN 976-1 M6 x 19", "stud from the board B M6 terminal into the copper boss", "steel 8.8 zinc (ASSUMED)", "bought", maker="DIN 976-1")
-item("screws_M6_stud_19_(threaded_rod)", "DIN976-M6x19", [L(X, Y, M6TOP - 8.0) for (X, Y) in FEED.values()], (0.35, 0.35, 0.38))
+# M6 stud: no real 19 mm part exists (search 2026-12-22), and 20 uncut would close the 1 mm gap to the lug screw in the boss: McMaster 1078N128 cut to 19
+# (coordinator default 2026-12-22, Dan may change it; BACKLOG)
+part("1078N128", cyl(6.0, (0, 0, 0), 19.0), "Threaded stud M6 x 20, cut to 19 mm; cut end bare", "McMaster-Carr 1078N128 (M6 x 1 x 20, fully threaded) cut to 19; stud from the board B M6 terminal into the copper boss; plain cylinder, cosmetic thread",
+     "steel class 10.9, unfinished", "bought", maker="McMaster-Carr", source="mcmaster.com/1078N128 sizes; envelope drawn at the cut length 19", fastener="maker")
+item("screws_M6_stud_19_(threaded_rod)", "1078N128", [L(X, Y, M6TOP - 8.0) for (X, Y) in FEED.values()], (0.35, 0.35, 0.38))
 for (X, Y) in FEED.values(): screw("M6", 10.0, L(X, Y, ZB1 + L6 + P["lug_t"]))
 for n in ("A1", "A2"):
     for (X, Y) in FEED_A[n].values(): screw("M6", 16.0, L(X, Y, ZB1))

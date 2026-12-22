@@ -10,7 +10,7 @@ Updated: 2026-12-22 -- Claude Code (DansPC)
 
 ## Active Blocker
 - Status: NONE
-- Detail: none
+- Detail: none (M1 M6 stud = McMaster 1078N128 cut to 19 is a coordinator default, needs Dan's confirmation; BACKLOG 2026-12-22)
 
 ## Next Single Step
 - [NEXT] Phase 2 on the work PC once Fusion is free: enclosure/v2c/src/fusion_v2c.py sr_place, STEP export, step_diff, rev G release, PR (BACKLOG 2026-12-22). Dry run passed 2026-12-22: drawing check ok, 57 part models = rev F
