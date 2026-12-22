@@ -4,8 +4,9 @@ components; every component carries its part number + description). Dan 2026-11-
 the same designs (no per-rev folders, copies or rev letters in names) and every reference points at the newest version.
 Fasteners (Dan 2026-11-20): screws / set screws that SR Fasteners offers are NOT part designs: they are placed with Dan's SR
 Fasteners code (SRFastener/fastener_place.place_stack) inside the subassembly / top assembly as local bodies, on hole edges
-found in code from the build's screw list (meta.json "screws": head-seat point + axis) and the set-screw placements. STEP PNs
-ISO4762-* -> SR "SSH-M", ISO7380-* -> "SBH-M", McMaster 92015A106 / 92015A107 (DIN 916 cup) -> "SSC-M" (ISO 4029 cup).
+found in code from the build's screw list (meta.json "screws": head-seat point + axis) and the set-screw placements. The STEP
+and BOM already carry the SR Fasteners part numbers (sr_fasteners.py); meta.json "sr_fasteners" gives each one's family, size,
+length and finish, so Fusion places exactly the part the BOM names.
 Fasteners SR lacks (DIN976-M6x19 threaded rod, standoffs, inserts) stay linked part designs.
 Run INSIDE Fusion (Fusion MCP execute_python, or as a Fusion script); no other agent may drive Fusion at the same time.
 Each step is resumable and kept short (MCP calls time out at about 80 s):
@@ -28,12 +29,10 @@ cylinders for the straight runs + torus pieces for the bends at 3 x OD, joined, 
 import adsk.core, adsk.fusion, os, sys, json, csv, time, re
 REL = globals().get("REL") or r"C:\Users\danie\.personal OneDrive\OneDrive\Desktop\models\custom-pdm-enclosure"   # the staged release folder
 VAR = "F1"; PROJECT = "custom-pdm"; FOLDER = "enclosure-v2c"; PARTS = "Parts"; ASM = f"custom-pdm-enclosure-v2c-{VAR}"
-SR_HOME = r"C:\projects\active\sr-fastener"
-SR_STEP = re.compile(r"^(ISO4762-|ISO7380-|92015A)")            # STEP PNs that SR Fasteners bodies stand for in Fusion
-SET_SCREWS = {"92015A106": ("M3", 10.0), "92015A107": ("M3", 12.0)}   # McMaster DIN 916 cup point -> SR SSC-M (ISO 4029)
+SR_HOME = globals().get("SR_HOME") or r"C:\projects\active\sr-tools"   # sr-tools checkout (set SR_HOME before exec on another PC)
+SR_PN = {}                                                       # SR part number -> family / size / L / finish (meta.json "sr_fasteners", filled by load())
 SR_FAM = {"4762": "SSH-M", "7380": "SBH-M"}
 HARNESS = "CPDM-HAR-200"                                         # built natively (build_harness), not uploaded from its STEP
-SR_FIN = {"SSH-M": "ZN", "SBH-M": "SS", "SSC-M": "SS"}            # BOM materials: ISO 4762 steel zinc, 7380 A2, set screws 18-8
 app = adsk.core.Application.get()
 def _folder(parent, name, old=()):
     f = parent.dataFolders.itemByName(name)
@@ -50,10 +49,8 @@ def _find(folder, stem):
     return None
 def step_key(pn):
     """STEP PN -> the SR key the Fusion body carries (None if not an SR fastener)"""
-    m = re.match(r"^ISO(4762|7380)-(M[\d.]+)x([\d.]+)$", pn)
-    if m: return f"SR:{SR_FAM[m.group(1)]}:{m.group(2)}x{float(m.group(3)):g}"
-    if pn in SET_SCREWS: return f"SR:SSC-M:{SET_SCREWS[pn][0]}x{SET_SCREWS[pn][1]:g}"
-    return None
+    s = SR_PN.get(pn)
+    return f"SR:{s['family']}:{s['size']}x{s['L']:g}" if s else None
 def load():
     proj = next(p for p in app.data.dataProjects if p.name == PROJECT)
     MIG = globals().get("MIGRATE", False)                            # one-time rename of the revC copies: coordinator only
@@ -61,7 +58,7 @@ def load():
     for old in ((f"{ASM}-revC",) if MIG else ()):
         df = _find(top, old)
         if df and not _find(top, ASM): df.name = ASM
-    meta = json.load(open(os.path.join(REL, "check", "meta.json")))
+    meta = json.load(open(os.path.join(REL, "check", "meta.json"))); SR_PN.clear(); SR_PN.update(meta["sr_fasteners"])
     bom = {r["part_number"]: r for r in csv.DictReader(open(os.path.join(REL, f"BOM-v2c-{VAR}.csv"), encoding="utf-8"))}
     gp = os.path.join(REL, "check", "part_geom.json")
     geom = json.load(open(gp)) if os.path.exists(gp) else {}
@@ -69,7 +66,7 @@ def load():
     rows = [l.split("|")[1].strip() for l in open(rl, encoding="utf-8").read().splitlines() if re.match(r"^\| *[A-Z]{1,2}(\.\d+)? *\|", l)] if os.path.exists(rl) else []
     rev = rows[-1] if rows else "?"
     subs = set(meta["subassemblies"]) | {f"CPDM-ENC-100-{VAR}"}
-    ext = [pn for pn in bom if not SR_STEP.match(pn) and pn not in subs and pn != HARNESS]   # part designs in Parts (SR screws are bodies, not designs)
+    ext = [pn for pn in bom if pn not in SR_PN and pn not in subs and pn != HARNESS]   # part designs in Parts (SR screws are bodies, not designs)
     return dict(proj=proj, top=top, parts=parts, meta=meta, bom=bom, ext=ext, geom=geom, rev=rev, log=[])
 def _open(df, visible=False):
     doc = next((d for d in app.documents if d.dataFile and d.dataFile.id == df.id), None)
@@ -190,7 +187,7 @@ def _linked(rc): return sum(1 for i in range(rc.occurrences.count) if rc.occurre
 def _places(st, items):
     """linked-part placements [(pn, m)]; SR-standing PNs (screws, set-screw studs) are SR bodies (sr_place), not linked parts.
     Picked by PN, not by name: the DIN 976 rod placement is named screws_M6_stud_19_* but is a linked part design."""
-    return [(st["meta"]["placements"][nm]["pn"], m) for nm in items if not SR_STEP.match(st["meta"]["placements"][nm]["pn"])
+    return [(st["meta"]["placements"][nm]["pn"], m) for nm in items if st["meta"]["placements"][nm]["pn"] not in SR_PN
             for m in st["meta"]["placements"][nm]["m"]]
 def _occ_pn(o):
     return o.component.partNumber or (o.component.parentDesign.parentDocument.dataFile.name if o.isReferencedComponent else o.component.name)
@@ -345,7 +342,7 @@ def sr_jobs(st, sub):
     if sub:
         for nm, pl in m["placements"].items():
             if not nm.startswith("standoff-studs-"): continue
-            size, L = SET_SCREWS[pl["pn"]]; zmin = st["geom"][pl["pn"]]["bbox"][2]
+            s_ = SR_PN[pl["pn"]]; size, L = s_["size"], s_["L"]; zmin = st["geom"][pl["pn"]]["bbox"][2]
             for j, mm in enumerate(pl["m"]):
                 top = mm[11] + zmin + L                                      # set-screw top face (world z, mm)
                 jobs.append((f"{nm}#{j}", "SSC-M", size, L, [mm[3], mm[7], m["Z_BOT"]], [0.0, 0.0, 1.0], round(top - m["Z_BOT"], 4)))
@@ -394,7 +391,7 @@ def sr_place(st, sub, budget_s=40.0):
         hole = fp.read_hole(edge)
         if hole.into.dotProduct(A) > 0: hole = fp.read_hole(edge, flip=True)   # 'into' must point away from the head
         fam = fc.family(cat, code); row = fc.size_row(fam, size)
-        fin = SR_FIN[code] if SR_FIN[code] in fc.finishes_for(cat, fam, row) else fc.finishes_for(cat, fam, row)[0]
+        fin = next(s["finish"] for s in SR_PN.values() if (s["family"], s["size"], s["L"]) == (code, size, L))   # the finish the BOM names
         it = fc.item(cat, code, size, fin, L); notes = []
         occ = fp._place_one(app, des, cat, it, hole, (off + depth) / 10.0, True, notes)
         o = occ.transform2.translation; want = [at[i] / 10.0 + ax[i] * off / 10.0 for i in range(3)]

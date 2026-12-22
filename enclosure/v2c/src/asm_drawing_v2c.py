@@ -36,10 +36,11 @@ items = []
 for r in bom:
     pn = r["part_number"]; shs = [s for nm, p in PL.items() if p["pn"] == pn for s in INST[nm]]
     # DRAWING-RULES 102: MFR P/N = the maker's part number of a bought item; blank for made parts, boards, harnesses and
-    # standard fasteners (ISO / DIN: the part number says the size) and the generic splice. Material wraps in its column.
-    std = r["maker"].startswith(("ISO", "DIN", "generic"))
+    # SR Fasteners parts (their part number says the size) and the generic splice. Material wraps in its column.
+    std = r["fastener_source"] == "sr" or r["maker"].startswith(("ISO", "DIN", "generic"))
     mfr = pn if r["kind"].startswith("bought") and not std else ""
     items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mfr=mfr, mat=r.get("material") or "", shapes=shs,
+                      **({"fastener_source": "maker"} if r["fastener_source"] == "maker" else {}),   # DRAWING-RULES 104: SR Fasteners does not offer it
                       primary=pn in ("CPDM-ENC-102", f"CPDM-ENC-101-{VAR}", "CPDM-ENC-112", "CPDM-ENC-113")))
 def no(nm): return NO[PL[nm]["pn"]]
 def pick(*pre): return [nm for nm in PL if nm.startswith(pre)]
@@ -111,11 +112,12 @@ for L_, d_ in REV_ROWS: revs.add_release(rl, L_, d_, date=None, title=APN)
 # E PR #130, F PR #131; B and C added 2026-12-15). B rebuilt every part from our own sources, so its one mark is note 4 (the
 # model / STEP note) rather than every BOM row; C swapped in maker CAD with the same part numbers, so it marks those parts' rows.
 def _rows(rev, *pre): return [dict(rev=rev, bom=NO[pn]) for pn in NO if pn.startswith(pre)]
+def _rows_nm(rev, *pre): return [dict(rev=rev, bom=n) for n in dict.fromkeys(no(nm) for nm in pick(*pre))]   # by item name (fasteners)
 REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("C", "MF30101V1", "3240083")
-             + _rows("D", "94868A", "92015A", "1722N", "8183K", "ISO7380", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101", "ISO4762-M3x16", "ISO4762-M3x6")
+             + _rows("D", "94868A", "1722N", "8183K", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101") + _rows_nm("D", "standoff-studs-", "screws_ISO7380", "screws_ISO4762-M3x16", "screws_ISO4762-M3x6")
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
-             + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "ISO4762-M2.5", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100"))
+             + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100") + _rows_nm("F", "screws_ISO4762-M2.5"))
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             company=" ",   # title-block company box stays blank (Dan K2 a, 2026-12-22); "" would print the engine's COMPANY placeholder
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)

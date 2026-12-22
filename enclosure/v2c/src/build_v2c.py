@@ -81,10 +81,13 @@ def bake(s):
     return Shape.cast(BRepBuilderAPI_Transform(s.wrapped.Located(TopLoc_Location()), loc.Transformation(), True).Shape())
 CAT = {}     # pn -> dict(shape (part's own frame), name, maker, desc, material, kind, source)
 ITEMS = {}   # item (BREP / render name) -> dict(pn, locs, color)
-def part(pn, shape, name, desc, material, kind, maker="custom-pdm", source=""):
-    """kind: made | bought | bought-drawn (no maker CAD reachable: modelled from the maker's drawing) | board | harness"""
+import sr_fasteners as SRF
+def part(pn, shape, name, desc, material, kind, maker="custom-pdm", source="", fastener=""):
+    """kind: made | bought | bought-drawn (no maker CAD reachable: modelled from the maker's drawing) | board | harness.
+    fastener: "sr" = SR Fasteners part (number from SRF.fields, no maker number) | "maker" = a fastener SR Fasteners does not offer
+    (its maker's number goes in MFR P/N; handbuilt-cad DRAWING-RULES 104) | "" = not a fastener"""
     if pn in CAT: return pn
-    CAT[pn] = dict(shape=bake(shape), name=name, maker=maker, desc=desc, material=material, kind=kind, source=source)
+    CAT[pn] = dict(shape=bake(shape), name=name, maker=maker, desc=desc, material=material, kind=kind, source=source, fastener=fastener)
     return pn
 def item(nm, pn, locs, color):
     ITEMS[nm] = dict(pn=pn, locs=list(locs), color=color)
@@ -96,18 +99,20 @@ def world(nm):
     if it["locs"] == [IDENT]: return s
     return Compound([s.moved(l) for l in it["locs"]])
 SCREWS = []  # (size, L, Location) for the head-clearance check
-SCR = {}     # pn -> [locs]
+SCR = {}     # (ISO key, use) -> [locs]; the key names the item (checks and drawing steps pick by it), SCR_PN gives its part number
+SCR_PN = {}
 def screw(size, Lg, loc, grp="", fam="4762"):
     """grp names the screw's use (fan / feet / lid / board ...): one item per PN + use, so subassemblies and install stages can
     pick them (revD). fam "4762" = ISO 4762 socket head cap screw, "7380" = ISO 7380-1 button head (revD tie-mount screws)."""
-    pn = f"ISO{fam}-{size}x{Lg:g}"
+    sr = SRF.fields(fam, size, Lg); src = "ISO %s envelope (screw_dimensions.csv); SR Fasteners body in Fusion"
     if fam == "7380":
-        part(pn, bhcs(size, Lg, (0, 0, 0)), f"Button head hex-drive screw ISO 7380-1 {size} x {Lg:g}",
-             "screw-tool ISO 7380-1 dims (head-seat origin), simplified dome, cosmetic thread", "A2 stainless steel (ASSUMED grade)", "bought", maker="ISO 7380-1")
+        part(sr["pn"], bhcs(size, Lg, (0, 0, 0)), sr["name"], "ISO 7380-1 dims (head-seat origin), simplified dome, cosmetic thread; A2 ASSUMED grade",
+             sr["material"], "bought", maker="SR Fasteners", source=src % "7380-1", fastener="sr")
     else:
-        part(pn, shcs(size, Lg, (0, 0, 0)), f"Socket head cap screw ISO 4762 {size} x {Lg:g}",
-             "screw-tool ISO 4762 dims (head-seat origin), cosmetic thread", "steel class 8.8 zinc plated (ASSUMED grade)", "bought", maker="ISO 4762")
-    SCR.setdefault((pn, grp), []).append(loc); SCREWS.append((size, Lg, loc, grp, fam))
+        part(sr["pn"], shcs(size, Lg, (0, 0, 0)), sr["name"], "ISO 4762 dims (head-seat origin), cosmetic thread; class 8.8 ASSUMED grade",
+             sr["material"], "bought", maker="SR Fasteners", source=src % "4762", fastener="sr")
+    SCR_PN[f"ISO{fam}-{size}x{Lg:g}"] = sr["pn"]
+    SCR.setdefault((f"ISO{fam}-{size}x{Lg:g}", grp), []).append(loc); SCREWS.append((size, Lg, loc, grp, fam))
 
 # ---------------- driving dimensions ----------------
 P = dict(
@@ -485,8 +490,8 @@ for k, (pn, f, desc) in PLUG.items():                              # mated posit
     item(f"vendor-plug-{pn}", pn, [L(CONN[k], YOFF + 16.0 - b.ymax, TZ, rx=-90)], (0.25, 0.25, 0.27))
 # panel nut 2411-001-2405 + lock washer 2414-001-2486 (TE spec 0425-021-0000), TE CAD: nut axis z, z -6.35..0; washer axis y, +/-1.14
 nut = vstep("2411-001-2405/c-2411-001-2405-h-3d.stp"); wsh = vstep("2414-001-2486/c-2414-001-2486-99-3d.stp")
-part("2411-001-2405", nut, "TE panel nut, shell 24", "TE 2411-001-2405 jam nut for HD30 / HDP20 shell 24 receptacles", "aluminium / zinc (TE)", "bought", maker="TE Connectivity", source="te.com CVM_2411-001-2405 STEP")
-part("2414-001-2486", wsh, "TE lock washer, shell 24", "TE 2414-001-2486 lock washer, between panel and nut (spec 0425-021-0000)", "steel (TE)", "bought", maker="TE Connectivity", source="te.com CVM_2414-001-2486 STEP")
+part("2411-001-2405", nut, "TE panel nut, shell 24", "TE 2411-001-2405 jam nut for HD30 / HDP20 shell 24 receptacles", "aluminium / zinc (TE)", "bought", maker="TE Connectivity", source="te.com CVM_2411-001-2405 STEP", fastener="maker")
+part("2414-001-2486", wsh, "TE lock washer, shell 24", "TE 2414-001-2486 lock washer, between panel and nut (spec 0425-021-0000)", "steel (TE)", "bought", maker="TE Connectivity", source="te.com CVM_2414-001-2486 STEP", fastener="maker")
 wt_ = P["nut_washer_t"]
 item("panel-washers-2414-001-2486", "2414-001-2486", [L(X, LY0 - wt_ / 2, TZ) for X in CONN.values()], (0.5, 0.5, 0.52))
 item("panel-nuts-2411-001-2405", "2411-001-2405", [L(X, LY0 - wt_, TZ, rx=-90) for X in CONN.values()], (0.12, 0.12, 0.12))
@@ -663,19 +668,20 @@ def mc_ff(pn, Lb):
     s = vstep(f"McMaster_{pn}/{pn}_SIMPLIFIED.STEP"); b = bbx(s)
     assert abs(b.zmin + Lb / 2) < 0.01 and abs(b.zmax - Lb / 2) < 0.01 and abs(b.ylen - 4.5) < 0.01, (pn, "frame", b.zmin, b.zmax, b.ylen)
     return s
-STUD = {}
+STUD = {}; STUD_PN = {}   # McMaster model number -> (length, z of the cup end) / the SR Fasteners part number it stands for
 for pn_, Ls_ in (("92015A106", 10.0), ("92015A107", 12.0)):
     s_, z0_ = mc_set_screw(pn_, Ls_); STUD[pn_] = (Ls_, z0_)
-    part(pn_, s_, f"Set screw M3 x {Ls_:g} DIN 916 cup point", f"McMaster-Carr {pn_}: hex socket 1.5, stud under a board-mount standoff, {STUD_E:g} into the sink boss",
-         "18-8 stainless steel", "bought", maker="McMaster-Carr", source=f"mcmaster.com/{pn_} 3-D STEP simplified")
+    sr_ = SRF.fields("4029", "M3", Ls_); STUD_PN[pn_] = sr_["pn"]
+    part(sr_["pn"], s_, sr_["name"], f"hex socket 1.5, stud under a board-mount standoff, {STUD_E:g} into the sink boss",
+         sr_["material"], "bought", maker="SR Fasteners", source=f"envelope mcmaster.com/{pn_} 3-D STEP simplified; SR Fasteners body in Fusion", fastener="sr")
 def stud_locs(pn_, pts):
     Ls_, z0_ = STUD[pn_]; return [L(X, Y, Z_BOT - STUD_E - z0_) for (X, Y) in pts]
 def stud_in_standoff(pn_): return STUD[pn_][0] - STUD_E - T_PCB
 assert 0.8 * 3 <= stud_in_standoff("92015A106") and stud_in_standoff("92015A106") + 4.2 <= 8.0 - 0.3, ("carrier stud vs M3 x 6", stud_in_standoff("92015A106"))
 part("94868A164", mc_ff("94868A164", 8.0), "M3 x 8 hex standoff female-female AF4.5", "McMaster-Carr 94868A164: fully threaded (carrier standoffs on board B H2 / H4, on M3 x 10 set screws)",
-     "18-8 stainless steel", "bought", maker="McMaster-Carr", source="mcmaster.com/94868A164 3-D STEP simplified")
+     "18-8 stainless steel", "bought", maker="McMaster-Carr", source="mcmaster.com/94868A164 3-D STEP simplified", fastener="maker")
 item("standoffs-M3x8-FF-carrier", "94868A164", [L(X, Y, Z_TOP + 4.0, rz=90) for (X, Y) in ANCH], (0.8, 0.7, 0.3))
-item("standoff-studs-M3x10-carrier", "92015A106", stud_locs("92015A106", ANCH), (0.7, 0.7, 0.72))
+item("standoff-studs-M3x10-carrier", STUD_PN["92015A106"], stud_locs("92015A106", ANCH), (0.7, 0.7, 0.72))
 M6_EXT_TOP = P["collar_top"] + 1.0; M4_EXT_TOP = Z_U
 # OUT1-4 ring lugs (Phoenix Contact 3240083 = C-RC 6/M4 DIN, M4, 6 mm2 / 10 AWG) from the maker STEP (phoenixcontact.com product
 # page, Downloads > CAD data, pxc_3240083_00_00_C-RC-6-M4-DIN_3D.stp "simplified 3D model", 2023-11-23, sha256 7a7b9f8f...).
@@ -720,9 +726,9 @@ made("input-deck", "CPDM-ENC-103", deck, (0.3, 0.3, 0.33), "Input deck", "frame 
 # screws (92015A107): 5.0 in the sink boss, 5.23 in the standoff (1.74 D); deck screws M3 x 8 give 5.0 at the top end.
 assert 4.5 <= stud_in_standoff("92015A107") <= 6.3, ("deck stud in standoff", stud_in_standoff("92015A107"))
 part("94868A178", mc_ff("94868A178", P["so_m3_len"]), "M3 x 25 hex standoff female-female AF4.5", "McMaster-Carr 94868A178: threaded both ends, min 6.3 (input-deck standoffs, on M3 x 12 set screws)",
-     "18-8 stainless steel", "bought", maker="McMaster-Carr", source="mcmaster.com/94868A178 3-D STEP simplified")
+     "18-8 stainless steel", "bought", maker="McMaster-Carr", source="mcmaster.com/94868A178 3-D STEP simplified", fastener="maker")
 item("standoffs-M3x25-FF", "94868A178", [L(X, Y, Z_TOP + P["so_m3_len"] / 2, rz=90) for (n, h, (X, Y)) in SO], (0.8, 0.7, 0.3))
-item("standoff-studs-M3x12-deck", "92015A107", stud_locs("92015A107", [(X, Y) for (n, h, (X, Y)) in SO]), (0.7, 0.7, 0.72))
+item("standoff-studs-M3x12-deck", STUD_PN["92015A107"], stud_locs("92015A107", [(X, Y) for (n, h, (X, Y)) in SO]), (0.7, 0.7, 0.72))
 for n, h, (X, Y) in SO: screw("M3", 8.0, L(X, Y, z_deck_top))
 so_set = {(n, h) for (n, h, _) in SO} | {("B", "H2"), ("B", "H4")}   # carrier standoffs replace these board screws
 for n, h, (X, Y) in BOSS:
@@ -897,8 +903,8 @@ assert abs(bbx(rx_).xlen - 6.3) < 0.05 and abs(bbx(rx_).zmax - 8.1) < 0.01, ("ru
 part("RX-M4x8.1", rx_, "ruthex heat-set insert M4 x 8.1", "ruthex RX-M4x8.1 heat-set insert (maker STEP), in the 5.6 lid boss bores", "brass", "bought", maker="ruthex",
      source="ruthex.de RX-M4x8.1 product page, CAD-Daten (ruthex_RX-M4x8.1.step)")
 item("heat-set-inserts-M4", "RX-M4x8.1", [L(X, Y, 0.5) for (X, Y) in LID_SCREWS], (0.8, 0.65, 0.25))
-for (pn, grp), locs in SCR.items():
-    item("screws_" + pn + ("_" + grp if grp else ""), pn, locs, (0.35, 0.35, 0.38))
+for (key, grp), locs in SCR.items():
+    item("screws_" + key + ("_" + grp if grp else ""), SCR_PN[key], locs, (0.35, 0.35, 0.38))
 # revD: heat-sink subassembly (Dan 2026-11-20): the machined sink and what is fitted to it before anything else. The feet and
 # their screws are NOT in it: they go on after the lid screws (they cover the corner lid screws), so they sit in the top assembly
 SUBASM = {f"CPDM-ENC-120-{VAR}": dict(name=f"Heat-sink subassembly {VAR}", desc="heat sink + gap pads + fans + fan screws + cable-tie anchors + standoff set screws" + (" + fan-lead cord grip" if GLAND else ""),
@@ -996,9 +1002,9 @@ for it in ITEMS.values(): qty[it["pn"]] = qty.get(it["pn"], 0) + len(it["locs"])
 order = {"made": 0, "made-set": 1, "harness": 2, "board": 3, "bought": 4, "bought-drawn": 5}
 bom = sorted(CAT, key=lambda pn: (order.get(CAT[pn]["kind"], 9), pn))
 with open(os.path.join(OUT, f"BOM-{REV}-{VAR}.csv"), "w", newline="") as fh:
-    cw = csv.writer(fh); cw.writerow(["part_number", "qty", "name", "maker", "kind", "material", "description", "file", "model_source"])
+    cw = csv.writer(fh); cw.writerow(["part_number", "qty", "name", "maker", "kind", "material", "description", "file", "model_source", "fastener_source"])
     for pn in bom:
-        c = CAT[pn]; cw.writerow([pn, qty[pn], c["name"], c["maker"], c["kind"], c["material"], c["desc"], f"Parts/{pn}.stp", c["source"]])
+        c = CAT[pn]; cw.writerow([pn, qty[pn], c["name"], c["maker"], c["kind"], c["material"], c["desc"], f"Parts/{pn}.stp", c["source"], c["fastener"]])
 def mat4(loc):
     t = loc.wrapped.Transformation()
     return [round(t.Value(r, c), 9) for r in (1, 2, 3) for c in (1, 2, 3, 4)] + [0, 0, 0, 1]
@@ -1015,6 +1021,7 @@ meta = dict(variant=VAR, rev=REV, P=P, Z_BOT=Z_BOT, Z_TOP=Z_TOP, X0=X0, M6TOP=M6
             would_strip=dict(A_J3=dA, B_J6=dB), d_flat_below_centre=DFLAT, hub_bbox=[hb.xmin, hb.xmax, hb.ymin, hb.ymax], hub=dict(at=HUB_AT, holes=HUB_F["holes"], socket=HUB_F["sock"], screw=f"ISO4762-M2.5x{HUB_SCREW_L:g}", tap=HUB_TAP, drill=HUB_DRILL), standoffs=[(n, h) for n, h, _ in SO],
             colors={k: it["color"] for k, it in ITEMS.items()}, items={k: dict(pn=it["pn"], n=len(it["locs"])) for k, it in ITEMS.items()},
             parts={pn: dict(qty=qty[pn], name=c["name"], maker=c["maker"], kind=c["kind"], material=c["material"], desc=DESC[pn], source=c["source"], solids=len(c["shape"].solids())) for pn, c in CAT.items()},
+            sr_fasteners=SRF.USED, sr_source=SRF.SOURCE,
             foot_vol=FOOT_VOL, foot_screws=FOOT_SCREWS, subassemblies=SUBASM, gap_pads={pn: dict(size=k, n=len(v)) for k, (pn, v) in PADPN.items()},
             assembly=dict(file=f"xref/{AFILE}", name=ASM), screws=[dict(size=s, L=Lg, grp=g, fam=fm, at=loc_info(l)[0], axis=loc_info(l)[1]) for (s, Lg, l, g, fm) in SCREWS],
             placements={nm: dict(pn=it["pn"], m=[mat4(l) for l in it["locs"]]) for nm, it in ITEMS.items()},   # 4x4 row-major, mm (Fusion insert)
