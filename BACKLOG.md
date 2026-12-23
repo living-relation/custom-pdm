@@ -1,4 +1,10 @@
 # BACKLOG - custom-pdm (append only; close with a new "[closed <date>] <item>" line)
+
+## Open questions
+- **M2 Screw strength at the power terminals:** plain 18-8 stainless (McMaster 91292A, 70,000 psi) can yield at the Wurth torque on the 12 M6 / M4 screws at the board terminals; stainless class A2-70 holds with 1.5 to 1.6 margin (docs/enclosure-v2c.md 7b). a) ⭐ buy those 12 as A2-70 stainless, same size and SR number, with a buying note · b) plain 18-8, with a lower torque Dan accepts · c) zinc 8.8 only for those 12. (2026-12-23)
+- **M3 M6 screw depth in the board terminals (already so in rev F):** Wurth wants 9.0 mm of thread; the two studs go in 8.0, and the four M6 x 16 screws go 11.0 and may bottom before they clamp. a) ⭐ M6 x 14 screws, and the 20 mm stud uncut, set 1 mm lower · b) leave as is and test on the first unit. (2026-12-23)
+
+## Items
 - 2026-11-19 [BKLG] from repo STATE.md (Next 2): firmware thermal limits: set real warn / critical values after bench measurements (r6c) for the fitted MCU (RET7, or RET6 alternate s9a), every part inside its rating (board parts 85 C, RET6 TJ 105 C, FRAM 105 C, docs/parts-audit.md section 11); thermocouple on the input board too.
 - 2026-11-19 [BKLG] from repo STATE.md (Next 3): Digi-Key numbers for KEMET C0805C473K5RAC7800 47 nF and UNI-ROYAL 0805W8F1200T5E 120R (check whether PR #100 closed them).
 - 2026-11-19 [BKLG] from repo STATE.md (Next 4): enclosure open items in docs/enclosure-v2b.md (USB-C bulkhead part number and cut-out, seals, wire lengths, manufacturing drawings, CNC check) - partly in job encl.
@@ -242,3 +248,8 @@
 - [closed 2026-12-22] enclosure F1 stud DIN976-M6x19 pick (2026-12-22): replaced by the default line below
 - 2026-12-22 [BKLG] default, Dan may change (M1, set by the coordinator, not confirmed by Dan): the two enclosure F1 M6 studs are McMaster 1078N128 (M6 x 20, class 10.9, unfinished) cut to 19 mm, cut end bare; modelled length and fit unchanged. Other options: 18 mm set screw 93245A431, or a real 19 mm part. -- Claude Code, 2026-12-22
 - 2026-12-22 [BKLG] enclosure F1 phase 2, run again on the final build: clearance, wire and access checks (last run before the 1078N128 stud row, geometry unchanged since) and the CNC check (not valid in phase 1, see the cnc_v2c.sh line). The 1078N128 stud is unplated steel all over; the old row assumed zinc-plated 8.8. -- Claude Code, 2026-12-22
+- [closed 2026-12-23] default M1 stud McMaster 1078N128 (class 10.9): replaced by the stainless default below
+- 2026-12-23 [BKLG] default, Dan may change (M1): the two enclosure F1 M6 studs are BelMetric S6X20FSS (M6 x 20, DIN 976, stainless A2-70, belmetric.com) cut to 19 mm; modelled length and fit unchanged. Other options: McMaster 93805A318 (18-8, only 70,000 psi), 98863A243 (316, B8M). -- Claude Code, 2026-12-23
+- 2026-12-23 [BKLG] all enclosure F1 screws 18-8 stainless (SR finish key SS): Dan's words "tell it to use all stainless steel. that's default for all Fasteners" (HB and WS Plugins chat 2026-12-23 15:59 ET), relayed by the coordinator, to confirm with Dan; the coordinator writes the DECISIONS line. The press-fit jig's own M12 rod and M16 screw stay class 8.8 (it presses with 2500 N; not an F1 part). -- Claude Code, 2026-12-23
+- 2026-12-23 [BKLG] drawings of single parts (drawings_v2c.py) and the press-fit jig set no company or customer, so on this PC they now print the Spark Robotic name and logo. Marking the whole repo personal (handbuilt-cad.toml, [drawing] personal = true) would blank them all at once; not done, Dan or the coordinator to decide. -- Claude Code, 2026-12-23
+- 2026-12-23 [BKLG] enclosure F1 phase 2: once SR screws replace them, the rev G release no longer needs the build's screw files Parts/ISO4762-*.stp and Parts/ISO7380-M3x6.stp; leave the older revF folders untouched. -- coordinator note, Claude Code, 2026-12-23
