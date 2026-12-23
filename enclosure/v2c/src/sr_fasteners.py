@@ -4,7 +4,7 @@ Reads SRFastener/fastener_core.py + data/catalog.json of the sr-tools checkout: 
 beside this repo. Only size, length and finish key are chosen here; a length or finish SR Fasteners does not sell stops the build."""
 import hashlib, os, sys
 FAM = {"4762": "SSH-M", "7380": "SBH-M", "4029": "SSC-M"}   # build_v2c screw() fam (ISO number) -> SR Fasteners family
-FIN = {"SSH-M": "ZN", "SBH-M": "SS", "SSC-M": "SS"}         # cap screws zinc plated; tie-mount button screws and set-screw studs 18-8
+FIN = {"SSH-M": "SS", "SBH-M": "SS", "SSC-M": "SS"}         # all 18-8 stainless (Dan 2026-12-23, relayed by the coordinator; fusion_v2c.py takes each finish from meta.json)
 def _root():
     if os.environ.get("SR_TOOLS"): return os.environ["SR_TOOLS"]
     wt = os.environ.get("WT") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))

@@ -7,7 +7,7 @@ Fasteners code (SRFastener/fastener_place.place_stack) inside the subassembly / 
 found in code from the build's screw list (meta.json "screws": head-seat point + axis) and the set-screw placements. The STEP
 and BOM already carry the SR Fasteners part numbers (sr_fasteners.py); meta.json "sr_fasteners" gives each one's family, size,
 length and finish, so Fusion places exactly the part the BOM names.
-Fasteners SR lacks (M6 stud 1078N128, standoffs, inserts) stay linked part designs.
+Fasteners SR lacks (M6 stud S6X20FSS, standoffs, inserts) stay linked part designs.
 Run INSIDE Fusion (Fusion MCP execute_python, or as a Fusion script); no other agent may drive Fusion at the same time.
 Each step is resumable and kept short (MCP calls time out at about 80 s):
     REL = r"<staged release>"; exec(open(r"<this file>").read()); st = load()

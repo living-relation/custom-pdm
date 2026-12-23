@@ -106,10 +106,10 @@ def screw(size, Lg, loc, grp="", fam="4762"):
     pick them (revD). fam "4762" = ISO 4762 socket head cap screw, "7380" = ISO 7380-1 button head (revD tie-mount screws)."""
     sr = SRF.fields(fam, size, Lg); src = "ISO %s envelope (screw_dimensions.csv); SR Fasteners body in Fusion"
     if fam == "7380":
-        part(sr["pn"], bhcs(size, Lg, (0, 0, 0)), sr["name"], "ISO 7380-1 dims (head-seat origin), simplified dome, cosmetic thread; A2 ASSUMED grade",
+        part(sr["pn"], bhcs(size, Lg, (0, 0, 0)), sr["name"], "ISO 7380-1 dims (head-seat origin), simplified dome, cosmetic thread; " + sr["material"],
              sr["material"], "bought", maker="SR Fasteners", source=src % "7380-1", fastener="sr")
     else:
-        part(sr["pn"], shcs(size, Lg, (0, 0, 0)), sr["name"], "ISO 4762 dims (head-seat origin), cosmetic thread; class 8.8 ASSUMED grade",
+        part(sr["pn"], shcs(size, Lg, (0, 0, 0)), sr["name"], "ISO 4762 dims (head-seat origin), cosmetic thread; " + sr["material"],
              sr["material"], "bought", maker="SR Fasteners", source=src % "4762", fastener="sr")
     SCR_PN[f"ISO{fam}-{size}x{Lg:g}"] = sr["pn"]
     SCR.setdefault((f"ISO{fam}-{size}x{Lg:g}", grp), []).append(loc); SCREWS.append((size, Lg, loc, grp, fam))
@@ -427,7 +427,7 @@ made("heat-sink", f"CPDM-ENC-101-{VAR}", sink, (0.72, 0.72, 0.76), f"Heat sink /
 if VAR == "F2":
     made("flow-cone-PA12", "CPDM-ENC-111", flow_cone, (0.22, 0.22, 0.25), "Flow cone (F2)", "reverse-velocity-stack flare, M3 heat-set insert", "MJF PA12")
     screw_csk = Solid.make_cone(1.5, 3.0, 1.5, Plane(origin=(0, 0, -1.5))).fuse(cyl(3.0, (0, 0, -12.0), 10.5))
-    part("ISO10642-M3x12", screw_csk, "Countersunk socket screw ISO 10642 M3 x 12", "envelope", "steel 8.8 zinc (ASSUMED)", "bought", maker="ISO 10642")
+    part("ISO10642-M3x12", screw_csk, "Countersunk socket screw ISO 10642 M3 x 12", "envelope", "18-8 stainless steel", "bought", maker="ISO 10642")
     item("screws_CSK-M3-0.5_x_12_(ISO_10642)", "ISO10642-M3x12", [L(FCX, FCY, 0)], (0.35, 0.35, 0.38))
 # revD: gap pads = one part number per pedestal outline (7 pads, 4 outlines), modelled as installed (0.86 = 15 % compression of
 # Bergquist GAP PAD TGP 3000, 0.040" / 1.016 mm, 3.0 W/m-K, > 3000 VAC; TGP 3000 data sheet; deflection range: Parker
@@ -583,11 +583,11 @@ L6 = P["collar_top"] + 1.0 - ZB1                                    # boss top 1
 bo = hexp(P["boss6_af"], (0, 0, 0), L6).cut(cyl(5.0, (0, 0, L6 - 12), 12.1)).cut(cyl(5.0, (0, 0, -0.1), 10.1))   # M6 tap drill 5.0 both ends
 part("CPDM-ENC-106", bo, "Copper terminal boss M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
 item("copper-boss-M6-BATT-GND", "CPDM-ENC-106", [L(X, Y, ZB1) for (X, Y) in FEED.values()], (0.85, 0.5, 0.25))
-# M6 stud: no real 19 mm part exists (search 2026-12-22), and 20 uncut would close the 1 mm gap to the lug screw in the boss: McMaster 1078N128 cut to 19
-# (coordinator default 2026-12-22, Dan may change it; BACKLOG)
-part("1078N128", cyl(6.0, (0, 0, 0), 19.0), "Threaded stud M6 x 20, cut to 19 mm; cut end bare", "McMaster-Carr 1078N128 (M6 x 1 x 20, fully threaded) cut to 19; stud from the board B M6 terminal into the copper boss; plain cylinder, cosmetic thread",
-     "steel class 10.9, unfinished", "bought", maker="McMaster-Carr", source="mcmaster.com/1078N128 sizes; envelope drawn at the cut length 19", fastener="maker")
-item("screws_M6_stud_19_(threaded_rod)", "1078N128", [L(X, Y, M6TOP - 8.0) for (X, Y) in FEED.values()], (0.35, 0.35, 0.38))
+# M6 stud: no real 19 mm part exists (search 2026-12-22 / 23), and 20 uncut would close the 1 mm gap to the lug screw in the boss: BelMetric S6X20FSS (stainless A2-70) cut to 19
+# (default 2026-12-23, Dan may change it; BACKLOG)
+part("S6X20FSS", cyl(6.0, (0, 0, 0), 19.0), "Threaded stud M6 x 20, cut to 19 mm", "BelMetric S6X20FSS (M6 x 1 x 20, DIN 976, fully threaded) cut to 19; stud from the board B M6 terminal into the copper boss; plain cylinder, cosmetic thread",
+     "stainless steel A2-70", "bought", maker="BelMetric", source="belmetric.com M6 full thread stud DIN 976 stainless, SKU S6X20FSS (read 2026-12-23); envelope drawn at the cut length 19", fastener="maker")
+item("screws_M6_stud_19_(threaded_rod)", "S6X20FSS", [L(X, Y, M6TOP - 8.0) for (X, Y) in FEED.values()], (0.35, 0.35, 0.38))
 for (X, Y) in FEED.values(): screw("M6", 10.0, L(X, Y, ZB1 + L6 + P["lug_t"]))
 for n in ("A1", "A2"):
     for (X, Y) in FEED_A[n].values(): screw("M6", 16.0, L(X, Y, ZB1))
