@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: f021eb8
-Updated: 2026-12-23 -- claude-project-thread-50twhj: build route changed to assembled boards ordered by Dan (ADR-2026-12-23-assembled-order)
+Updated: 2026-12-23 -- living-relation-project-thread-msdxko (artifact keeper): the project's status board link is recorded in repo-profile.json (status_boards); before that, claude-project-thread-50twhj: build route changed to assembled boards ordered by Dan (ADR-2026-12-23-assembled-order)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured PDM)
