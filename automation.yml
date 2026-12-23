@@ -352,13 +352,13 @@ automations:
     owner: claude
   - id: state-fresh
     script: .github/workflows/state-fresh.yml
-    helpers: [.github/state-fresh.sh]   # workstation-core template da07757c9623
+    helpers: [.github/state-fresh.sh]   # workstation-core template 1dc4dd28c050
     trigger: pr-check
     reads: [the git diff of the PR against its base]
     writes: []
     committed: yes
     auto_commit: false
-    enabled: true                   # blocks a code PR into main that leaves STATE.md unchanged (label no-state-change skips)
+    enabled: true                   # blocks a code PR into main that leaves STATE.md unchanged
     run_cmd: bash .github/state-fresh.sh origin/main HEAD
     owner: claude
   - id: pr-base-watch
