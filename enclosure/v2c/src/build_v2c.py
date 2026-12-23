@@ -989,7 +989,7 @@ assert "NEXT_ASSEMBLY_USAGE_OCCURRENCE" in open(os.path.join(XO, "Parts", SPN + 
 assert f"'Parts/{SPN}.stp'" in open(os.path.join(XO, AFILE), encoding="latin-1").read(), "top assembly does not reference the subassembly file"
 def set_desc(path):
     t = open(path, encoding="latin-1").read()
-    t = re.sub(r"PRODUCT\('([^']*)','([^']*)','[^']*'", lambda m: f"PRODUCT('{m.group(1)}','{m.group(1)}','{DESC.get(m.group(1), '')}'", t)
+    t = re.sub(r"PRODUCT\('([^']*)',\s*'([^']*)',\s*'[^']*'", lambda m: f"PRODUCT('{m.group(1)}','{m.group(1)}','{DESC.get(m.group(1), '')}'", t)
     open(path, "w", encoding="latin-1").write(t)
 for f in [os.path.join(XO, AFILE)] + [os.path.join(XO, "Parts", g) for g in os.listdir(os.path.join(XO, "Parts"))]: set_desc(f)
 print("subassembly file", SPN + ".stp", os.path.getsize(os.path.join(XO, "Parts", SPN + ".stp")), "bytes; top", os.path.getsize(os.path.join(XO, AFILE)), flush=True)
