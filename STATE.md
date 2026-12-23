@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: c737a18
-Updated: 2026-12-22 -- state check (Claude Code cloud), via living-relation/project-thread-fu0coo: every PR to #209 merged, both PCs checked, order-checklist remarks fixed; Question_Counter moved J8 -> K7 (threads used up to K6)
+Last_Verified_SHA: f021eb8
+Updated: 2026-12-23 -- Claude Code on DansPC: workstation-core files refreshed, no board, firmware, UI or enclosure change; last full state check 2026-12-22 (PR #210)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM built at Spark (D1 a, hand-build: ADR-2026-11-30-dfm-spark), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured PDM)
