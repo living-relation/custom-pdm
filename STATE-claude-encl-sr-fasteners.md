@@ -1,19 +1,19 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-sr-fasteners
-Last_Verified_SHA: 168d6dd
-Updated: 2026-12-22 -- Claude Code (DansPC)
+Last_Verified_SHA: 0751de8
+Updated: 2026-12-23 -- Claude Code (DansPC)
 
 ## Current Goal
-- Objective: every screw row of the enclosure F1 BOM carries the SR Fasteners number written by SR's own code (Dan 2026-12-22); outside and look unchanged; phase 1 = dry run only, no PR, no release, nothing locked
-- Spec_Ref: handbuilt-cad CAD-RULES 22 / 30, DRAWING-RULES 102 / 104
+- Objective: every enclosure F1 screw row carries SR's own number, all 18-8 stainless (relayed by the coordinator 2026-12-23, to confirm with Dan); outside unchanged; dry run only, no PR, no release, nothing locked
+- Spec_Ref: docs/enclosure-v2c.md section 7b (torque recheck); handbuilt-cad CAD-RULES 22 / 30, DRAWING-RULES 43 / 104
 
 ## Active Blocker
 - Status: NONE
-- Detail: none (M1 M6 stud = McMaster 1078N128 cut to 19 is a coordinator default, needs Dan's confirmation; BACKLOG 2026-12-22)
+- Detail: M2 (screw strength) and M3 (M6 screw depth) wait for Dan before rev G, in full in BACKLOG "Open questions"; stud BelMetric S6X20FSS cut to 19 is a default Dan can change
 
 ## Next Single Step
-- [NEXT] Phase 2 on the work PC once Fusion is free: enclosure/v2c/src/fusion_v2c.py sr_place, STEP export, step_diff, rev G release, PR (BACKLOG 2026-12-22). Dry run passed 2026-12-22: drawing check ok, 57 part models = rev F
+- [NEXT] Confirm the re-run of 2026-12-23 (BOM check 0 fails, 57 parts = rev F; logs in WSL ~/scratch/encSR/logs and geo.log), then report to the coordinator; phase 2 on the work PC follows (BACKLOG 2026-12-22)
 
 ## Pointers
 - Branch_States: none
