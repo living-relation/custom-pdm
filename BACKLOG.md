@@ -1,10 +1,5 @@
 # BACKLOG - custom-pdm (append only; close with a new "[closed <date>] <item>" line)
 
-## Open questions
-- **M2 Screw strength at the power terminals:** plain 18-8 stainless (McMaster 91292A, 70,000 psi) can yield at the Wurth torque on the 12 M6 / M4 screws at the board terminals; stainless class A2-70 holds with 1.5 to 1.6 margin (docs/enclosure-v2c.md 7b). a) ⭐ buy those 12 as A2-70 stainless, same size and SR number, with a buying note · b) plain 18-8, with a lower torque Dan accepts · c) zinc 8.8 only for those 12. (2026-12-23)
-- **M3 M6 screw depth in the board terminals (already so in rev F):** Wurth wants 9.0 mm of thread; the two studs go in 8.0, and the four M6 x 16 screws go 11.0 and may bottom before they clamp. a) ⭐ M6 x 14 screws, and the 20 mm stud uncut, set 1 mm lower · b) leave as is and test on the first unit. (2026-12-23)
-
-## Items
 - 2026-11-19 [BKLG] from repo STATE.md (Next 2): firmware thermal limits: set real warn / critical values after bench measurements (r6c) for the fitted MCU (RET7, or RET6 alternate s9a), every part inside its rating (board parts 85 C, RET6 TJ 105 C, FRAM 105 C, docs/parts-audit.md section 11); thermocouple on the input board too.
 - 2026-11-19 [BKLG] from repo STATE.md (Next 3): Digi-Key numbers for KEMET C0805C473K5RAC7800 47 nF and UNI-ROYAL 0805W8F1200T5E 120R (check whether PR #100 closed them).
 - 2026-11-19 [BKLG] from repo STATE.md (Next 4): enclosure open items in docs/enclosure-v2b.md (USB-C bulkhead part number and cut-out, seals, wire lengths, manufacturing drawings, CNC check) - partly in job encl.
@@ -254,3 +249,16 @@
 - 2026-12-23 [BKLG] drawings of single parts (drawings_v2c.py) and the press-fit jig set no company or customer, so on this PC they now print the Spark Robotic name and logo. Marking the whole repo personal (handbuilt-cad.toml, [drawing] personal = true) would blank them all at once; not done, Dan or the coordinator to decide. -- Claude Code, 2026-12-23
 - 2026-12-23 [BKLG] enclosure F1 phase 2: once SR screws replace them, the rev G release no longer needs the build's screw files Parts/ISO4762-*.stp and Parts/ISO7380-M3x6.stp; leave the older revF folders untouched. -- coordinator note, Claude Code, 2026-12-23
 - 2026-12-23 [BKLG] enclosure F1 drawing on the handbuilt-cad template of 2026-12-23: the overall height (114.0) on sheet 2 is listed under dim_crossings (one extension line crosses a view line on either side; the engine lists it, the drawing still passes). Clear it in phase 2 or accept it. BOM items moved again: stud 38, SR rows 39-51. -- Claude Code, 2026-12-23
+- [closed 2026-12-23] order hold items Wesley (oven fit, printer frame size) and JLCPCB mixed-panel press-fit question, the panel order steps (2026-12-22) and the lean-build re-quote: dropped by ADR-2026-12-23-assembled-order
+- 2026-12-23 [BKLG] work PC RESEARCH-SPARK-ENGR: local branch claude/leanpkg3-fusion-f3z (2 commits not pushed) and the board A / B 3D exports in its package build folder are left from the dropped .f3z job: read the 2 commits, push what is worth keeping, then remove the worktree (ignored-files check first). -- lean-package thread, 2026-12-23
+- 2026-12-23 [BKLG] assembled order: hardware/fab/*/*-bom-jlcpcb.csv still name STM32F446RET7 (C1343794, LCSC 0 on 2026-12-23); choose RET6 (C69336) in the BOM step or change the generator field (tools/sch_bom_fields.py) before the order. -- lean-package thread, 2026-12-23
+- [closed 2026-12-23] M2 (screw strength at the power terminals): default a) by the coordinator, Dan may change: A2-70 stainless (ADR-2026-12-23-terminal-screws-a270)
+- [closed 2026-12-23] M3 (M6 screw depth in the terminals): default a) by the coordinator, Dan may change: M6 x 14 and the 20 mm stud uncut (ADR-2026-12-23-m6-depth)
+- [closed 2026-12-23] default M1 stud 'cut to 19 mm': BelMetric S6X20FSS now stays uncut at 20 mm, set 1 mm deeper (ADR-2026-12-23-m6-depth)
+- [closed 2026-12-23] all F1 screws stainless 'to confirm with Dan': his standing default, ADR-2026-12-23-stainless-default
+- [closed 2026-12-23] single-part and jig drawings printing the Spark name: handbuilt-cad.toml marks the repo personal (ADR-2026-12-23-personal-project)
+- [closed 2026-12-23] cnc_v2c.sh reading ~/scratch/encl-v2c whatever SCR / RUN_DIR say: it follows both and reports a missing part
+- 2026-12-23 [BKLG] board B T1-T4 riser feet: M4 x 6 through the 4.0 foot leaves 2.0 mm in the 2.5 mm thread of the Wurth 74650074R (the sheet gives no minimum screw-in depth; already so in rev F). SR Fasteners has no M4 x 7; look at it when the riser is next revised. -- Claude Code, 2026-12-23
+
+## Open questions
+- K7 (2026-12-23, lean-package thread): which design does Dan order assembled? a) one-board + 3 input boards, about USD 1,200 landed, arrives as 2 main boards (1 PDM + a spare main board), uses the enclosure copy CPDM-ENC-200-F1; b) 3-board design, about USD 1,295 landed, 2 A + 2 B + 3 input (1 PDM + a spare board B); estimate docs/assembled-order-plan.md, not a quote. Recommended: a.
