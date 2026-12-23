@@ -39,7 +39,7 @@ for r in bom:
     # SR Fasteners parts (their part number says the size) and the generic splice. Material wraps in its column.
     std = r["fastener_source"] == "sr" or r["maker"].startswith(("ISO", "DIN", "generic"))
     mfr = pn if r["kind"].startswith("bought") and not std else ""
-    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mfr=mfr, mat=r.get("material") or "", shapes=shs,
+    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mfr=mfr, mat=(r.get("material") or "") + (", ORDER CLASS A2-70: NOTE 5" if pn in meta["a270"] else ""), shapes=shs,
                       **({"fastener_source": "maker"} if r["fastener_source"] == "maker" else {}),   # DRAWING-RULES 104: SR Fasteners does not offer it
                       primary=pn in ("CPDM-ENC-102", f"CPDM-ENC-101-{VAR}", "CPDM-ENC-112", "CPDM-ENC-113")))
 def no(nm): return NO[PL[nm]["pn"]]
@@ -67,9 +67,9 @@ steps = [
     # STAGE boards
     dict(no=3, title="BOARDS ON THE GAP PADS AND STUDS", subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES",
          base=SINK, custom=mv(pick("board-"), (0, 0, 40)) + mv(scr("board"), (0, 0, 75))),
-    dict(no=4, title="STANDOFFS, M6 STUDS, COPPER BARS AND BOSSES", subtitle="F-F STANDOFFS SPUN ONTO THE STUDS (HEAT SINK HIDDEN FOR CLARITY)",
+    dict(no=4, title="STANDOFFS, M6 STUDS, COPPER BARS AND BOSSES", subtitle="F-F STANDOFFS SPUN ONTO THE STUDS; M6 STUDS 9.0 INTO THE TERMINALS, 11.0 PROUD (HEAT SINK HIDDEN FOR CLARITY)",
          base=BOARDS, custom=mv(pick("standoffs-"), (0, 0, 30)) + mv(pick("screws_M6"), (0, 0, 40)) + mv(pick("copper-bar"), (0, 0, 55)) + mv(pick("copper-boss"), (0, 0, 95))),
-    dict(no=5, title="RISERS, CARRIER, LUGS, SCREWS", subtitle="M6 / M4 / M3 SCREWS (HEAT SINK HIDDEN FOR CLARITY)",
+    dict(no=5, title="RISERS, CARRIER, LUGS, SCREWS", subtitle="TERMINAL SCREWS: LUBRICATE, MAX 3.9 N·m (M6), 1.2 N·m (M4), NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
          base=BOARDS + items_of("copper-bar", "copper-boss"), custom=mv(pick("copper-risers"), (0, 0, 45)) + mv(pick("carrier-"), (0, 0, 75)) + mv(pick("ring-lugs"), (0, 0, 95))
          + mv(pick("screws_ISO4762-M6", "screws_ISO4762-M4x6", "screws_ISO4762-M4x8", "screws_ISO4762-M3x6"), (0, 0, 120))),
     dict(no=6, title="INPUT DECK AND INPUT BOARDS", subtitle="DECK SCREWS M3 x 8 INTO THE STANDOFFS (HEAT SINK HIDDEN FOR CLARITY)",
@@ -118,6 +118,11 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("D", "94868A", "1722N", "8183K", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101") + _rows_nm("D", "standoff-studs-", "screws_ISO7380", "screws_ISO4762-M3x16", "screws_ISO4762-M3x6")
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
              + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100") + _rows_nm("F", "screws_ISO4762-M2.5"))
+# after note 4 (the rev B triangle marks note 4); item numbers from the BOM, never typed (ADR-2026-12-23-terminal-screws-a270)
+def _items(pns): ns = [str(n) for n in sorted(NO[p] for p in pns)]; return ns[0] if len(ns) == 1 else ", ".join(ns[:-1]) + " AND " + ns[-1]
+STUD6 = PL[pick("screws_M6_stud")[0]]["pn"]; M6N = [STUD6] + [p for p in meta["a270"] if "-M6-" in p]; M4N = [p for p in meta["a270"] if "-M4-" in p]
+A270_NOTES = [f"ITEMS {_items(meta['a270'])}: ORDER ALL AS STAINLESS CLASS A2-70 (ISO 3506-1), NOT PLAIN 18-8; THE PART NUMBER DOES NOT STATE THE CLASS. ITEM {NO[STUD6]} (STUD) IS A2-70.",
+              f"AT THE BOARD POWER TERMINALS: MAX 3.9 N·m FOR M6 (ITEMS {_items(M6N)}), MAX 1.2 N·m FOR M4 (ITEMS {_items(M4N)}). LUBRICATE THE THREADS; NO IMPACT DRIVER."]
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)
@@ -125,8 +130,8 @@ spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, r
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:8], steps[8:]], bom_h=1.5,
             notes=["INSTALL ORDER: {sheets:step:1..step:12} (STEPS 1-12). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
-                   "BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP.", "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."],
+                   "BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP.", "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."] + A270_NOTES,
             rev_marks=REV_MARKS)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
-print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "ortho_sheet", "ortho_scale", "ortho_warnings", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems", "units", "units_source", "units_warnings", "company_row", "dim_crossings")}, default=str)[:3000])
+print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "ortho_sheet", "ortho_scale", "ortho_warnings", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems", "units", "units_source", "units_warnings", "company_row", "dim_crossings", "fastener_finish_warnings")}, default=str)[:3000])

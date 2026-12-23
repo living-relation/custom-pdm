@@ -583,14 +583,21 @@ L6 = P["collar_top"] + 1.0 - ZB1                                    # boss top 1
 bo = hexp(P["boss6_af"], (0, 0, 0), L6).cut(cyl(5.0, (0, 0, L6 - 12), 12.1)).cut(cyl(5.0, (0, 0, -0.1), 10.1))   # M6 tap drill 5.0 both ends
 part("CPDM-ENC-106", bo, "Copper terminal boss M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
 item("copper-boss-M6-BATT-GND", "CPDM-ENC-106", [L(X, Y, ZB1) for (X, Y) in FEED.values()], (0.85, 0.5, 0.25))
-# M6 stud: no real 19 mm part exists (search 2026-12-22 / 23), and 20 uncut would close the 1 mm gap to the lug screw in the boss: BelMetric S6X20FSS (stainless A2-70) cut to 19
-# (default 2026-12-23, Dan may change it; BACKLOG)
-part("S6X20FSS", cyl(6.0, (0, 0, 0), 19.0), "Threaded stud M6 x 20, cut to 19 mm", "BelMetric S6X20FSS (M6 x 1 x 20, DIN 976, fully threaded) cut to 19; stud from the board B M6 terminal into the copper boss; plain cylinder, cosmetic thread",
-     "stainless steel A2-70", "bought", maker="BelMetric", source="belmetric.com M6 full thread stud DIN 976 stainless, SKU S6X20FSS (read 2026-12-23); envelope drawn at the cut length 19", fastener="maker")
-item("screws_M6_stud_19_(threaded_rod)", "S6X20FSS", [L(X, Y, M6TOP - 8.0) for (X, Y) in FEED.values()], (0.35, 0.35, 0.38))
-for (X, Y) in FEED.values(): screw("M6", 10.0, L(X, Y, ZB1 + L6 + P["lug_t"]))
+# M6 joints into the Wurth 7461084 terminals (data sheet: M6, 9.0 min thread, blind; the maker STEP's full-width bore is 11.52 deep):
+# stud and bar screws both go 9.0 in (ADR-2026-12-23-m6-depth; were 8.0 and 11.0). The stud BelMetric S6X20FSS (stainless
+# A2-70) stays uncut and sits 9.0 deep, so its top stays 11.0 above the terminal, 1.0 below the lug screw in the boss.
+T6_THREAD, T6_BORE, STUD6_L, BAR_SCREW_L, LUG6_L = 9.0, 11.52, 20.0, 14.0, 10.0
+part("S6X20FSS", cyl(6.0, (0, 0, 0), STUD6_L), "Threaded stud M6 x 20", "BelMetric S6X20FSS (M6 x 1 x 20, DIN 976, fully threaded), uncut; stud from the board B M6 terminal (9.0 in) into the copper boss; plain cylinder, cosmetic thread",
+     "stainless steel A2-70", "bought", maker="BelMetric", source="belmetric.com M6 full thread stud DIN 976 stainless, SKU S6X20FSS (read 2026-12-23); envelope", fastener="maker")
+item("screws_M6_stud_20_(threaded_rod)", "S6X20FSS", [L(X, Y, M6TOP - T6_THREAD) for (X, Y) in FEED.values()], (0.35, 0.35, 0.38))
+M6_JOINT = dict(terminal_thread_min=T6_THREAD, terminal_bore=T6_BORE, stud_in_terminal=T6_THREAD, stud_in_boss=round(STUD6_L - T6_THREAD - P["bar_t"], 3),
+                stud_to_lug_screw=round(L6 - (LUG6_L - P["lug_t"]) - (STUD6_L - T6_THREAD - P["bar_t"]), 3), bar_screw_in_terminal=round(BAR_SCREW_L - P["bar_t"], 3),
+                clear_below_tip=round(T6_BORE - max(T6_THREAD, BAR_SCREW_L - P["bar_t"]), 3))
+assert M6_JOINT["bar_screw_in_terminal"] >= T6_THREAD and M6_JOINT["clear_below_tip"] >= 1.0 and M6_JOINT["stud_to_lug_screw"] >= 0.9 and M6_JOINT["stud_in_boss"] >= 6.0, ("M6 terminal joints", M6_JOINT)
+print("M6 terminal joints", M6_JOINT)
+for (X, Y) in FEED.values(): screw("M6", LUG6_L, L(X, Y, ZB1 + L6 + P["lug_t"]))
 for n in ("A1", "A2"):
-    for (X, Y) in FEED_A[n].values(): screw("M6", 16.0, L(X, Y, ZB1))
+    for (X, Y) in FEED_A[n].values(): screw("M6", BAR_SCREW_L, L(X, Y, ZB1))
 # ---- OUT1-4: copper OFFSET RISERS held in ONE G10 carrier (Dan d1a / c1b, e1a 2026-11-13) ----
 # Riser = C110 foot arm (R4 x 4 thick) on board B T1-T4 (Wurth REDCUBE 74650074R, M4, max 1.2 N*m) + seat column dia 8.
 # v2c: every seat sits P["riser_d"] = 8.5 from its T centre, so the M4 foot-screw head (dk 7.0) clears the column by 1.0
@@ -999,15 +1006,21 @@ for nm, it in ITEMS.items():
     s = world(nm); s.label = nm.replace(" ", "_"); s.color = Color(*it["color"]); kids.append(s)
     export_brep(s, os.path.join(OUT, "brep", nm.replace(" ", "_") + ".brep"))
 export_step(Compound(children=kids, label=f"custom-pdm-enclosure-{REV}-{VAR}-flat"), os.path.join(OUT, f"custom-pdm-enclosure-{REV}-{VAR}-assembly-flat.step"))
+# buying notes by part number: the screws at the board power terminals must be stainless property class 70 (ADR-2026-12-23-terminal-
+# screws-a270). SR's number and description say 18-8 and no class, so the class is asked for here and on the drawing, never in them.
+# M4 x 8 is one BOM row for the T5-T8 lugs and the riser seats, so the whole row is ordered as A2-70.
+A270 = [SCR_PN[k] for k in ("ISO4762-M6x14", "ISO4762-M4x6", "ISO4762-M4x8")]
+BUY = {pn: "ORDER ALL AS STAINLESS CLASS A2-70 (ISO 3506-1), not plain 18-8" for pn in A270}
+BUY["S6X20FSS"] = "Stainless class A2-70 (ISO 3506-1); use uncut, 9.0 into the terminal"
 # 3) BOM from the placements
 qty = {}
 for it in ITEMS.values(): qty[it["pn"]] = qty.get(it["pn"], 0) + len(it["locs"])
 order = {"made": 0, "made-set": 1, "harness": 2, "board": 3, "bought": 4, "bought-drawn": 5}
 bom = sorted(CAT, key=lambda pn: (order.get(CAT[pn]["kind"], 9), pn))
 with open(os.path.join(OUT, f"BOM-{REV}-{VAR}.csv"), "w", newline="") as fh:
-    cw = csv.writer(fh); cw.writerow(["part_number", "qty", "name", "maker", "kind", "material", "description", "file", "model_source", "fastener_source"])
+    cw = csv.writer(fh); cw.writerow(["part_number", "qty", "name", "maker", "kind", "material", "description", "file", "model_source", "fastener_source", "note"])
     for pn in bom:
-        c = CAT[pn]; cw.writerow([pn, qty[pn], c["name"], c["maker"], c["kind"], c["material"], c["desc"], f"Parts/{pn}.stp", c["source"], c["fastener"]])
+        c = CAT[pn]; cw.writerow([pn, qty[pn], c["name"], c["maker"], c["kind"], c["material"], c["desc"], f"Parts/{pn}.stp", c["source"], c["fastener"], BUY.get(pn, "")])
 def mat4(loc):
     t = loc.wrapped.Transformation()
     return [round(t.Value(r, c), 9) for r in (1, 2, 3) for c in (1, 2, 3, 4)] + [0, 0, 0, 1]
@@ -1029,7 +1042,7 @@ meta = dict(variant=VAR, rev=REV, P=P, Z_BOT=Z_BOT, Z_TOP=Z_TOP, X0=X0, M6TOP=M6
             assembly=dict(file=f"xref/{AFILE}", name=ASM), screws=[dict(size=s, L=Lg, grp=g, fam=fm, at=loc_info(l)[0], axis=loc_info(l)[1]) for (s, Lg, l, g, fm) in SCREWS],
             placements={nm: dict(pn=it["pn"], m=[mat4(l) for l in it["locs"]]) for nm, it in ITEMS.items()},   # 4x4 row-major, mm (Fusion insert)
             invalid_made_parts=INVALID, n_fins=len(fins), riser_d={k: round(math.dist(SEAT[k][:2], OUTT[k]), 3) for k in SEAT},
-            board_boss=BOSS_INFO, tie_mounts=TIE_INFO, fan_lead_gland=GLAND, harness_ends=HEND,
+            board_boss=BOSS_INFO, m6_joint=M6_JOINT, a270=A270, tie_mounts=TIE_INFO, fan_lead_gland=GLAND, harness_ends=HEND,
             harness=dict(pn=HPN, solids=len(HSOL), wires=sum(d_["kind"] == "wire" for d_ in HTAB.values()), cables=sum(d_["kind"] == "cable" for d_ in HTAB.values()),
                          rows=sum(len(d_["rows"]) for d_ in HTAB.values()), total_length_mm=round(sum(d_["length"] for d_ in HTAB.values()), 1), ids=sorted(HTAB),
                          bend_below_min={w_: d_["r_over_od"] for w_, d_ in HTAB.items() if d_["r_over_od"] < d_["rmul"] - 1e-6}, wire_ends=WIRE_ENDS) if HTAB else None)

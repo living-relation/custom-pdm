@@ -186,7 +186,7 @@ def _design(st, name, pn, desc, folder=None):
 def _linked(rc): return sum(1 for i in range(rc.occurrences.count) if rc.occurrences.item(i).isReferencedComponent)
 def _places(st, items):
     """linked-part placements [(pn, m)]; SR-standing PNs (screws, set-screw studs) are SR bodies (sr_place), not linked parts.
-    Picked by PN, not by name: the DIN 976 rod placement is named screws_M6_stud_19_* but is a linked part design."""
+    Picked by PN, not by name: the DIN 976 rod placement is named screws_M6_stud_20_* but is a linked part design."""
     return [(st["meta"]["placements"][nm]["pn"], m) for nm in items if st["meta"]["placements"][nm]["pn"] not in SR_PN
             for m in st["meta"]["placements"][nm]["m"]]
 def _occ_pn(o):

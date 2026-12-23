@@ -9,7 +9,7 @@ NEW = os.path.join(os.environ["RUN_DIR"], VAR, "brep")
 REN = {"copper-risers-OUT1-4": ["copper-risers-OUT1-4-low", "copper-risers-OUT1-4-high"],
        "screws_SSH-M3-0.5_x_8": ["screws_ISO4762-M3x8"], "screws_SSH-M4-0.7_x_12": ["screws_ISO4762-M4x12"],
        "screws_SSH-M4-0.7_x_6": ["screws_ISO4762-M4x6"], "screws_SSH-M4-0.7_x_8": ["screws_ISO4762-M4x8"],
-       "screws_SSH-M6-1_x_10": ["screws_ISO4762-M6x10"], "screws_SSH-M6-1_x_16": ["screws_ISO4762-M6x16"]}
+       "screws_SSH-M6-1_x_10": ["screws_ISO4762-M6x10"], "screws_SSH-M6-1_x_16": ["screws_ISO4762-M6x14"]}
 def load(d, names):
     ss = [import_brep(os.path.join(d, n + ".brep")) for n in names if os.path.exists(os.path.join(d, n + ".brep"))]
     return None if not ss else (ss[0] if len(ss) == 1 else Compound([s for x in ss for s in x.solids()]))
