@@ -24,7 +24,7 @@ so the trunk's state moves with every merge. No `HANDOFF` or `handoffs/` files.
 
 Enforcer: `state_lint.py` (run by state-closeout and by the git pre-commit hook from the workstation git hook pack (`hooks/git/`)),
 the `state-files-gate` CI check (fails a PR that leaves a top-level `STATE-*.md`) and the `state-fresh` CI check
-(fails a code PR into the trunk that leaves `STATE.md` unchanged; label `no-state-change` to skip).
+(fails a code PR into the trunk that leaves `STATE.md` unchanged).
 
 ## custom-pdm additions (kept from the earlier rule file; the template above governs, ADR-2026-12-15-template-migrate)
 
