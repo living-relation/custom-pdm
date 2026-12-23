@@ -13,7 +13,7 @@ Updated: 2026-12-23 -- Claude Code (DansPC)
 - Detail: M2 (screw strength) and M3 (M6 screw depth) wait for Dan before rev G, in full in BACKLOG "Open questions"; stud BelMetric S6X20FSS cut to 19 is a default Dan can change
 
 ## Next Single Step
-- [NEXT] Confirm the re-run of 2026-12-23 (BOM check 0 fails, 57 parts = rev F; logs in WSL ~/scratch/encSR/logs and geo.log), then report to the coordinator; phase 2 on the work PC follows (BACKLOG 2026-12-22)
+- [NEXT] Phase 2 on the work PC once Dan answers M2 and M3: fusion_v2c.py sr_place, STEP export, step_diff, rev G, PR (BACKLOG 2026-12-22). Dry run passed 2026-12-23: BOM check 0 fails, drawing ok, 57 parts = rev F
 
 ## Pointers
 - Branch_States: none
