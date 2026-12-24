@@ -77,7 +77,7 @@ automations:
   - id: one-board-enclosure
     script: enclosure/one-board/build_one.py
     helpers: [enclosure/v2c/src/build_v2c.py, enclosure/v2c/src/asm_drawing_v2c.py, enclosure/one-board/run_one.sh, enclosure/one-board/export_one_board.ps1,
-              enclosure/one-board/asm_drawing_one.py, enclosure/one-board/compare_outside.py]
+              enclosure/one-board/asm_drawing_one.py, enclosure/one-board/compare_outside.py, enclosure/one-board/printed_parts.py]
     trigger: manual
     reads: [enclosure/v2c/src/build_v2c.py, enclosure/v2c/src/asm_drawing_v2c.py]   # plus board-ONE.step and the vendor CAD (git-ignored cache, DansPC)
     writes: []                      # run folder <RUN_DIR>/F1-one (not committed until a release)
