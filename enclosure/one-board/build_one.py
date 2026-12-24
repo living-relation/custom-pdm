@@ -78,6 +78,16 @@ DECK_NEW = '''part("24294", mf_standoff(5.0, P["so_m3_len"], 8.0, None), "M3 x 2
      "BEST-GUESS FROM DATASHEET (end chamfers ASSUMED); swap in the maker STEP (keyelco.com, sent by e-mail) when it is at hand",
      "stainless steel", "bought-drawn", maker="Keystone Electronics", source="keyelco.com/product.cfm/product_id/4526 and catalogue K75 p.87; maker STEP not fetched (e-mail form)", fastener="maker")
 item("standoffs-M3x25-MF", "24294", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.8, 0.7, 0.3))
+# insulating sleeve on all 6 long standoffs (question N4, default taken 2026-12-24, ADR-2026-12-24-n4-standoff-sleeve): two of them stand
+# beside the bare +12 V M6 terminals. Shrunk on at the bench, trimmed flush with the stud end; the top 6 stays bare for the nut driver.
+# Drawn with the full free-recovered wall 0.30 (stretched over the hex it is thinner), so the gaps in the model are the smallest ones.
+SLV_L, SLV_W = 19.0, 0.30
+slv_ = hexp(5.0 + 2 * SLV_W, (0, 0, 0), SLV_L) & cyl(2 * (5.0 / 3 ** 0.5 + SLV_W), (0, 0, 0), SLV_L)
+part("HSTTK25-48-Q", one(slv_.cut(hexp(5.0, (0, 0, -1), SLV_L + 2))), "Heat-shrink sleeve 6.4 / 3.2 clear, cut 19 (M3 x 25 standoffs)",
+     "Panduit HSTTK25-48-Q Dry-Shrink Kynar thin wall: 2:1, expanded ID 6.4 min, recovered ID 3.2 max, wall 0.30 nominal, -55..175 C, sold as 48 in pieces (all 6 come from one); "
+     "shrink on the hex, trim to 19 flush with the stud end, top 6 bare. DRAWN on the hex at full wall, BEST-GUESS FROM DATASHEET (a shrunk sleeve has no maker model)",
+     "cross-linked PVDF", "bought-drawn", maker="Panduit", source="panduit.com HSTTK25-48-Q product page (specifications table), read 2026-12-24")
+item("standoff-sleeves-M3x25", "HSTTK25-48-Q", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.85, 0.9, 0.95))
 '''
 
 
@@ -92,6 +102,19 @@ def swap_block(first, last, new):
 
 
 swap_block("STUD_E = 5.0\n", 'item("standoff-studs-M3x10-carrier"', CARRIER_NEW)
+# board B H1 (default, 2026-12-24, ADR-2026-12-24-bh1-small-head-screw): the 5.5 head of the normal M3 x 8 is 0.68 from the bare +12 V M6
+# terminal J3001. One stainless small-head screw there; it is not an SR Fasteners part, so it stays out of SCREWS (fusion_v2c.py puts an
+# SR body on every SCREWS row); standoff_check_one.py checks its gap, thread and key access.
+swap('if (n, h) not in so_set: screw("M3", 8.0, L(X, Y, Z_TOP), "board")\n', '''if (n, h) not in so_set | {("B", "H1")}: screw("M3", 8.0, L(X, Y, Z_TOP), "board")
+sh_ = cyl(4.5, (0, 0, 0), 3.0); sh_ = sh_.fillet(0.24, sh_.edges().sort_by(Axis.Z)[-1:])
+sh_ = one(sh_.cut(hexp(2.5, (0, 0, 1.7), 1.4)))
+sk_ = cyl(3.0, (0, 0, -8.0), 8.0); sk_ = sk_.chamfer(0.3, None, sk_.edges().sort_by(Axis.Z)[:1])
+part("SNSS-M3-8-SD", one(sh_.fuse(sk_)), "M3 x 8 socket head cap screw, small head 4.5",
+     "NBK SNSS-M3-8-SD: head dia 4.5 x 3.0, hex 2.5, A2-70; board B H1 only, beside the +12 V terminal; DRAWN from the maker's table, "
+     "BEST-GUESS FROM DATASHEET (socket depth 1.3 and edge radius ASSUMED as ISO 4762 M3; cosmetic thread); the maker's CAD needs a sign-in",
+     "SUSXM7 stainless steel (A2-70)", "bought-drawn", maker="NBK", source="nbk1560.com SNSS-M3-SD product page (specs table), read 2026-12-24", fastener="maker")
+item("screws_SNSS-M3x8_board", "SNSS-M3-8-SD", [L(X, Y, Z_TOP) for n, h, (X, Y) in BOSS if (n, h) == ("B", "H1")], (0.35, 0.35, 0.38))
+''')
 swap_block('assert 4.5 <= stud_in_standoff("92015A107")', 'item("standoff-studs-M3x12-deck"', DECK_NEW)
 # the heat-sink subassembly loses the set screws, so it is another part: its own number, as 200 stands beside 100
 swap('SUBASM = {f"CPDM-ENC-120-{VAR}"', 'SUBASM = {f"CPDM-ENC-220-{VAR}"')

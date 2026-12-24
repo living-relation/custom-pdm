@@ -36,11 +36,15 @@ swap('REV_MARKS = (', 'REV_MARKS = []\n', end='# after note 4')
 swap('title=f"ENCLOSURE ASSEMBLY {VAR}"', 'title=f"ENCLOSURE ASSEMBLY {VAR}, ONE-BOARD PCB"')
 swap('source="custom-pdm-enclosure-v2c-F1-assembly.step"', 'source=os.path.basename(meta["assembly"]["file"])')
 swap('title="BOARDS ON THE GAP PADS AND STUDS"', 'title="MAIN BOARD ON THE GAP PADS"')
+swap('subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES"', 'subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES. THE ONE WITH THE SMALL HEAD (4.5) GOES BESIDE THE +12 V TERMINAL OF BOARD SECTION B, NOWHERE ELSE: MAX 0.3 N·m"')
 # standoffs with a built-in stud (Dan N3 b, 2026-12-24): no set screws in step 1, the standoffs go through the board in step 5
 swap('title="STUDS (SET SCREWS), GAP PADS, TIE MOUNTS", subtitle="SET SCREWS ARE THE STUDS', 'title="GAP PADS, TIE MOUNTS", subtitle="', end='GAP PADS CENTERED ON')
 swap('mv(pick("standoff-studs-"), (0, 0, 40)) + ', '')
 swap('assert steps[4]["no"] == 5', '', end='for st in steps: st["balloon_base"]')
-swap('F-F STANDOFFS SPUN ONTO THE STUDS;', 'STANDOFFS THROUGH THE BOARD INTO THE HEAT SINK POSTS, TURN BY THE HEX, MAX 0.3 N·m;')
+swap('F-F STANDOFFS SPUN ONTO THE STUDS;', 'SHRINK THE SLEEVES ON THE 25 mm STANDOFFS FIRST: FLUSH WITH THE STUD END, TOP 6 BARE; STANDOFFS THROUGH THE BOARD INTO THE HEAT SINK POSTS, TURN BY THE HEX, MAX 0.3 N·m;')
+# insulating sleeves (N4 default, 2026-12-24): drawn below their standoffs in step 5 so they can be ballooned, on them in every later view
+swap('STD = items_of("standoffs-M3x25")', 'STD = items_of("standoffs-M3x25", "standoff-sleeves-")')
+swap('custom=mv(pick("standoffs-"), (0, 0, 30))', 'custom=mv(pick("standoffs-"), (0, 0, 34)) + mv(pick("standoff-sleeves-"), (0, 0, 4))')
 # one line: sheet 1 has no room for more
 swap('"SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES;', '"STANDOFFS AND THE SCREWS IN THEM: MAX 0.3 N·m. STUDS GO 6.2 DEEP."', end=',\n                   "BOARDS DRAWN')
 # review copy: said in note 4, one line, so note 8 (3 lines) still ends inside the border and step 1 can point at note 7
