@@ -364,7 +364,7 @@ automations:
     owner: claude
   - id: pr-closeout
     script: .github/workflows/pr-closeout.yml
-    helpers: [.github/pr-closeout-check.py]   # workstation-core template 1dc4dd28c050
+    helpers: [.github/pr-closeout-check.py]   # workstation-core template 7b63200b7814
     trigger: pr-check
     reads: [the PR body and labels, the git diff of the PR against its base]
     writes: []
