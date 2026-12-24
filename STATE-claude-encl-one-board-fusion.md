@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-one-board-fusion
-Last_Verified_SHA: dd53a4b
+Last_Verified_SHA: 7dbae6f
 Updated: 2026-12-24 -- Claude Code
 
 ## Current Goal
@@ -14,7 +14,7 @@ Updated: 2026-12-24 -- Claude Code
 
 ## Next Single Step
 - [NEXT] Lock free: per REL folder in _scratch\encl-one\rel (already the new drop) run enclosure/v2c/src/fusion_v2c.py: 5997 text, materials, sync_parts, subassembly, tops, sr_verify, compare_tree, check_refs, export; then fusion_step_check.py
-- [NEXT] No lock needed: read the trial runs, _scratch\encl-one\draw.sh (does note 8 fit sheet 1?) and relstep.sh (AP242 trial, release check); fix, then merge origin/main
+- [NEXT] No lock needed: read the drawing draft (WSL ~/cad-parts/custom-pdm-enclosure-one-board_1223/runs/20261224-draft/F1: asm_drawing.log, sheet 1); shorten note 8 in enclosure/v2c/src/asm_drawing_v2c.py if it does not fit
 
 ## Pointers
 - Branch_States: none
