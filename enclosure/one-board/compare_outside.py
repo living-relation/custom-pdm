@@ -16,7 +16,8 @@ BOARDS_A, BOARDS_B = {"board-A1", "board-A2", "board-B"}, {"board-ONE"}
 # N3 b: old standoff + set screw items -> new standoff item, same places
 STAND = {"standoffs-M3x25-MF": ("standoffs-M3x25-FF", "standoff-studs-M3x12-deck", 6), "standoffs-M3x8-MF-carrier": ("standoffs-M3x8-FF-carrier", "standoff-studs-M3x10-carrier", 2)}
 BOARDS_A |= {o for v in STAND.values() for o in v[:2]}
-BOARDS_B |= set(STAND)
+SLEEVE = ("standoff-sleeves-M3x25", "standoffs-M3x25-MF")      # N4 default: insulating sleeve on the 6 long standoffs, one-board only
+BOARDS_B |= set(STAND) | {SLEEVE[0]}
 # what can be seen or touched from outside (the rest is inside the lid; it is compared too)
 OUTSIDE = ("lid", "heat-sink", "fans-", "vendor-X", "vendor-plug", "usb", "panel-", "fan-lead-gland", "copper-boss", "screws_ISO4762-M3x12_feet",
            "screws_ISO4762-M4x12_lid", "screws_ISO4762-M6x10")
@@ -30,6 +31,9 @@ else:
         xy = [sorted((round(m[3], 4), round(m[7], 4)) for m in p[n]["m"]) for p, n in ((pb, new), (pa, ff), (pa, stud))]
         if len(xy[0]) != qty or xy[0] != xy[1] or xy[0] != xy[2]:
             fails.append(f"{new}: places differ from {ff} / {stud}: {xy}")
+
+    if pb[SLEEVE[0]]["m"] != pb[SLEEVE[1]]["m"]:
+        fails.append("sleeves are not on the long standoffs")
 
 
 def geom(s):

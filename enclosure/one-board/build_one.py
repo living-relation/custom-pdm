@@ -78,6 +78,16 @@ DECK_NEW = '''part("24294", mf_standoff(5.0, P["so_m3_len"], 8.0, None), "M3 x 2
      "BEST-GUESS FROM DATASHEET (end chamfers ASSUMED); swap in the maker STEP (keyelco.com, sent by e-mail) when it is at hand",
      "stainless steel", "bought-drawn", maker="Keystone Electronics", source="keyelco.com/product.cfm/product_id/4526 and catalogue K75 p.87; maker STEP not fetched (e-mail form)", fastener="maker")
 item("standoffs-M3x25-MF", "24294", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.8, 0.7, 0.3))
+# insulating sleeve on all 6 long standoffs (question N4, default taken 2026-12-24, ADR-2026-12-24-n4-standoff-sleeve): two of them stand
+# beside the bare +12 V M6 terminals. Shrunk on at the bench, trimmed flush with the stud end; the top 6 stays bare for the nut driver.
+# Drawn with the full free-recovered wall 0.30 (stretched over the hex it is thinner), so the gaps in the model are the smallest ones.
+SLV_L, SLV_W = 19.0, 0.30
+slv_ = hexp(5.0 + 2 * SLV_W, (0, 0, 0), SLV_L) & cyl(2 * (5.0 / 3 ** 0.5 + SLV_W), (0, 0, 0), SLV_L)
+part("HSTTK25-48-Q", one(slv_.cut(hexp(5.0, (0, 0, -1), SLV_L + 2))), "Heat-shrink sleeve 6.4 / 3.2 clear, cut 19 (M3 x 25 standoffs)",
+     "Panduit HSTTK25-48-Q Dry-Shrink Kynar thin wall: 2:1, expanded ID 6.4 min, recovered ID 3.2 max, wall 0.30 nominal, -55..175 C, sold as 48 in pieces (all 6 come from one); "
+     "shrink on the hex, trim to 19 flush with the stud end, top 6 bare. DRAWN on the hex at full wall, BEST-GUESS FROM DATASHEET (a shrunk sleeve has no maker model)",
+     "cross-linked PVDF", "bought-drawn", maker="Panduit", source="panduit.com HSTTK25-48-Q product page (specifications table), read 2026-12-24")
+item("standoff-sleeves-M3x25", "HSTTK25-48-Q", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.85, 0.9, 0.95))
 '''
 
 

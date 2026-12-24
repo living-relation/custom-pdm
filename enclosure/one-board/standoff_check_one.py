@@ -1,6 +1,10 @@
 """Check the one-board enclosure's 8 standoffs with a built-in stud (Dan N3 b, 2026-12-24) on a finished run. FAILS (exit 1) when
 1) a hex can touch anything at ANY turn (it stops where the thread stops): a cylinder over the hex corners, full body height, against
-   every other part and every part on the board (0.5 there); only the parts it clamps (PCB below, deck / carrier above) may touch, on its end faces;
+   every other part; only the parts it clamps (PCB below, deck / carrier above) may touch, on its end faces;
+1b) bare hex comes nearer than 0.8 to a part on the board (IEC 60664-1 degree 3, damp dirt; the M6 terminals are live +12 V). The 6 long
+   ones wear an insulating sleeve (N4): there the bare top is measured, and the sleeve itself must not touch anything;
+   REPORTED, no fail: the FOOT. The board's bare copper ring under every standoff (dia 5.7) and the cut end of the sleeve stay
+   0.55-0.58 from the terminal at A1 H1 / A2 H1; only a board change helps (docs/enclosure-v2c.md 7e);
 2) the only solid overlap is not the stud in its own sink post (thread drawn at nominal diameter in a tap-drill hole);
 3) the stud gives less than 1.5 D of thread in the post, or runs past the tap;
 4) a nut driver cannot reach it from above when it is fitted (drawing step 5: only the sink group, the board, T5-T8 lugs are in).
@@ -23,7 +27,9 @@ DRIVER_OD = 9.25      # 5.5 mm socket, largest outside diameter I allow for (ASS
 KINDS = {"standoffs-M3x25-MF": (5.0, 25.0, 6, "input-deck"), "standoffs-M3x8-MF-carrier": (5.5, 8.0, 2, "carrier-")}
 IN_BEFORE = ("heat-sink", "gap-pads", "tie-points", "fans-", "fan-lead-gland", "board-", "ring-lugs-T5-8", "screws_ISO4762-M4x6",
              "screws_ISO4762-M3x8_board", "screws_ISO4762-M3x16_fan", "screws_ISO7380")
-PART_GAP = 0.5        # hex corner at any turn to any part on the board: the bare-metal rule of lugcheck_v2c.py (the M6 terminals are live +12 V)
+PART_GAP = 0.8        # bare hex corner at any turn to any part on the board
+SLEEVE, SLV_L, SLV_W, SLV_GAP = "standoff-sleeves-M3x25", 19.0, 0.30, 0.1   # on standoffs-M3x25-MF; wall = the maker's nominal, full
+RING_D = 5.7          # bare copper ring of the board's M3 holes (MountingHole_3.2mm_M3_ISO7380_Pad, no solder mask), touches the standoff
 fails, rows = [], []
 # the board is one item of many solids: the bare PCB (largest footprint) and one or more per part; only the parts count here
 SOL = [(o, o.bounding_box()) for n, o0 in B.items() if n.startswith("board-") for o in o0.solids()]
@@ -55,13 +61,26 @@ for nm, (af, L, qty, above) in KINDS.items():
         if not 4.5 <= thread <= TAP:
             fails.append(f"{at}: {thread:.2f} thread in the post")
         swept = Solid.make_cylinder(af / math.sqrt(3), L - 0.02, Plane(origin=(x, y, ZT + 0.01)))
-        gap, near = min((dist(swept, o), n) for n, o in B.items() if n != nm and not n.startswith(("board-", above, "screws_ISO4762-M3")))
+        gap, near = min((dist(swept, o), n) for n, o in B.items() if n not in (nm, SLEEVE) and not n.startswith(("board-", above, "screws_ISO4762-M3")))
         close = [(o, q) for o, q in PARTS if q.min.X < x + 15 and q.max.X > x - 15 and q.min.Y < y + 15 and q.max.Y > y - 15]
-        comp, cq = min(((dist(swept, o), q) for o, q in close), key=lambda k: k[0])
+        R, sleeved = af / math.sqrt(3), nm == "standoffs-M3x25-MF"
+        ring = lambda r, z, h: Solid.make_cylinder(r, h, Plane(origin=(x, y, z)))
+        bare = ring(R, ZT + SLV_L, L - SLV_L - 0.01) if sleeved else swept
+        comp, cq = min(((dist(bare, o), q) for o, q in close), key=lambda k: k[0])
+        foot = min(dist(ring(max(R, RING_D / 2), ZT, 0.01), o) for o, q in close)      # hex corner or board ring, whichever is wider
+        slv = None
+        if sleeved:
+            sc = ring(R + SLV_W, ZT + 0.01, SLV_L - 0.01)
+            slv = min([dist(sc, o) for o, q in close] + [dist(sc, o) for n, o in B.items() if n not in (nm, SLEEVE) and not n.startswith("board-")])
+            if slv < SLV_GAP:
+                fails.append(f"{at}: sleeve {slv:.2f} from a part")
+            if not any(abs(q.min.Z - ZT) < 1e-3 and abs(q.max.Z - ZT - SLV_L) < 1e-3 and abs(q.center().X - x) < 1e-3 and abs(q.center().Y - y) < 1e-3
+                       for q in (o.bounding_box() for o in B[SLEEVE].solids())):
+                fails.append(f"{at}: no sleeve on it")
         part = f"part at ({cq.center().X:.1f}, {cq.center().Y:.1f}), {cq.max.Z - ZT:.1f} high"
         deck = vol(swept.intersect(next(o for n, o in B.items() if n.startswith(above))))
         if gap < 0.2 or comp < PART_GAP or deck > 1e-3:
-            fails.append(f"{at}: hex at any turn: {gap:.2f} to {near}, {comp:.2f} to {part}, into {above} {deck:.3f} mm3")
+            fails.append(f"{at}: hex at any turn: {gap:.2f} to {near}, bare {comp:.2f} to {part}, into {above} {deck:.3f} mm3")
         over = {n: round(vol(s.intersect(o)), 2) for n, o in B.items() if n != nm and dist(s, o) < 1e-4}
         over = {n: v for n, v in over.items() if v > 1e-3}
         want = math.pi / 4 * (9 - 6.25) * thread
@@ -86,10 +105,12 @@ for nm, (af, L, qty, above) in KINDS.items():
         if 2 * free < DRIVER_OD:
             fails.append(f"{at}: driver room dia {2 * free:.1f} ({fn}), {DRIVER_OD} wanted")
         rows.append(dict(item=nm, at=[round(x, 3), round(y, 3)], thread_in_post=round(thread, 3), tap_left=round(TAP - thread, 3), hex_any_turn_gap=round(gap, 3),
-                         nearest=near, board_part_gap=round(comp, 3), board_part=part, overlaps=over, driver_free_dia=round(2 * free, 2), driver_limit=fn))
+                         nearest=near, bare_gap=round(comp, 3), board_part=part, sleeve_gap=None if slv is None else round(slv, 3), foot_gap=round(foot, 3), overlaps=over, driver_free_dia=round(2 * free, 2), driver_limit=fn))
         print(rows[-1])
 json.dump(dict(rows=rows, fails=fails), open(os.path.join(OUT, "standoffs.json"), "w"), indent=1)
 for f in fails:
     print("FAIL", f)
+low = [r for r in rows if r["foot_gap"] < PART_GAP]
+print(f"OPEN (board ring, no fail): foot under {PART_GAP} at", [(r["at"], r["foot_gap"]) for r in low])
 print("standoffs", len(rows), "fails:", len(fails))
 sys.exit(1 if fails else 0)
