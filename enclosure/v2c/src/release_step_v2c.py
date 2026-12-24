@@ -5,8 +5,10 @@
 Fusion's scripted export is one AP214 file with every body in it, so it is converted (publish-to-models skill, step 4):
   tree and placements   from Fusion's export
   part files            the build's own checked part files (REL/Parts, bought parts = the maker's CAD), saved again as AP242
-  SR Fasteners screws   the bodies in Fusion's export (CAD-RULES 22), one file per SR part number. They are files, not bodies inside the
-                        assembly STEP: release_structure.py does not know SR's part numbers and reports inside bodies as embedded parts
+  SR Fasteners screws   the bodies in Fusion's export (CAD-RULES 22), inside the assembly / subassembly STEP, never files in Parts
+                        (.claude/rules/cad.md). OCC's multi-file writer can only make every part external, so embed() swaps each screw's
+                        file reference for its solid. Product name = the SR part number; the product id adds "(SR Fastener)", because
+                        handbuilt-cad's release_structure.py takes an inside body for an embedded part when its id does not say so
 handbuilt-cad tools/step_release.py sets the AP242 schema; its own assembly writer is not used (no placements, repeats or
 subassemblies). OCC's multi-file writer keeps a nested assembly inline, so the subassembly stands in the top file as one product and
 gets its own file, whose references are its sibling part files (same way as build_v2c.py).
@@ -62,6 +64,55 @@ def finish(path, desc):
     open(path, "w", encoding="latin-1", newline="").write(t)
 
 
+ENT = re.compile(r"#(\d+)\s*=\s*((?:'[^']*'|[^;'])*);"); STR = re.compile(r"'[^']*'"); REF = re.compile(r"#(\d+)")
+def refs(body): return {int(n) for n in REF.findall(STR.sub("''", body))}
+def renumber(body, f): return "".join(s if s.startswith("'") else REF.sub(lambda m: f"#{f(int(m[1]))}", s) for s in re.split(r"('[^']*')", body))
+def kind(body): return body.split("(", 1)[0].strip()
+
+
+def embed(path, ref_prefix, screws):
+    """in an assembly file made by assembly(): drop the external reference of each screw and put its solid (screws: SR part number ->
+    its own STEP file) in the screw's shape representation instead"""
+    head, data = text(path).split("DATA;", 1); E = {int(n): b for n, b in ENT.findall(data)}
+    for pn, src in screws.items():
+        one = lambda what, hits: hits[0] if len(hits) == 1 else die(f"{os.path.basename(path)}: {pn}: {len(hits)} x {what}")
+        ref = f"{ref_prefix}{pn}.stp"
+        starts = lambda k, s: [n for n, b in E.items() if kind(b) == k and STR.findall(b)[:1] == [f"'{s}'"]]
+        # 1) the reference: the document, its product, everything that points at them, then what only they used
+        dead = {one("document", starts("DOCUMENT_FILE", ref)), one("document product", starts("PRODUCT", ref + "-Doc"))}
+        def grow():
+            while True:
+                more = {n for n, b in E.items() if n not in dead and kind(b) != "PRODUCT_RELATED_PRODUCT_CATEGORY" and refs(b) & dead}
+                if not more: return
+                dead.update(more)
+        grow(); eq = one("equivalence", [n for n in dead if kind(E[n]) == "DOCUMENT_PRODUCT_EQUIVALENCE"])
+        dead |= {n for n in refs(E[eq]) if kind(E[n]) == "DOCUMENT"}; grow()
+        while True:
+            used = set().union(*(refs(b) for n, b in E.items() if n not in dead)); more = set().union(*(refs(E[n]) for n in dead)) - used - dead
+            if not more: break
+            dead |= more
+        part = one("product", starts("PRODUCT", pn))
+        if part in dead: die(f"{pn}: its own product hangs on the file reference")
+        for n in dead: del E[n]
+        for n, b in E.items():                                       # the list of document products: the only survivor that named one
+            if kind(b) == "PRODUCT_RELATED_PRODUCT_CATEGORY" and refs(b) & dead:
+                i = b.rindex("(#"); keep = [int(x) for x in REF.findall(b[i:]) if int(x) not in dead]; E[n] = b[:i] + "(" + ",".join(f"#{k}" for k in keep) + "))"
+        # 2) the solid, renumbered, into the screw's own (empty) shape representation: product <- formation <- definition <- shape <- representation
+        up = lambda k, n: one(k, [m for m, b in E.items() if kind(b) == k and n in refs(b)])
+        sdr = up("SHAPE_DEFINITION_REPRESENTATION", up("PRODUCT_DEFINITION_SHAPE", up("PRODUCT_DEFINITION", up("PRODUCT_DEFINITION_FORMATION", part))))
+        rep = one("representation", [n for n in refs(E[sdr]) if kind(E[n]) == "SHAPE_REPRESENTATION"])
+        S = {int(n): b for n, b in ENT.findall(text(src).split("DATA;", 1)[1])}
+        solid = one("solid", [n for n, b in S.items() if kind(b) == "MANIFOLD_SOLID_BREP"]); take, todo = set(), {solid}
+        while todo: n = todo.pop(); take.add(n); todo |= refs(S[n]) - take
+        off = max(E); E.update({n + off: renumber(S[n], lambda k: k + off) for n in take})
+        m = re.fullmatch(r"SHAPE_REPRESENTATION\s*\(\s*''\s*,\s*\(([^)]*)\)\s*,\s*(#\d+)\s*\)", E[rep]) or die(f"{pn}: shape representation not as expected")
+        E[rep] = f"ADVANCED_BREP_SHAPE_REPRESENTATION('',({m[1]},#{solid + off}),{m[2]})"
+        E[part] = E[part].replace(f"'{pn}'", f"'{pn} (SR Fastener)'", 1)
+    gone = [n for n, b in E.items() if refs(b) - E.keys()]
+    if gone: die(f"{os.path.basename(path)}: entities {gone[:5]} point at nothing")
+    open(path, "w", encoding="latin-1", newline="").write(head + "DATA;\n" + "".join(f"#{n} = {b};\n" for n, b in sorted(E.items())) + "ENDSEC;\nEND-ISO-10303-21;\n")
+
+
 def children(lab):
     """[(part label, placement)] of an assembly label"""
     comps = Labels(); ST.GetComponents_s(lab, comps); out = []
@@ -96,7 +147,7 @@ def main():
     os.makedirs(parts); meta = json.load(open(os.path.join(rel, "check", "meta.json"))); sr = meta["sr_fasteners"]; apn = meta["assembly"]["name"]
     asm = glob.glob(os.path.join(rel, "*-assembly.step"))
     if len(asm) != 1: die(f"{rel}: {len(asm)} *-assembly.step files, expected 1")
-    doc, root = read(exp); fdesc = descs(exp); done = {}; kids = {apn: []}
+    doc, root = read(exp); fdesc = descs(exp); done = {}; kids = {apn: []}; screwdir = tempfile.mkdtemp()
 
     def part(ref):
         """write Parts/<PN>.stp once per part number"""
@@ -104,7 +155,7 @@ def main():
         if pn in done:
             if done[pn] != ref.Tag(): die(f"{pn}: two different products in Fusion's export")
             return pn
-        done[pn] = ref.Tag(); dst = os.path.join(parts, pn + ".stp")
+        done[pn] = ref.Tag(); dst = os.path.join(screwdir if pn in sr else parts, pn + ".stp")
         if pn in sr:
             d = TDocStd_Document(XS("XmlXCAF")); st = XCAFDoc_DocumentTool.ShapeTool_s(d.Main())
             l_ = st.AddShape(ST.GetShape_s(ref), False); TDataStd_Name.Set_s(l_, XS(pn)); write(d, dst); finish(dst, {pn: fdesc.get(pn, "")})
@@ -119,10 +170,12 @@ def main():
             if pn not in kids: kids[pn] = [(part(r), l) for r, l in children(ref)]
             kids[apn].append((pn, loc))
         else: kids[apn].append((part(ref), loc))
-    for spn in meta["subassemblies"]:
-        assembly(parts, spn + ".stp", spn, kids[spn], ""); finish(os.path.join(parts, spn + ".stp"), {**fdesc, **descs(os.path.join(rel, "Parts", spn + ".stp"))})
-    top = os.path.basename(asm[0]); assembly(out, top, apn, kids[apn], "Parts/"); finish(os.path.join(out, top), {**fdesc, **descs(asm[0])})
-    print(f"{top}: {len(kids[apn])} components, {len(os.listdir(parts))} files in Parts, {sum(1 for p in done if p in sr)} of them SR Fasteners")
+    def finished(folder, fname, root_pn, multi, desc):
+        f = os.path.join(folder, fname); assembly(folder, fname, root_pn, kids[root_pn], multi); finish(f, {**fdesc, **desc})
+        embed(f, multi, {pn: os.path.join(screwdir, pn + ".stp") for pn in dict.fromkeys(p for p, _ in kids[root_pn]) if pn in sr})
+    for spn in meta["subassemblies"]: finished(parts, spn + ".stp", spn, "", descs(os.path.join(rel, "Parts", spn + ".stp")))
+    top = os.path.basename(asm[0]); finished(out, top, apn, "Parts/", descs(asm[0])); shutil.rmtree(screwdir)
+    print(f"{top}: {len(kids[apn])} components, {len(os.listdir(parts))} files in Parts, {sum(1 for p in done if p in sr)} SR Fasteners part numbers inside")
 
 
 if __name__ == "__main__": main()
