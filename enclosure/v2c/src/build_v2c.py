@@ -429,18 +429,38 @@ if VAR == "F2":
     screw_csk = Solid.make_cone(1.5, 3.0, 1.5, Plane(origin=(0, 0, -1.5))).fuse(cyl(3.0, (0, 0, -12.0), 10.5))
     part("ISO10642-M3x12", screw_csk, "Countersunk socket screw ISO 10642 M3 x 12", "envelope", "18-8 stainless steel", "bought", maker="ISO 10642")
     item("screws_CSK-M3-0.5_x_12_(ISO_10642)", "ISO10642-M3x12", [L(FCX, FCY, 0)], (0.35, 0.35, 0.38))
-# revD: gap pads = one part number per pedestal outline (7 pads, 4 outlines), modelled as installed (0.86 = 15 % compression of
+# revD: gap pads = one part number per pedestal outline (7 pads, 4 outlines), modelled flat as installed (0.86 = 15 % compression of
 # Bergquist GAP PAD TGP 3000, 0.040" / 1.016 mm, 3.0 W/m-K, > 3000 VAC; TGP 3000 data sheet; deflection range: Parker
 # Chomerics THERM-A-GAP guide "typical deflection ... approximately 5-20%" (no TGP 3000 deflection data published: ASSUMED 15 %))
-PADPN = {}
+# 2026-12-24 (ADR-2026-12-24-gap-pad-overhang): every pad is cut LARGER than its pedestal and sits centred on it, so the live
+# copper just past the pedestal edges (T1-T4 solder pads 0.90 away, masked copper 0.825) faces the pad and not bare aluminium.
+# The squeezed contact on the pedestal is unchanged. PAD_CUT: pedestal outline -> cut size; symmetric, so a pad cannot go on the
+# wrong way round. PAD_TOL = half of Bergquist's cut tolerance at 0.040 in (+/-0.035 in on length / width, selection guide);
+# PAD_PLACE = hand placement (ASSUMED). The build stops if, with both used up, uncovered copper could come nearer than PAD_AIR
+# to a pedestal, a T1-T4 solder pad is not covered, or a pad could ride up on a board boss (that would lift the board).
+PAD_CUT = {(27.54, 5.92): (35.0, 15.0), (5.64, 76.83): (11.5, 83.0), (18.04, 5.64): (24.0, 11.5), (15.9, 5.74): (22.0, 11.5)}
+PAD_TOL, PAD_PLACE, PAD_AIR, CU_T = round(0.035 * 25.4 / 2, 3), 0.45, 2.0, 0.035   # mm
+pad_need = math.sqrt(PAD_AIR ** 2 - (P["pad_t"] - CU_T) ** 2)                            # sideways, copper face to pedestal top edge
+OUT_PADS = [W("B", sx * 12 + dx, sy * 4.75 + dy) for sx in (1, -1) for sy in (1, -1) for dx in (2.935, -2.935) for dy in (2.935, -2.935)]   # 74650074R solder pads dia 3.2
+PADPN = {}; PAD_INFO = {}
 for (x0_, x1_, y0_, y1_) in pads:
-    k = (round(x1_ - x0_, 2), round(y1_ - y0_, 2))
+    k = (round(x1_ - x0_, 2), round(y1_ - y0_, 2)); cx_, cy_ = (x0_ + x1_) / 2, (y0_ + y1_) / 2; (w_p, h_p) = PAD_CUT[k]
     if k not in PADPN: PADPN[k] = (f"CPDM-ENC-110-{len(PADPN) + 1}", [])
-    PADPN[k][1].append(L((x0_ + x1_) / 2, (y0_ + y1_) / 2, P["ped_h"]))
-for (w_p, h_p), (pn_, locs_) in PADPN.items():
+    PADPN[k][1].append(L(cx_, cy_, P["ped_h"]))
+    over = (round((w_p - (x1_ - x0_)) / 2, 3), round((h_p - (y1_ - y0_)) / 2, 3)); slack = PAD_TOL + PAD_PLACE
+    near = [q for q in OUT_PADS if math.dist(q, (min(max(q[0], x0_), x1_), min(max(q[1], y0_), y1_))) - 1.6 < pad_need]
+    boss_gap = min(math.dist((X, Y), (min(max(X, cx_ - w_p / 2), cx_ + w_p / 2), min(max(Y, cy_ - h_p / 2), cy_ + h_p / 2))) - 3.0 for _, _, (X, Y) in BOSS)
+    cover = min([min(w_p / 2 - abs(q[0] - cx_), h_p / 2 - abs(q[1] - cy_)) - 1.6 for q in near], default=None)   # pad past the solder pads
+    assert min(over) - slack >= pad_need and (cover is None or cover >= PAD_TOL) and boss_gap >= slack, ("gap pad overhang", k, over, cover, boss_gap)
+    PAD_INFO.setdefault(PADPN[k][0], []).append(dict(pedestal=k, cut=(w_p, h_p), past_edge=over, solder_pads_covered=len(near), past_solder_pads=None if cover is None else round(cover, 3), to_board_boss=round(boss_gap, 3)))
+assert sum(d_["solder_pads_covered"] for v_ in PAD_INFO.values() for d_ in v_) == 8, "the 8 T1-T4 solder pads beside the pedestals"
+print("gap pads", round(pad_need, 3), PAD_INFO)
+for k, (pn_, locs_) in PADPN.items():
+    (w_p, h_p), (ox, oy) = PAD_CUT[k], PAD_INFO[pn_][0]["past_edge"]
     part(pn_, box(-w_p / 2, w_p / 2, -h_p / 2, h_p / 2, 0, P["pad_t"]), f"Gap pad {w_p:g} x {h_p:g}",
-         f"Bergquist GAP PAD TGP 3000 0.040 in (1.016 free, {P['pad_t']:g} installed = 15 % compression), cut {w_p:g} x {h_p:g} to the pedestal outline",
-         "Bergquist GAP PAD TGP 3000 (silicone, 3.0 W/m-K, insulating)", "made")
+         f"Bergquist GAP PAD TGP 3000 0.040 in, sheet GP3000S30-0.040-02-0816 (1.016 free, {P['pad_t']:g} on the pedestal = 15 % compression), cut {w_p:g} x {h_p:g}, centred on the {k[0]:g} x {k[1]:g} pedestal; "
+         f"hangs {ox:.2f} / {oy:.2f} over its edges as insulation under live copper: do not trim",
+         "Bergquist GAP PAD TGP 3000 (silicone + fiberglass, 3.0 W/m-K, insulating)", "made")
     item(f"gap-pads-{pn_[9:]}", pn_, locs_, (0.95, 0.5, 0.6))
 
 # ---------------- vendor models ----------------
@@ -1053,7 +1073,7 @@ meta = dict(variant=VAR, rev=REV, P=P, Z_BOT=Z_BOT, Z_TOP=Z_TOP, X0=X0, M6TOP=M6
             colors={k: it["color"] for k, it in ITEMS.items()}, items={k: dict(pn=it["pn"], n=len(it["locs"])) for k, it in ITEMS.items()},
             parts={pn: dict(qty=qty[pn], name=c["name"], maker=c["maker"], kind=c["kind"], material=c["material"], desc=DESC[pn], source=c["source"], solids=len(c["shape"].solids())) for pn, c in CAT.items()},
             sr_fasteners=SRF.USED, sr_source=SRF.SOURCE,
-            foot_vol=FOOT_VOL, foot_screws=FOOT_SCREWS, subassemblies=SUBASM, gap_pads={pn: dict(size=k, n=len(v)) for k, (pn, v) in PADPN.items()},
+            foot_vol=FOOT_VOL, foot_screws=FOOT_SCREWS, subassemblies=SUBASM, gap_pads=PAD_INFO,
             assembly=dict(file=f"xref/{AFILE}", name=ASM), screws=[dict(size=s, L=Lg, grp=g, fam=fm, at=loc_info(l)[0], axis=loc_info(l)[1]) for (s, Lg, l, g, fm) in SCREWS],
             placements={nm: dict(pn=it["pn"], m=[mat4(l) for l in it["locs"]]) for nm, it in ITEMS.items()},   # 4x4 row-major, mm (Fusion insert)
             invalid_made_parts=INVALID, n_fins=len(fins), riser_d={k: round(math.dist(SEAT[k][:2], OUTT[k]), 3) for k in SEAT},

@@ -39,7 +39,8 @@ for r in bom:
     # SR Fasteners parts (their part number says the size) and the generic splice. Material wraps in its column.
     std = r["fastener_source"] == "sr" or r["maker"].startswith(("ISO", "DIN", "generic"))
     mfr = pn if r["kind"].startswith("bought") and not std else ""
-    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"], mfr=mfr, mat=(r.get("material") or "") + (", ORDER CLASS A2-70: NOTE 5" if pn in meta["a270"] else ""), shapes=shs,
+    pad = pn in meta["gap_pads"]   # cut from sheet: the row says which sheet (full text in the BOM CSV)
+    items.append(dict(item=NO[pn], qty=int(r["qty"]), pn=pn, desc=r["name"] + (", cut from 0.040 in sheet GP3000S30-0.040-02-0816" if pad else ""), mfr=mfr, mat=("Bergquist TGP 3000, silicone + fiberglass" if pad else r.get("material") or "") + (", ORDER CLASS A2-70: NOTE 5" if pn in meta["a270"] else ""), shapes=shs,
                       **({"fastener_source": "maker"} if r["fastener_source"] == "maker" else {}),   # DRAWING-RULES 104: SR Fasteners does not offer it
                       primary=pn in ("CPDM-ENC-102", f"CPDM-ENC-101-{VAR}", "CPDM-ENC-112", "CPDM-ENC-113")))
 def no(nm): return NO[PL[nm]["pn"]]
@@ -67,13 +68,13 @@ items_of = lambda *pre: list(dict.fromkeys(no(nm) for nm in pick(*pre)))
 STD = items_of("standoffs-M3x25"); BARS = items_of("copper-bar", "copper-boss"); RISE = items_of("copper-risers", "carrier-", "ring-lugs")
 steps = [
     # STAGE heat-sink-sub
-    dict(no=1, title="SET SCREWS, GAP PADS, TIE MOUNTS", subtitle="SET SCREWS 5.0 INTO THE M3 SINK BOSSES; TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
+    dict(no=1, title="SET SCREWS, GAP PADS, TIE MOUNTS", subtitle="SET SCREWS 5.0 INTO THE M3 SINK BOSSES; GAP PADS CENTERED ON THE RAISED BLOCKS WITHIN 0.4, TACKIER SIDE DOWN, CLEAR OF THE BOSSES; EDGES HANG OVER ON PURPOSE, DO NOT TRIM OR FOLD (NOTE 7); TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
          base=SINK, custom=mv(pick("standoff-studs-"), (0, 0, 40)) + mv(pick("gap-pads-"), (0, 0, 22)) + mv(pick("tie-points"), (0, 0, 22)) + mv(scr("tie"), (0, 0, 45))),
     dict(no=2, title="FAN-LEAD CORD GRIP, FANS, FAN SCREWS", subtitle="FAN SCREWS M3 x 16 INTO THE FAN WALL",
          base=SINK, custom=mv(pick("fan-lead-gland"), (0, 0, 30)) + mv(pick("fans-"), FAN) + mv(scr("fan"), FANS)),
     # STAGE boards
     dict(no=3, title="BOARDS ON THE GAP PADS AND STUDS", subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES",
-         base=SINK, custom=mv(pick("board-"), (0, 0, 40)) + mv(scr("board"), (0, 0, 75))),
+         base=SINK + items_of("gap-pads-"), custom=mv(pick("board-"), (0, 0, 40)) + mv(scr("board"), (0, 0, 75))),
     dict(no=4, title="T5-T8 LUGS AND SCREWS", subtitle="ON THEIR 12 AWG HARNESS WIRES, BEFORE THE COPPER BARS: THE BARS COVER TWO OF THE SCREWS. M4 x 6, NOT LONGER (HEAT SINK BELOW): LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
          base=BOARDS, custom=mv(pick("ring-lugs-T5-8"), (0, 0, 30)) + mv(pick("screws_ISO4762-M4x6"), (0, 0, 55))),
     dict(no=5, title="STANDOFFS, M6 STUDS, COPPER BARS, BOSSES, M6 SCREWS", subtitle="F-F STANDOFFS SPUN ONTO THE STUDS; M6 STUDS 9.0 INTO THE TERMINALS, 11.0 PROUD; M6 LUBRICATED, MAX 3.9 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
@@ -146,8 +147,12 @@ REV_MARKS = ([dict(rev="B", note=4)]
 # after note 4 (the rev B triangle marks note 4); item numbers from the BOM, never typed (ADR-2026-12-23-terminal-screws-a270)
 def _items(pns): ns = [str(n) for n in sorted(NO[p] for p in pns)]; return ns[0] if len(ns) == 1 else ", ".join(ns[:-1]) + " AND " + ns[-1]
 STUD6 = PL[pick("screws_M6_stud")[0]]["pn"]; M6N = [STUD6] + [p for p in meta["a270"] if "-M6-" in p]; M4N = [p for p in meta["a270"] if "-M4-" in p]
-A270_NOTES = [f"ITEMS {_items(meta['a270'])}: ORDER ALL AS STAINLESS CLASS A2-70 (ISO 3506-1), NOT PLAIN 18-8; THE PART NUMBER DOES NOT STATE THE CLASS. ITEM {NO[STUD6]} (STUD) IS A2-70.",
-              f"AT THE BOARD POWER TERMINALS: MAX 3.9 N·m FOR M6 (ITEMS {_items(M6N)}), MAX 1.2 N·m FOR M4 (ITEMS {_items(M4N)}). LUBRICATE THE THREADS; NO IMPACT DRIVER."]
+A270_NOTES = [f"ITEMS {_items(meta['a270'])}: ORDER AS STAINLESS CLASS A2-70 (ISO 3506-1), NOT 18-8; THE P/N DOES NOT STATE THE CLASS. ITEM {NO[STUD6]} (STUD) IS A2-70.",
+              f"BOARD POWER TERMINALS: MAX 3.9 N·m FOR M6 (ITEMS {_items(M6N)}), 1.2 N·m FOR M4 (ITEMS {_items(M4N)}). LUBRICATE; NO IMPACT DRIVER."]
+# note 7: the pads hang over the pedestals on purpose (ADR-2026-12-24-gap-pad-overhang); step 1 names this note by number
+PAD_NOTE = ["GAP PADS OVERHANG THE BLOCKS ON PURPOSE (INSULATION): DO NOT TRIM."]   # one line: sheet 1 has no room for more
+A270_NOTES += PAD_NOTE
+assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)

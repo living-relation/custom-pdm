@@ -222,6 +222,8 @@ Sources, read 2026-12-23: Bossard T-tables 01/2025 pp. 61 and 64 (https://assets
 
 ## 7c. M4 terminal screws: length and air gap (2026-12-23, ADR-2026-12-23-m4-terminal-screws)
 
+The T1-T4 pad gap named at the end of this section is closed by section 7d.
+
 Both enclosures (CPDM-ENC-100-F1 and -200-F1). The Wurth 74650074R thread is 2.5 mm long and goes right through; the board has a 4.3 hole under it, then air, then the grounded heat sink. T1-T8 are live 12 V outputs. The generator stops if a joint uses less than the full thread or a tip comes closer than 2.0 mm to the heat sink.
 
 | Joint | Under the head | Screw | Thread used (of 2.5) | Past the thread end | Tip to heat sink |
@@ -229,7 +231,7 @@ Both enclosures (CPDM-ENC-100-F1 and -200-F1). The Wurth 74650074R thread is 2.5
 | T5-T8 lug | 1.0 lug | M4 x 8 (until rev F) | 2.5 | 4.5 | 1.73, too close |
 | **T5-T8 lug** | 1.0 lug | **M4 x 6** | 2.5 | 2.5 | **3.73** |
 | T1-T4 riser foot | 4.0 foot | M4 x 6 (until rev F) | 2.0 | - | 4.61 |
-| **T1-T4 riser foot** | 4.0 foot | **M4 x 8** | **2.5** | 1.5 | **3.31** (pedestal; gap pad 2.99) |
+| **T1-T4 riser foot** | 4.0 foot | **M4 x 8** | **2.5** | 1.5 | **3.31** (pedestal; the larger gap pad of 7d passes 0.73 under the tip) |
 
 The riser seats keep M4 x 8 (7 mm into tapped copper). The order list does not change: 4 x M4 x 6 and 8 x M4 x 8, the feet and the T5-T8 lugs only trade places.
 
@@ -243,6 +245,51 @@ The riser seats keep M4 x 8 (7 mm into tapped copper). The order list does not c
 - **Closest live metal now:** the terminals' own pins, not the screws. T5-T8: 3.23 mm. **T1-T4: the pins are 1.48 mm and the solder pads about 0.90 mm from the edge of the heat-sink pedestal**, just over the 0.8 floor and under UL's 1.6. Already so in rev F; not changed here (BACKLOG).
 
 Sources, read 2026-12-23: https://www.we-online.com/en/components/products/datasheet/74650074R.pdf (rev 002.002); https://www.we-online.com/en/components/products/WP-THRBU_THROUGH-HOLE; Bossard "Length of engaged thread" 01/2025 p. 52 (https://assets.eu.ctfassets.net/0vp0u5uh75zd/3wPlDC2XQOYT3XOdwCk6lz/9a9282ffd29746a7a7f6b0149509f1cf/052_Length_engaged_thread_Fastening_EN_01_2025.pdf); ISO 4762:2004 Table 1 and Fig. 1; https://www.ti.com/lit/pdf/slup419.
+
+## 7d. Gap pads larger than the pedestals: insulation under the live copper (2026-12-24, ADR-2026-12-24-gap-pad-overhang)
+
+Both enclosures. The boards, terminals, heat sink and everything outside are unchanged: only the cut size of the four gap pads.
+
+**What was there** (measured on the KiCad copper; the same on board A / B and the one-board; copper face 0.035 below the board, pedestals 3.14):
+
+| Live metal | To the pedestal, straight | Where |
+|---|---|---|
+| Bare T1-T4 solder pads, 4 inner / 4 outer | 0.90 / 1.06-1.09 mm | beside the two T1-T4 pedestals only; the next bare pads (J3 wires, board A) are 3.9 or more away |
+| T1-T4 pins (1.06 square, 0.77 out of the board) | 1.49 mm | same |
+| +12 V and output copper under solder mask | 0.825 mm | past every edge of all 7 pedestals |
+
+**What the rules ask** (12 V system, load dump clamped at 35 V, so 35 V peak; pollution degree is our ASSUMPTION: 2 for the sealed box, 3 as the careful case):
+
+| Rule | Needed | Today 0.825 / 0.90 |
+|---|---|---|
+| IPC-2221 Table 6-1, 31-50 V peak: bare lead or pad (A6) / copper under mask (B4) | 0.4 / 0.13 mm | met |
+| IEC 60664-1 air gap, up to 800 V impulse: pollution degree 2 / 3 | 0.2 / 0.8 mm | met; at degree 3 by only 0.025, less than the real tolerances |
+| IEC 60664-1 surface path (steady voltage, 16 V): degree 2 / 3 | 0.45 / 1.10 mm | met: 0.365 along the board + 0.86 down the pad edge = 1.23 |
+| IEC 60664-1 solid insulation | no minimum thickness; it must stand the voltage | - |
+| Our own target (7c): 0.8 + 1.2 mechanical margin | 2.0 mm | **not met** |
+
+So the electrical minimum was already met; the gap was only short of our own 2.0. A pad cut to the pedestal's exact outline also has no margin: Bergquist cuts 0.040 in pads to +/-0.89 mm, and an uncovered strip of pedestal faces live copper.
+
+**The fix:** each pad is cut larger and sits centred on its pedestal.
+
+| Pad | Pedestal | Cut | Past the edges, x / y |
+|---|---|---|---|
+| CPDM-ENC-110-1 (x2, T1-T4) | 27.54 x 5.92 | **35 x 15** | 3.73 / 4.54; covers all 8 solder pads, 0.9 past them |
+| CPDM-ENC-110-2 (T5-T8 drivers) | 5.64 x 76.83 | **11.5 x 83** | 2.93 / 3.08 |
+| CPDM-ENC-110-3 (x2) | 18.04 x 5.64 | **24 x 11.5** | 2.98 / 2.93 |
+| CPDM-ENC-110-4 (x2) | 15.90 x 5.74 | **22 x 11.5** | 3.05 / 2.88 |
+
+- **Result:** every bare pad has the pad between it and the pedestal. Copper that no pad covers is at least 3.0 mm from a pedestal, and still 2.1 with the worst cut (0.445 per edge) and 0.45 mm of misplacement (ASSUMED). The build stops if that drops under 2.0, a solder pad is not covered, or a pad could reach a board boss (it would lift the board; nearest 0.92).
+- **All 7 pads, not only T1-T4:** the masked copper is the same distance away at every pedestal. Same sheet, same step, no extra part.
+- **Symmetric:** a pad cannot go on the wrong way round.
+- **Solder pins press into the overhang.** They stick out 0.77 mm (up to about 1.3 with pin and board tolerance; data sheet 3.0 +/-0.2 below the body, 0.5 feet) and the free pad is 1.016 thick. The pins stand 1.4 mm beside the pedestal with 4 mm of air below, so the soft overhang (Shore 00 30, 180 kPa) bends down and is not pinched. It has a fiberglass carrier; the maker claims puncture resistance, no test of ours. Even a pin right through it would leave today's 1.49 mm. The flat pad model shows this as an overlap with the board at those 8 pins: expected.
+- **Material:** Bergquist (Henkel) GAP PAD TGP 3000, 0.040 in, breakdown > 3,000 VAC (ASTM D149; the sheet does not say at which thickness; resellers list 2.5 kV for this one, not read at the source), UL 94 V-0, -60 to 200 C. Sheet GP3000S30-0.040-02-0816 (8 x 16 in, tack both sides): number built from the maker's ordering table and listed in Mouser's copy of the data sheet by a web search; no shop page would open here, stock not checked.
+- **Heat:** the squeezed contact is the pedestal top, fully covered before and after for all 7, at 0.86 mm. Nothing over the chips changed, so the heat model was not run again.
+- **Not fixed by this: the heat sink's 14 board bosses** (dia 6, they touch the board; already so in rev F). They are now the closest live metal to the sink. Masked +12 V copper 0.55-0.6 mm beside a boss: meets IPC-2221 (0.13) and IEC degree 2 (air 0.2, surface 0.45, about 0.1 to spare before board-to-boss tolerance), **misses IEC degree 3** (0.8 / 1.10). Bare +12 V pad 0.97 from each H1 boss: meets IPC (0.4), degree 2 and the degree 3 air gap, misses the degree 3 surface path (1.10). A gap pad cannot cover it; a smaller boss adds only 0.25 mm at dia 5.5. Decide before the heat sink is released or ordered (BACKLOG 2026-12-24).
+- **Checked 2026-12-24, both enclosures rebuilt:** clash list as before plus those 8 pins (4.9 mm3); screw heads, access, wires, lugs, BOM and the 9 machined parts pass; outside unchanged. Part files that differ from the build before: the four gap pads and the heat-sink subassembly CPDM-ENC-120-F1 that holds them. The heat sink file is the same.
+- Rejected: notches in the pedestals (stop 0.07-0.20 mm from the power chips' pads and do nothing for the masked copper); polyimide or Formex strip (an extra part and step); pads larger only at T1-T4.
+
+Sources, read 2026-12-24: https://datasheets.tdx.henkel.com/BERGQUIST-GAP-PAD-TGP-3000-en_GL.pdf (April 2021); Bergquist selection guide, Gap Pad tolerances (https://www.farnell.com/datasheets/57348.pdf, undated); https://www.we-online.com/components/products/datasheet/74650074R.pdf (rev 002.002); https://www.ti.com/lit/pdf/slup419 pp. 7-8. IEC values beyond TI's from a 2018 committee draft of edition 3 on beama.org.uk, IPC values from Altair and Sierra Circuits pages (https://help.altair.com/pollex/topics/pollex/verification/dfe_ipc_material_r.htm, https://www.protoexpress.com/blog/ipc-2221-circuit-board-design/): second-hand, the standards themselves were not read.
 
 ## 8. Open items
 
