@@ -130,7 +130,7 @@ Both Fusion designs (`custom-pdm-enclosure-v2b-F1` v4, `-F2` v3, saved 2026-11-1
 | Copper offset risers OUT1-4 (custom, 3-axis mill) | C110; foot arm R3.75 x 4 thick (v2c; v2b R4) with M4 clearance hole on the T centre, seat column dia 8, seat 8.5 mm from the T centre (v2c), R0.5 column-root fillet, M4 tapped 10 deep; height 10.27 (OUT2 / OUT4, CPDM-ENC-107) and 20.27 (OUT1 / OUT3, CPDM-ENC-108); from 12 x 20 flat bar (low) and 25 x 20 bar (high), 2 setups (top profile + holes, flip and face to height); no undercuts | this build |
 | Carrier OUT1-4 (custom, 3-axis mill) | G10 / FR4 (stiffer than PEEK so it does not creep under bolt load at 70-80 C, cheap, good insulator; PEEK would be tougher and cleaner to cut but softer and dearer); about 50.5 x 55.2 x 16.2 mm (with ears) from 3/4 in plate; all features from the top (riser key slots through, lug pockets 5 deep, ears 5 thick, M3 counterbores), flip and face; carbide tools + dust extraction for glass-epoxy | this build |
 | Carrier standoffs | 2 x M3 x 8 M-F hex AF 5.5 on board B H2 / H4 (replace those board screws; male end into the sink posts) + 2 x M3 x 8 SHCS | PN TBD |
-| Riser screws | foot: 4 x M4 x 6 ISO 4762 into the REDCUBE (2.0 of its 2.5 mm thread), max 1.2 N*m, threadlocker; lug: 4 x M4 x 8 ISO 4762 into the copper seat (7 mm engagement) | build123d fasteners |
+| Riser screws | foot: 4 x M4 x 8 ISO 4762 into the REDCUBE (all of its 2.5 mm thread; M4 x 6 until 2026-12-23), max 1.2 N*m, threadlocker; lug: 4 x M4 x 8 ISO 4762 into the copper seat (7 mm engagement) | build123d fasteners |
 | Copper bars (custom) | BATT 20 x 5, GND 15 x 5, C110, insulating film under | this build |
 | Base (custom, one-piece 6061) | F1 / F2 | this build |
 | Lid, input deck (MJF PA12) | | this build |
@@ -158,11 +158,11 @@ Mass of the made parts (densities Al 2.70, PA12 1.01, Cu 8.94 g/cm3; boards, con
 - Bare-metal clearances after e1a (v2b `lugcheck_v2b.py`, F1 build, 3-D min distance): lug to lug min 5.57 mm (OUT1-OUT3); lug to any other-net screw min 5.24 mm (upper lug over the lower lug-screw head); lug to other risers min 6.70 mm. Same-net pairs (a lug and its own riser foot screw) are not counted. G10 carrier walls (from the build geometry): lower-pocket to carrier edge 3.0 mm, upper-pocket to edge 3.2 mm, lower-to-upper pocket wall 3.7 mm (no line of sight between lugs).
 - Wires: insulated wire may touch plastic (Dan 2026-11-13); only bare metal (lugs, screws, risers) is held to real clearance, so no wire-to-wall gap is required.
 
-- REDCUBE 74650074R (board B T1-T4): M4 internal thread, max tightening torque 1.2 N*m and 50 A max at 20 C (Wurth datasheet 74650074R, properties table, https://www.we-online.com/catalog/datasheet/74650074R.pdf); thread length 2.5 mm per the Wurth product page (not legible in the datasheet text; check on the drawing); body 3.0 mm tall (KiCad / Wurth 3D model). The foot screw (M4 x 6) is tightened to that limit once; afterwards every lug torque goes into the copper seat and the G10 carrier, which is keyed on the risers and bolted to the heat-sink posts through two M3 standoffs.
+- REDCUBE 74650074R (board B T1-T4): M4 internal thread, max tightening torque 1.2 N*m and 50 A max at 20 C (Wurth datasheet 74650074R, properties table, https://www.we-online.com/catalog/datasheet/74650074R.pdf); thread 2.5 mm, right through (data sheet drawing, product page, maker STEP; section 7c); body 3.0 mm tall (KiCad / Wurth 3D model). The foot screw (M4 x 8) is tightened to that limit once; afterwards every lug torque goes into the copper seat and the G10 carrier, which is keyed on the risers and bolted to the heat-sink posts through two M3 standoffs.
 - Lug seats (after e1a): OUT2 / OUT4 at z 19.0 (west pair), OUT1 / OUT3 at z 29.0 (east pair); lugs flat on the seat columns, wires leave horizontally (t1a) in four lanes y -43.3 / -37.8 / -28.7 / -23.2 (low / high / high / low tier, z 22 / 32 / 32 / 22).
 - Separation: west pair lugs sit in separate G10 pockets with solid G10 between them (no line of sight); east pair rings are separated by a solid G10 wall >= 4.9 mm in the raised carrier block, their barrels end 2 mm apart in air; east lugs pass 5.2 mm above the west lug-screw heads (was 1.0 before e1a). Riser feet of neighbouring terminals (T1-T4 pitch 9.5 mm) are 2.0 mm apart with a 1.8 mm G10 web between (v2c, foot R3.75; v2b R4: 1.5 / 1.3).
 - Tool access: every M4 lug screw has an open dia 11 pocket above it (3 mm hex key / bit); west screw heads top z 24 (6 below the terrace), east heads top z 34 (4 above the terrace). The foot screws are reached through the open key slots before the lugs go on.
-- Assembly: 1) risers onto T1-T4 (M4 x 6, 1.2 N*m max, threadlocker); 2) standoffs into the sink posts through board B H2 / H4; 3) carrier down over the risers, 2 x M3 x 8 into the standoffs; 4) lugs + M4 x 8.
+- Assembly: 1) risers onto T1-T4 (M4 x 8, 1.2 N*m max, threadlocker); 2) standoffs into the sink posts through board B H2 / H4; 3) carrier down over the risers, 2 x M3 x 8 into the standoffs; 4) lugs + M4 x 8.
 - Copper bars: notched dia 11 (insulating sleeve) where the carrier standoffs pass at board B H2 / H4: BATT 20 x 5 keeps about 13 x 5 there, GND 15 x 5 keeps about 8.7 x 5 (about 3.5 A/mm2 at 150 A over a few mm).
 - Clashes (F1 rebuild): see section 5; renders (v2c build, 2026-11-20) `docs/diagrams/enclosure-v2c-F1-outbay-sw.png`, `-outbay-nw.png`, `-outstack-exploded.png`, `-section-OUT-bay.png`, `-iso.png`, `-iso-nw.png`, `-iso-lid-off.png`, `-top.png`, `-front.png`, `-section-BATT-stud.png`, `-section-sink-board-stack.png`, `-under.png` (the v2b F1 renders were removed: superseded).
 
@@ -200,10 +200,10 @@ Allowable = Bossard maximum at friction 0.1 (lowest realistic, lubricated; 90 % 
 |---|---|---|---|---|---|---|
 | Board A J1 / J2, M6 x 14 screw through the bar (x4; M6 x 16 until rev F) | 9.0 N*m | 3.9 | 6.3 | 1.6 | 2.9 | **0.74, yields** |
 | Board B J1 / J3, M6 stud (x2, A2-70 part) | 14.9 N*m (10.9, friction 0.12) | 3.9 | 6.3 | 1.6 | - | - |
-| Board B T1-T4 riser foot, M4 x 6 (x4) | 2.6 N*m | 1.2 | 1.85 | 1.5 | 0.86 | **0.72, yields** |
-| Board B T5-T8 lugs, M4 x 8 (x4) | 2.6 N*m | 1.2 | 1.85 | 1.5 | 0.86 | **0.72, yields** |
+| Board B T1-T4 riser foot, M4 x 8 (x4; M4 x 6 until rev F) | 2.6 N*m | 1.2 | 1.85 | 1.5 | 0.86 | **0.72, yields** |
+| Board B T5-T8 lugs, M4 x 6 (x4; M4 x 8 until rev F) | 2.6 N*m | 1.2 | 1.85 | 1.5 | 0.86 | **0.72, yields** |
 
-- **Default since 2026-12-23 (ADR-2026-12-23-terminal-screws-a270): the 12 screws of this table are ordered as stainless class A2-70**; the BOM rows and drawing notes 5 and 6 say so. The M4 x 8 row (8) also holds the 4 riser-seat screws, so the whole row is A2-70 (16 screws to order). M6 x 14 is not an ISO 4762 preferred length but is sold: BelMetric BSH6X14SS, stated A2-70, DIN 912 / ISO 4762 (https://belmetric.com/m6x1-0-a2-stainless-din-912-allen-socket-head-cap-screw/, read 2026-12-23; stock not confirmed). No seller was checked for the M4 sizes.
+- **Default since 2026-12-23 (ADR-2026-12-23-terminal-screws-a270): the 12 screws of this table are ordered as stainless class A2-70**; the BOM rows and drawing notes 5 and 6 say so. The M4 x 8 row (8) holds the 4 riser feet and the 4 riser-seat screws, so the whole row is A2-70 (16 screws to order). M6 x 14 is not an ISO 4762 preferred length but is sold: BelMetric BSH6X14SS, stated A2-70, DIN 912 / ISO 4762 (https://belmetric.com/m6x1-0-a2-stainless-din-912-allen-socket-head-cap-screw/, read 2026-12-23; stock not confirmed). No seller was checked for the M4 sizes.
 - Plain 18-8 is the real risk: McMaster 91292A135 (M6 x 16, 18-8) states 70,000 psi (483 MPa) and no property class, under A2-70 (700 MPa) and just under A2-50 (500 MPa). At friction 0.2 it would just hold (4.6 and 1.35 N*m). SR Fasteners' number says 18-8 and no class, so the class must be ordered on purpose.
 - Clamp load at the same 3.9 N*m (computed, Kellermann-Klein; Bossard's table agrees): 3.3 kN for zinc at friction 0.14 (ASSUMED), 1.7 kN for dry stainless at 0.3, 4.4 kN lubricated at 0.1. M4 at 1.2 N*m: 1.5 / 0.8 / 2.0 kN. So dry stainless can halve the clamp load on the copper. Wurth gives no minimum clamp load for the current rating: electrical adequacy is NOT proven either way.
 - No maker figure exists here (not found) for: M6 x 10 in the copper boss, M4 x 8 in the riser seats, Phoenix 3240083, ruthex inserts, 94868A standoffs. Bossard A2-70 / A2-50 maximums at 0.1: M2.5 0.46 / 0.22, M3 0.80 / 0.37, M4 1.85 / 0.86, M6 6.3 / 2.9 N*m (the screw only, not the copper, aluminium, brass or plastic it goes into).
@@ -216,9 +216,33 @@ Allowable = Bossard maximum at friction 0.1 (lowest realistic, lubricated; 90 % 
 | Board B stud (x2), uncut | 11.0 proud: 5.0 bar + 6.0 in the copper boss, 1.0 below the M6 x 10 lug screw | 20 | 9.0 | 2.5 | 19 mm: 8.0 in |
 
   9.0 is nominal, with no margin: screw length and bar thickness tolerances can take it a few tenths either way (the bore leaves 2.5 mm). The stud has no shoulder: set it 11.0 above the terminal (install step 4).
-- Riser feet, already so in rev F: M4 x 6 through the 4.0 foot leaves 2.0 mm in the 2.5 mm thread of the 74650074R; that sheet gives no minimum screw-in depth (BACKLOG).
+- M4 terminals: section 7c.
 
 Sources, read 2026-12-23: Bossard T-tables 01/2025 pp. 61 and 64 (https://assets.eu.ctfassets.net/0vp0u5uh75zd/3S40LEUM235Qk3rJk2phR1/c715f9f45232756c12b59aa681c7fede/060_074_Preload_tightening_torques_Fastening_EN_01_2025.pdf) and its ISO 3506-1 table (https://assets.eu.ctfassets.net/0vp0u5uh75zd/4x0XlZ4jmVDayHkCwm6bJa/9e75bd94ce96f715cfaf56a06860ebc5/029_038_Stainless_steel_fasteners_Fastening_EN_01_2025.pdf); https://www.mcmaster.com/91292A135/; https://www.we-online.com/catalog/datasheet/7461084.pdf and 74650074R.pdf; https://www.nord-lock.com/it-it/insights/bolting-tips/2017/prevent-bolt-galling-and-seizing; https://www.fabory.com/en/group/the_seizing_of_stainless_steel_fasteners.
+
+## 7c. M4 terminal screws: length and air gap (2026-12-23, ADR-2026-12-23-m4-terminal-screws)
+
+Both enclosures (CPDM-ENC-100-F1 and -200-F1). The Wurth 74650074R thread is 2.5 mm long and goes right through; the board has a 4.3 hole under it, then air, then the grounded heat sink. T1-T8 are live 12 V outputs. The generator stops if a joint uses less than the full thread or a tip comes closer than 2.0 mm to the heat sink.
+
+| Joint | Under the head | Screw | Thread used (of 2.5) | Past the thread end | Tip to heat sink |
+|---|---|---|---|---|---|
+| T5-T8 lug | 1.0 lug | M4 x 8 (until rev F) | 2.5 | 4.5 | 1.73, too close |
+| **T5-T8 lug** | 1.0 lug | **M4 x 6** | 2.5 | 2.5 | **3.73** |
+| T1-T4 riser foot | 4.0 foot | M4 x 6 (until rev F) | 2.0 | - | 4.61 |
+| **T1-T4 riser foot** | 4.0 foot | **M4 x 8** | **2.5** | 1.5 | **3.31** (pedestal; gap pad 2.99) |
+
+The riser seats keep M4 x 8 (7 mm into tapped copper). The order list does not change: 4 x M4 x 6 and 8 x M4 x 8, the feet and the T5-T8 lugs only trade places.
+
+- **Thread, maker:** the data sheet's handling page says that for a blind hole "the dimension of the thread length in the drawing (page 1) defines the minimum screw-in depth". Ours is a through thread, so the maker gives no figure for it; the rule used here is the same one, all 2.5 mm. Torque stays at the maker's 1.2 N*m maximum for both lengths. The general rule (Bossard: about 0.8-1.0 d in steel or cast iron, thread run-out not counted) cannot be met by any screw in this terminal, so it is not the test.
+- **Why the riser foot changed:** a new M4 x 6 may be 5.76 long (ISO 4762) and its first turns, up to 1.4 mm, are not full thread. Worst case only about 0.4 mm of full thread holds, and it would strip. M4 x 8 keeps at least 2.3.
+- **Strength (computed; brass Rm 360 ASSUMED, shear 0.6 Rm):** 2.5 mm of thread holds 4.2 kN against 2.0 kN of clamp load at 1.2 N*m and friction 0.1: margin 2.1. 2.0 mm: 1.7. 0.4 mm: 0.3.
+- **Air gap needed, 2.0 mm** = 0.8 electrical + 1.2 mechanical.
+  - Electrical 0.8: the IEC 60664-1 floor for pollution degree 3 (50 V system, overvoltage category III, 800 V impulse), read through TI SLUP419 tables 4 and 5, not in the standard itself. It covers load dump: this board clamps it at 35 V (`docs/parts-audit.md` 13.3 / 14). IPC-2221B asks less (0.6 bare, 31-50 V; read in a copy).
+  - Mechanical 1.2: screw 0.29 long (ISO 4762), terminal height 0.2 (Wurth), lug 0.1 and board seat 0.1 (ASSUMED), vibration and dirt 0.5 (ASSUMED).
+  - UL's 1.6 mm (up to 50 V, other than field wiring; read in a parts maker's UL certificate) is met too. The old 1.73 would drop to 1.44 with the longest screw alone.
+- **Closest live metal now:** the terminals' own pins, not the screws. T5-T8: 3.23 mm. **T1-T4: the pins are 1.48 mm and the solder pads about 0.90 mm from the edge of the heat-sink pedestal**, just over the 0.8 floor and under UL's 1.6. Already so in rev F; not changed here (BACKLOG).
+
+Sources, read 2026-12-23: https://www.we-online.com/en/components/products/datasheet/74650074R.pdf (rev 002.002); https://www.we-online.com/en/components/products/WP-THRBU_THROUGH-HOLE; Bossard "Length of engaged thread" 01/2025 p. 52 (https://assets.eu.ctfassets.net/0vp0u5uh75zd/3wPlDC2XQOYT3XOdwCk6lz/9a9282ffd29746a7a7f6b0149509f1cf/052_Length_engaged_thread_Fastening_EN_01_2025.pdf); ISO 4762:2004 Table 1 and Fig. 1; https://www.ti.com/lit/pdf/slup419.
 
 ## 8. Open items
 

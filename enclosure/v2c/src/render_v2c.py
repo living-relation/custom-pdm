@@ -136,8 +136,10 @@ if "exploded" in which:
     scene(ex, [(cx + 380, cy - 480, 330), (cx, cy, 30), (0, 0, 1)], "exploded", T + "  exploded: lid + connectors up, deck + input boards, sink down", zoom=1.0)
 if "outstack" in which:                              # OUT1-4 riser / carrier stack, exploded upward (Dan d1a 2026-11-13)
     bx, by = 40.0, -33.0
-    keep = {"board-B": 0, "copper-risers-OUT1-4-low": 25, "copper-risers-OUT1-4-high": 25, "screws_ISO4762-M4x6": 25, "carrier-G10-OUT1-4": 55, "standoffs-M3x8-MF-carrier": 0, "ring-lugs-OUT1-4": 85, "wires-OUT1-4-10AWG": 85}
+    keep = {"board-B": 0, "copper-risers-OUT1-4-low": 25, "copper-risers-OUT1-4-high": 25, "carrier-G10-OUT1-4": 55, "standoffs-M3x8-MF-carrier": 0, "ring-lugs-OUT1-4": 85, "wires-OUT1-4-10AWG": 85}
     ex = {k: (S[k].translate((0, 0, dz)) if dz else S[k]) for k, dz in keep.items() if k in S}
+    m4 = [(q, 25 if q.bounding_box().center().Z < 15 else 110) for q in S["screws_ISO4762-M4x8"].solids()]   # one row, two uses: riser foot screws (low) and OUT1-4 lug screws
+    ex.update({f"m4x8-{i}": q.translate((0, 0, dz)) for i, (q, dz) in enumerate(m4)})
     ex["board-B"] = ex["board-B"].intersect(Compound.make_box(80, 70, 40).translate((bx - 40, by - 35, 0))) if False else ex["board-B"]
     scene(ex, [(bx - 160, by - 200, 210), (bx, by, 45), (0, 0, 1)], "outstack-exploded", T + "  OUT1-4 copper risers + G10 carrier + lugs, exploded up", zoom=1.6)
 if "under" in which:
