@@ -352,11 +352,15 @@ def build_harness(st, clear=False, budget_s=40.0):
         if not bad and doc.isModified: doc.save(f"release {st['rev']}: {len(tab)} round wires from the path table {sha[:12]}")
     return left
 def _latest_refs(doc):
+    """newest version of every linked design. Updating one reference reorders documentReferences (2026-12-24: 2 of 4 were skipped),
+    so look for the first out-of-date one again after each update"""
     n = 0
-    for i in range(doc.documentReferences.count):
-        r = doc.documentReferences.item(i)
-        if r.isOutOfDate: r.getLatestVersion(); n += 1
-    return n
+    while True:
+        old = [doc.documentReferences.item(i) for i in range(doc.documentReferences.count)]
+        r = next((x for x in old if x.isOutOfDate), None)
+        if r is None: return n
+        if n > len(old) + 5: raise RuntimeError(f"{doc.name}: {r.dataFile.name} stays out of date")
+        r.getLatestVersion(); n += 1; adsk.doEvents()
 def _sub(st):
     (spn, sa), = st["meta"]["subassemblies"].items(); return spn, sa
 def build_subassembly(st, clear=False, budget_s=30.0):
