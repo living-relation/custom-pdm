@@ -1,10 +1,11 @@
 # one-board enclosure CPDM-ENC-200-F1: release records
 
-**Nothing is released yet.** Rev A ("Initial", first release of a new part number) waits for the Fusion step in `BACKLOG.md` 2026-12-23 "FIRST when the Fusion lock on the work PC frees".
+**Nothing is released yet.** Rev A ("Initial", first release of a new part number) waits for the Fusion step on the work PC (BACKLOG.md, 2026-12-24 "FIRST for CPDM-ENC-200-F1 rev A"). The newest review copy has the standoffs with a built-in stud (Dan, 2026-12-24, ADR-2026-12-24-n3-stud-standoffs).
 
 | State | Date | Where | BOM |
 |---|---|---|---|
-| review copy of rev A, newest (larger gap pads) | 2026-12-24 | DansPC, WSL parts home `~/cad-parts/custom-pdm-enclosure-one-board_1223/runs/20261224-0340/` (89 files, its own `MANIFEST.sha256`; assembly drawing PDF sha256 `9172524b3151a3928f968b62da7f2daa9c3d9cb879ab1b454ad72ac928df6d49`) | `BOM-one-board-F1.csv` (55 part numbers) |
+| review copy of rev A, newest (stud standoffs) | 2026-12-24 | DansPC, WSL parts home `~/cad-parts/custom-pdm-enclosure-one-board_1223/runs/20261224-1051/` (90 files, its own `MANIFEST.sha256`; assembly drawing PDF sha256 `e803409ecd27c66e05b9efc333ed1b39899316ad2ae306b6b86882272303ad30`) | `BOM-one-board-F1.csv` (53 part numbers) |
+| replaced review copy (8 set screws, do not use) | 2026-12-24 | same place, `20261224-0340/` (89 files, its own `MANIFEST.sha256`; assembly drawing PDF sha256 `9172524b3151a3928f968b62da7f2daa9c3d9cb879ab1b454ad72ac928df6d49`) | 55 part numbers |
 | replaced review copy (gap pads cut to the pedestal outline, do not use) | 2026-12-24 | same place, `20261224-0011/` (drawing sha256 `e60b1d32fa5ec6d99ede19e95dba9c8f35ce764da651ddb86e0908d0ba6ec6fa`) | same numbers |
 | replaced review copy (old M4 terminal screws, do not use) | 2026-12-23 | same place, `20261223-2155/` (drawing sha256 `2a51fcc388f950378d8324c4f1b3d91a6648e58c4c8726c656f43fe084f60c32`) | same |
 

@@ -2,8 +2,8 @@
 modified copy; nothing on the outside or the look of the enclosure changes).
 
 This is NOT a second copy of the enclosure source: it reads enclosure/v2c/src/build_v2c.py (the released 3-board build,
-never edited from here), swaps the three main boards for the one-board PCB, gives the build its own assembly number, and
-runs it (run_one.sh gives it its own RUN_DIR, so the v2c checks run on it unchanged). Every other part, the outside, the lid, the sink, the bars, the deck with the 3 input boards and
+never edited from here), swaps the three main boards for the one-board PCB and the 8 set-screw standoffs for standoffs with a
+built-in stud (Dan 2026-12-24, N3 b), gives the build its own assembly and heat-sink subassembly numbers, and runs it (run_one.sh gives it its own RUN_DIR, so the v2c checks run on it unchanged). Every other part, the outside, the lid, the sink, the bars, the deck with the 3 input boards and
 the wiring stay byte-for-byte what v2c builds. Box fit (docs/one-board-plan.md): the one-board outline is the three
 outlines plus the two 1.75 mm seams; the seams cross nothing in the box (GH cables pass 0.5 mm above them, the board
 bosses below them are supports), so no enclosure part moves.
@@ -45,6 +45,59 @@ swap('item("board-B", "CPDM-PCB-B", [L(X0["B"] + 37.846, -33.274, Z_BOT)], (0.1,
      'CAT.pop("CPDM-PCB-A"); CAT.pop("CPDM-PCB-B")   # one-board: A / B are not in this box (every CAT part needs an item)')
 swap('item("board-A1", "CPDM-PCB-A", [L(X0["A1"] + 37.846, -33.274, Z_BOT)], (0.1, 0.45, 0.15))\n', '')
 swap('item("board-A2", "CPDM-PCB-A", [L(X0["A2"] + 37.846, -33.274, Z_BOT)], (0.1, 0.45, 0.15))\n', '')
+
+# ---- standoffs with a built-in stud (Dan, card N3 b, 2026-12-24; ADR-2026-12-24-n3-stud-standoffs): the 8 M3 set screws of the 3-board
+# build go; one male-female standoff per place screws through the board into the heat-sink post. One-board only.
+# Deck x6: Keystone 24294 (hex 5.0, body 25, stud 8.0, female 8.0). Carrier x2: Ettinger 005.13.908 (hex 5.5, body 8, stud 8.0 with
+# undercut, female 5.0). Stud 8.0 - board 1.77 = 6.23 in the post, as the M3 x 8 board screws: the 1.5 D rule holds, no exception.
+# No maker CAD can be had without a sign-up (Keystone: e-mail form) or at all (Ettinger), so both are DRAWN from the makers'
+# published sizes ("bought-drawn", bomcheck_v2c.py). Frame: shoulder face at z 0, body up, stud down.
+MF_CODE = '''MF_STUD = 8.0; MF_THREAD = MF_STUD - T_PCB
+assert 1.5 * 3 <= MF_THREAD <= BOSS_TAP and BOSS_DRILL - BOSS_TAP >= 0.5 * 3 - 1e-9, ("standoff stud in the sink post", MF_THREAD)
+def mf_standoff(af, Lb, female, undercut):
+    """hex body with 30 deg end chamfers (round seat = the across-flats size), M3 stud at nominal diameter with a 0.4 tip chamfer,
+    female hole at tap-drill size, thread depth only (the drill run-out is not published). undercut: (diameter, width) or None"""
+    b = hexp(af, (0, 0, 0), Lb); e = af * (2 / 3 ** 0.5 - 1) / 2 * 0.57735; R = af / 3 ** 0.5
+    prof = Polyline((0, 0), (af / 2, 0), (R + 0.01, e), (R + 0.01, Lb - e), (af / 2, Lb), (0, Lb), close=True)
+    b = b & revolve(Plane.XZ * make_face(prof), Axis.Z)
+    s = cyl(3.0, (0, 0, -MF_STUD), MF_STUD); s = s.chamfer(0.4, None, s.edges().sort_by(Axis.Z)[:1])
+    if undercut:
+        d_, w_ = undercut; s = s.cut(cyl(4.0, (0, 0, -w_), w_).cut(cyl(d_, (0, 0, -w_), w_)))
+    b = b.cut(cyl(2.5, (0, 0, Lb - female), female + 0.01)).fuse(s)
+    return one(b)
+'''
+CARRIER_NEW = MF_CODE + '''assert 1.4 * 3 <= 5.0 - 0.5, "carrier screw M3 x 6 goes 4.2 into the 5.0 female thread"
+part("005.13.908", mf_standoff(5.5, 8.0, 5.0, (2.2, 1.25)), "M3 x 8 hex standoff male-female AF5.5, stud 8",
+     "Ettinger 005.13.908: M3 stud 8.0 with undercut, female M3 x 5.0 (carrier standoffs, through board B H2 / H4 into the sink posts); DRAWN from the maker's data sheet, "
+     "BEST-GUESS FROM DATASHEET (undercut 2.2 x 1.25 per the maker's DIN 76-1 table; end chamfers ASSUMED); the maker publishes no CAD",
+     "1.4305 (303) stainless steel", "bought-drawn", maker="Ettinger", source="ettinger.de 005.13.908 product page, data sheet and sketch; no maker CAD published", fastener="maker")
+item("standoffs-M3x8-MF-carrier", "005.13.908", [L(X, Y, Z_TOP) for (X, Y) in ANCH], (0.8, 0.7, 0.3))
+'''
+DECK_NEW = '''part("24294", mf_standoff(5.0, P["so_m3_len"], 8.0, None), "M3 x 25 hex standoff male-female AF5, stud 8",
+     "Keystone 24294: M3 stud 8.0, female M3 x 8.0 (input-deck standoffs, through the board into the sink posts); DRAWN from the maker's product page, "
+     "BEST-GUESS FROM DATASHEET (end chamfers ASSUMED); swap in the maker STEP (keyelco.com, sent by e-mail) when it is at hand",
+     "stainless steel", "bought-drawn", maker="Keystone Electronics", source="keyelco.com/product.cfm/product_id/4526 and catalogue K75 p.87; maker STEP not fetched (e-mail form)", fastener="maker")
+item("standoffs-M3x25-MF", "24294", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.8, 0.7, 0.3))
+'''
+
+
+def swap_block(first, last, new):
+    """replace everything from the one place `first` stands through the end of the line that starts with `last`"""
+    global text
+    assert text.count(first) == 1 and text.count("\n" + last) == 1, (first[:60], text.count(first), last[:60], text.count("\n" + last))
+    i = text.index(first)
+    j = text.index("\n", text.index("\n" + last) + 1) + 1
+    assert i < j, (first[:60], last[:60])
+    text = text[:i] + new + text[j:]
+
+
+swap_block("STUD_E = 5.0\n", 'item("standoff-studs-M3x10-carrier"', CARRIER_NEW)
+swap_block('assert 4.5 <= stud_in_standoff("92015A107")', 'item("standoff-studs-M3x12-deck"', DECK_NEW)
+# the heat-sink subassembly loses the set screws, so it is another part: its own number, as 200 stands beside 100
+swap('SUBASM = {f"CPDM-ENC-120-{VAR}"', 'SUBASM = {f"CPDM-ENC-220-{VAR}"')
+swap('dict(name=f"Heat-sink subassembly {VAR}"', 'dict(name=f"Heat-sink subassembly {VAR}, one-board"')
+swap(' + cable-tie anchors + standoff set screws"', ' + cable-tie anchors"')
+swap('"screws_ISO7380-M3x6_tie", "standoff-studs-")', '"screws_ISO7380-M3x6_tie")')
 
 if __name__ == "__main__":
     if "--check" in sys.argv:          # only prove the swaps still apply to the current build_v2c.py

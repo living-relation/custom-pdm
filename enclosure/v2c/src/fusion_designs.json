@@ -1,0 +1,193 @@
+{
+ "designs": {
+  "1722N12": {
+   "id": "urn:adsk.wipprod:dm.lineage:kooewLqJTheu5U5RcTJnqg",
+   "step_sha": "7750a441e8b5a483f7ac566351d3c61b7f42f4151314a5407cbb90c9c127af68"
+  },
+  "2411-001-2405": {
+   "id": "urn:adsk.wipprod:dm.lineage:FFedHaQZSyCktrl9vd5h5Q",
+   "step_sha": "51282fd3392430b9f1c9c4df518b3650383ea08856271319f77b6aa729526408"
+  },
+  "2414-001-2486": {
+   "id": "urn:adsk.wipprod:dm.lineage:qjsasO-ASSmmjewrnEfiMQ",
+   "step_sha": "f7e4160daf41a321e0e7684e9b1d398814f4abe19bb8add56d0d2ae87513ac56"
+  },
+  "3240083": {
+   "id": "urn:adsk.wipprod:dm.lineage:5gAiALh-ShW6blfkf93nVQ",
+   "step_sha": "5b5a47cf7e91f63e718a70062bf18ee5a5e2b9706a24664422fbe70848472165"
+  },
+  "43025-1200": {
+   "id": "urn:adsk.wipprod:dm.lineage:GBIRF-IOQyuLOJUxy5QHxg",
+   "step_sha": "b2c748efd3dcbaa66f4359cfef0a04934ff7683739eeeac4ad802f48da504637"
+  },
+  "43045-1200": {
+   "id": "urn:adsk.wipprod:dm.lineage:N18TFTBPTvmQ8EnOUPJx7Q",
+   "step_sha": "6156f6c17920450aec965ea805400a4cb751ee14de4c88ca9f69e4b9fb9e2b07"
+  },
+  "5997": {
+   "id": "urn:adsk.wipprod:dm.lineage:Wtb_Cl2eRzqbWW06Y4oOXw",
+   "step_sha": "d79e00705a92b49e794a5a79adec773ac7ee28f96d2b5015016638b2296d7290"
+  },
+  "8183K5": {
+   "id": "urn:adsk.wipprod:dm.lineage:F9enSBg0QxqH0iYAPAeP8g",
+   "step_sha": "fd35e24b95b9c2c68c2241678d6d8410f973bf409472d37fc2d3826e4909562f"
+  },
+  "94669A096": {
+   "id": "urn:adsk.wipprod:dm.lineage:HxkSklRbSiCedLfBuKtXgQ",
+   "step_sha": "9eefe5a2945840d5b6cf52b5d9d3048f7986a895cc40f041d0757e370de93fa6"
+  },
+  "94868A164": {
+   "id": "urn:adsk.wipprod:dm.lineage:u2j-c07yT5imR8XAceicdg",
+   "step_sha": "999027c8ce810fbf0dcb32855ea323b28f7b0c85f733225d88c16eebf93299bd"
+  },
+  "94868A178": {
+   "id": "urn:adsk.wipprod:dm.lineage:iYYvmj7uRqurclML4Yl5lw",
+   "step_sha": "29da1f5a26cf9ab3a379a73bba1c7322c9920483961259edc5ee785d08aa6b97"
+  },
+  "CPDM-ENC-101-F1": {
+   "id": "urn:adsk.wipprod:dm.lineage:jqbDz33FQQ-_v_NKujxO4A",
+   "step_sha": "1ac8cdbfd2e308f77789ab58983e852cd7aef3743599bf0b9d5954c5728fd29b"
+  },
+  "CPDM-ENC-102": {
+   "id": "urn:adsk.wipprod:dm.lineage:x0Cv8XNmRziMNKM-3BI-AA",
+   "step_sha": "f828cb18b2c28c5dca204ef31b3e00286a90bf9b19359a32e9582acf4d1a8728"
+  },
+  "CPDM-ENC-103": {
+   "id": "urn:adsk.wipprod:dm.lineage:SAiuEOnkRGuOZ4HohytzPA",
+   "step_sha": "e1d174eca19e59edc1cfcedc7ee38fb5a3b2bd8c1c3c69067ed1c285bee54fb0"
+  },
+  "CPDM-ENC-104": {
+   "id": "urn:adsk.wipprod:dm.lineage:_PFtPPA3R560aNhRkk5nhA",
+   "step_sha": "57fd0dc1603b032e9c52e270dfc21853083de45ac68bc5806585ba3d2ac92a44"
+  },
+  "CPDM-ENC-105": {
+   "id": "urn:adsk.wipprod:dm.lineage:X2evA9ToQ-mbf3Wt8iFYVQ",
+   "step_sha": "f21e862447f7953a5b0759904e780521c9de3e817e3aae9ffd7cec35ae9507b1"
+  },
+  "CPDM-ENC-106": {
+   "id": "urn:adsk.wipprod:dm.lineage:01TW6RtDSwKv2JtFIy1eWA",
+   "step_sha": "e8129a26e00c13a6e514af2e08c449886603d4fd4fdffecb588fd46cb5d37881"
+  },
+  "CPDM-ENC-107": {
+   "id": "urn:adsk.wipprod:dm.lineage:fTrmebIyScqpZ24at80kTQ",
+   "step_sha": "38317f475d33199d103c7c19345817f2eb1dc0d9084e447711b3f44da0a64ad0"
+  },
+  "CPDM-ENC-108": {
+   "id": "urn:adsk.wipprod:dm.lineage:kLmqjTDGQHGU84J6fz9V4Q",
+   "step_sha": "cc9dec216020424c43e8f45ffc263e97bef7ae5cd2cbb47e6cdf43f124d3f937"
+  },
+  "CPDM-ENC-109": {
+   "id": "urn:adsk.wipprod:dm.lineage:sIpqMlYzQ-6Q63A8ifR9Uw",
+   "step_sha": "6c70cde0ee2ee49cb1e9d2eb62ec0965ec1de91eebcd255adb6936bc3dd10560"
+  },
+  "CPDM-ENC-110-1": {
+   "id": "urn:adsk.wipprod:dm.lineage:EueRyzznTYq07ybXWGCYcQ",
+   "step_sha": "1534ae72968c15ef0e05d7f7e43c4fc9a4b8cf6d1bf0c6f8e41a0e3917e0d1a8"
+  },
+  "CPDM-ENC-110-2": {
+   "id": "urn:adsk.wipprod:dm.lineage:bXRvdcX2RC-_-kCxrCRlWw",
+   "step_sha": "8e6462ffa3d5302391c46f049aa0fbfac16354863ce44081dc6a3f7c1cf7e363"
+  },
+  "CPDM-ENC-110-3": {
+   "id": "urn:adsk.wipprod:dm.lineage:Hrv-mPshTe6iBwD2o5nItw",
+   "step_sha": "e98abe40ea8da0c84dbe7f6b01e6a8ff49f9098f9055366e8a11a5ff38f7bd4c"
+  },
+  "CPDM-ENC-110-4": {
+   "id": "urn:adsk.wipprod:dm.lineage:geeSPeXNTtSYLvT3ZGZj_g",
+   "step_sha": "8373fc56ee5f535bdf2c0ce1ca38a90a0a12f23a934a917bb16d684dd14f71d1"
+  },
+  "CPDM-ENC-112": {
+   "id": "urn:adsk.wipprod:dm.lineage:DAn1me0ZT4yeB5A-UakSmA",
+   "step_sha": "e4d6ce7bb60957cb2231aefa952be1f9f07ac7acda137ff6aa40f44de28e80ec"
+  },
+  "CPDM-ENC-113": {
+   "id": "urn:adsk.wipprod:dm.lineage:Papih7ldTrGz6yHkPWKNbw",
+   "step_sha": "248ee1e881ebec1459ab9673cf5eefeb9cfca81dc0b980c1f3bf4f82b1752fb0"
+  },
+  "CPDM-ENC-120-F1": {
+   "id": "urn:adsk.wipprod:dm.lineage:sIfoE9A8TgeKn5_Pp04xQw"
+  },
+  "CPDM-HAR-200": {
+   "id": "urn:adsk.wipprod:dm.lineage:qRmK1FbwQKaHEMObnaL6jw"
+  },
+  "CPDM-HAR-201": {
+   "id": "urn:adsk.wipprod:dm.lineage:qiUTQ7hrTzuXxHcC_lB0tw",
+   "step_sha": "389f4a1f3653d904ab0ff3bfdb192a0f5ea3f11a61feb1e8d488c5c49cea3cb5"
+  },
+  "CPDM-PCB-A": {
+   "id": "urn:adsk.wipprod:dm.lineage:vinkI3mESiK8JO1ipRL1sQ",
+   "step_sha": "dd229afc995110a69347685beb819228252ceed1a1e0276a12798f41cfb50f93"
+  },
+  "CPDM-PCB-B": {
+   "id": "urn:adsk.wipprod:dm.lineage:27BOtD6vSamFtVzWftlb9w",
+   "step_sha": "123a32286c21c68ac93419dcecdc055a306c11b3570a6ca52af318ed53d6b6da"
+  },
+  "CPDM-PCB-IN": {
+   "id": "urn:adsk.wipprod:dm.lineage:j1FdbSpnSFqOZd7TXwd_Gw",
+   "step_sha": "591e4754b2f568ef3ecb0f54264a633055dd6a8dfa11323b1e4dab74a5c53abc"
+  },
+  "CPDM-PCB-ONE": {
+   "id": "urn:adsk.wipprod:dm.lineage:0YwveoDuTV-7eDYdAzWkvQ",
+   "step_sha": "3854b7d8b1b9b619b057c0c6cbe23329bf455ccd66b6a70bcf7c9780251932ad"
+  },
+  "D-436-37": {
+   "id": "urn:adsk.wipprod:dm.lineage:wHLL6MgvTtCPkd-HMpsHIA",
+   "step_sha": "4816b590d9e4fde8955cda9f405881cfe623095af29ab83f30add64613ed5d22"
+  },
+  "GENERIC-SOLDER-SPLICE": {
+   "id": "urn:adsk.wipprod:dm.lineage:B3EHfkoGT_qdrauipx7C-A",
+   "step_sha": "c3eeb38b17bc1614f6fc2e6a075757e6c31bf2ae9526accd0f3062b2091a4143"
+  },
+  "GHR-12V-S": {
+   "id": "urn:adsk.wipprod:dm.lineage:SqV2mChwQKKgim8m6fNvhA",
+   "step_sha": "4522d18f9c30a137953e53dce67d7b60defedbaeebff12ef8ab2ad4c8c09d218"
+  },
+  "HD34-24-21SN": {
+   "id": "urn:adsk.wipprod:dm.lineage:AKUCv9yfTlmCW7jZic5Jlg",
+   "step_sha": "751db3395b738384d2f3df719cdf2e6cbbb271bf67aa5fb59bb26f27b69d658e"
+  },
+  "HD36-24-21PN": {
+   "id": "urn:adsk.wipprod:dm.lineage:1WzLyHVKRDqIXPQRQAFtMQ",
+   "step_sha": "69c22d58c3f721cdc6e7f3d6d6c90eadd5a41d25e23627adb4b4d2818bbec027"
+  },
+  "HDP24-24-47SE-L017": {
+   "id": "urn:adsk.wipprod:dm.lineage:Ctyo0hJ2SxWAKYbpJUqhfA",
+   "step_sha": "cfa14664364c7af823a3481abec5cad0e38e21ffedc255fdeec6e1c0d81713dc"
+  },
+  "HDP26-24-47PE-L015": {
+   "id": "urn:adsk.wipprod:dm.lineage:tdpa3tuGQdihdMmOeJScfA",
+   "step_sha": "91afd6d33305e5a5ea588726ca6b2aebe8def18a0ea918db4d4f8808e0340424"
+  },
+  "LP-16-C05SX-02-101": {
+   "id": "urn:adsk.wipprod:dm.lineage:lbZ26qf3T8WWfliyH1LxdA",
+   "step_sha": "e1c7f8d8ca577b3c1a5b932b1744ee063ac8e32bbedcc0ecd589891e58b80d52"
+  },
+  "MF30101V1-1000U-A99": {
+   "id": "urn:adsk.wipprod:dm.lineage:wNIHXWknQhqhYxtydxoS7Q",
+   "step_sha": "40117b9c833fec0a11ad0ac3c01a5ce45d1fb4ad437d697b6e064f21dc1a87bf"
+  },
+  "RNF-100-3-16-0-SP": {
+   "id": "urn:adsk.wipprod:dm.lineage:1_uN7d20QFGY4HmvqSYX3g",
+   "step_sha": "80abaf228b40e4b724f33347b618b56d0c7ab1a1ad29f5cb70b710182859eb25"
+  },
+  "RX-M4x8.1": {
+   "id": "urn:adsk.wipprod:dm.lineage:Dadj2IfET3aqGUQe1DFXjQ",
+   "step_sha": "d516f349eb326e92b86b625d833a4cbdb0122b2b8ef5e97fcc6433c08cb0d675"
+  },
+  "S6X20FSS": {
+   "id": "urn:adsk.wipprod:dm.lineage:z6ZdXuQBR5-lBWnWmfVIaQ",
+   "step_sha": "d58872a530a291cb2c6f4998f08c6e50f51ac397f716e1e289275e5e3e75e755"
+  },
+  "custom-pdm-enclosure-one-board-F1": {
+   "id": "urn:adsk.wipprod:dm.lineage:dVeCekCQQAqZgYjD5SvM3A"
+  },
+  "custom-pdm-enclosure-v2c-F1": {
+   "id": "urn:adsk.wipprod:dm.lineage:QPFdE1p6SFadakeoU2kQxQ"
+  }
+ },
+ "folders": {
+  "3-board enclosure": "urn:adsk.wipprod:fs.folder:co.jnr8xrpGQjW6Igdvl8mYjA",
+  "One-board enclosure": "urn:adsk.wipprod:fs.folder:co.VVH_PZSvTOer8hpX6ZK0-A",
+  "Parts (live, shared)": "urn:adsk.wipprod:fs.folder:co.7sxJnwY1ROylSEAy_74_OQ"
+ }
+}

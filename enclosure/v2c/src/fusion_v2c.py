@@ -10,8 +10,9 @@ length and finish, so Fusion places exactly the part the BOM names.
 Fasteners SR lacks (M6 stud S6X20FSS, standoffs, inserts) stay linked part designs.
 Run INSIDE Fusion (Fusion MCP execute_python, or as a Fusion script); no other agent may drive Fusion at the same time.
 Each step is resumable and kept short (MCP calls time out at about 80 s):
-    REL = r"<staged release>"; exec(open(r"<this file>").read()); st = load()
-    sync_parts(st)          # repeat until 0 left: upload new PNs, push a changed STEP as a new version, check each
+    REL = r"<staged release>"; IDS = r"<checkout>/enclosure/v2c/src/fusion_designs.json"; exec(open(r"<this file>").read()); st = load()
+    (first run only: CREATE = True before load(), which then makes the missing Fusion folders)
+    sync_parts(st)          # repeat until 0 left: new PN = new design; changed STEP = same design, new version; check each
     set_props(st)           # repeat until 0 left: PN + description on every part design
     build_harness(st)       # repeat until 0 left: revE harness design CPDM-HAR-200, native round wires from check/harness_paths.json
     build_subassembly(st)   # repeat until 0 left: heat-sink subassembly design (linked sink, gap pads, fans, tie mounts)
@@ -19,6 +20,15 @@ Each step is resumable and kept short (MCP calls time out at about 80 s):
     build_assembly(st)      # repeat until 0 left: top assembly = subassembly + every other linked part
     sr_place(st, sub=False) # repeat until 0 left: every other SR screw in the top assembly
     check_refs(st); compare_tree(st)   # [] = newest versions only; Fusion tree == STEP tree (SR local bodies allowed)
+Where (2026-12-24, work PC): hub SparkleBots, project Dan, Personal / Custom PDM Enclosure. The 3-board and the one-board enclosure
+share every part except the main boards (same STEP content), so there is ONE parts folder ("Parts (live, shared)") and one folder with
+the top assembly for each enclosure (ASMS below; which one: meta.json "assembly" name). A part is one design for both assemblies.
+The older loose parts in Custom PDM Enclosure / Parts are not used and never written. fusion_designs.json (IDS, in git) keeps the
+folder and design ids and the STEP content hash each design holds: a later run finds the same designs and versions only what changed.
+Swap a changed part (example: heat sink CPDM-ENC-101-F1): the SAME new STEP into Parts and its part_geom.json entry into the REL folders
+of BOTH enclosures first (they feed one design: a stale copy in the other REL would save the old part as the newest version), close the assemblies,
+sync_parts, build_subassembly, sr_clear + sr_place sub, then per top assembly build_assembly, sr_clear + sr_place top (the screws'
+joints hold edges of the old version), sr_verify, compare_tree, check_refs, export_step.
 Reads REL: Parts/<PN>.stp, BOM-v2c-F1.csv, check/meta.json (placements 4x4 row-major mm; subassemblies; screws),
 check/part_geom.json, check/bomcheck.json (STEP tree), check/harness_paths.json (revE wire path table), REVLOG.md.
 Harness (revE, Dan 2026-11-21: real round wires as in his ST185 fuse box models; his "make wires" add-in is not installed on this
@@ -28,46 +38,86 @@ cylinders for the straight runs + torus pieces for the bends at 3 x OD, joined, 
 (Parts/CPDM-HAR-200.stp) has the same tree: CPDM-HAR-200 > one product per wire ID; compare_tree checks both."""
 import adsk.core, adsk.fusion, os, sys, json, csv, time, re
 REL = globals().get("REL") or r"C:\Users\danie\.personal OneDrive\OneDrive\Desktop\models\custom-pdm-enclosure"   # the staged release folder
-VAR = "F1"; PROJECT = "custom-pdm"; FOLDER = "enclosure-v2c"; PARTS = "Parts"; ASM = f"custom-pdm-enclosure-v2c-{VAR}"
-SR_HOME = globals().get("SR_HOME") or r"C:\projects\active\sr-tools"   # sr-tools checkout (set SR_HOME before exec on another PC)
+VAR = "F1"; HUB = "SparkleBots"; PROJECT = "Dan"; HOME = ("Personal", "Custom PDM Enclosure"); PARTS = "Parts (live, shared)"
+HOME_ID = "urn:adsk.wipprod:fs.folder:co.zloEmg8iT7C86iIBiwUyOA"         # Custom PDM Enclosure; load() stops when the path finds another folder
+ASMS = {f"CPDM-ENC-200-{VAR}": ("One-board enclosure", f"custom-pdm-enclosure-one-board-{VAR}"),     # assembly number -> its folder, design name
+        f"CPDM-ENC-100-{VAR}": ("3-board enclosure", f"custom-pdm-enclosure-v2c-{VAR}")}
+APN = FOLDER = ASM = None                                        # set by load() from meta.json "assembly"
+IDS = globals().get("IDS") or os.path.join(REL, "fusion_designs.json")
+SR_HOME = globals().get("SR_HOME") or r"C:\Users\Administrator\Projects\active\sr-tools"   # sr-tools checkout (set SR_HOME before exec on another PC)
 SR_PN = {}                                                       # SR part number -> family / size / L / finish (meta.json "sr_fasteners", filled by load())
 SR_FAM = {"4762": "SSH-M", "7380": "SBH-M"}
 HARNESS = "CPDM-HAR-200"                                         # built natively (build_harness), not uploaded from its STEP
 app = adsk.core.Application.get()
-def _folder(parent, name, old=()):
+def _folder(parent, name):
     f = parent.dataFolders.itemByName(name)
-    for o in old:                                                    # one-time migration: per-rev folder -> the one folder
-        if f is None and parent.dataFolders.itemByName(o): f = parent.dataFolders.itemByName(o); f.name = name
-    return f if f else parent.dataFolders.add(name)
+    if f is None:
+        if not globals().get("CREATE"): raise RuntimeError(f"no Fusion folder {name} in {parent.name} (CREATE = True makes it)")
+        f = parent.dataFolders.add(name)
+    return f
+def _ids_save(ids):
+    tmp = IDS + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f: json.dump(ids, f, indent=1, sort_keys=True); f.write("\n")
+    os.replace(tmp, IDS)
+_IDS = {}                                                        # the open fusion_designs.json (load())
 def _find(folder, stem):
-    """the data file of that name in the folder. folder.dataFiles is a fresh hub query on every access (about 0.5 s; 23 s
-    for a 38-file scan when re-read per item), so the collection is read once per call."""
-    dfs = folder.dataFiles
-    for i in range(dfs.count):
-        df = dfs.item(i)
-        if df.name == stem: return df
-    return None
+    """the data file of that name in the folder: by its saved id; without one, by listing the folder ONCE per script run (a
+    listing is a slow hub query: 23 s for a 38-file scan when re-read per item)."""
+    did = _IDS["designs"].get(stem, {}).get("id")
+    if did:
+        df = app.data.findFileById(did)
+        if df is None or df.parentFolder.id != folder.id: raise RuntimeError(f"{stem}: saved design id not found in {folder.name}")
+        return df
+    if folder.id not in _LISTED:
+        dfs = folder.dataFiles; _LISTED[folder.id] = {}
+        for i in range(dfs.count):
+            d = dfs.item(i)
+            if d.name in _LISTED[folder.id]: raise RuntimeError(f"two designs named {d.name} in {folder.name}")
+            _LISTED[folder.id][d.name] = d
+    return _LISTED[folder.id].get(stem)
+_LISTED = {}
+def _save_new(doc, name, folder, note, timeout_s=300):
+    """first save of a new design: stops if the folder already has that name; keeps the id"""
+    if _find(folder, name) is not None: raise RuntimeError(f"{name} already in {folder.name}")
+    if not doc.saveAs(name, folder, note, ""): raise RuntimeError(f"{name}: saveAs failed")
+    t1 = time.time()
+    while time.time() - t1 < timeout_s:                              # the id is final once the upload is done
+        adsk.doEvents()
+        if doc.dataFile and doc.dataFile.id and doc.dataFile.isComplete: break
+        time.sleep(0.2)
+    else: raise RuntimeError(f"{name}: upload not finished; look in {folder.name} before running again")
+    _IDS["designs"].setdefault(name, {}).update(id=doc.dataFile.id); _ids_save(_IDS)
+    return doc.dataFile
 def step_key(pn):
     """STEP PN -> the SR key the Fusion body carries (None if not an SR fastener)"""
     s = SR_PN.get(pn)
     return f"SR:{s['family']}:{s['size']}x{s['L']:g}" if s else None
 def load():
-    proj = next(p for p in app.data.dataProjects if p.name == PROJECT)
-    MIG = globals().get("MIGRATE", False)                            # one-time rename of the revC copies: coordinator only
-    top = _folder(proj.rootFolder, FOLDER); parts = _folder(top, PARTS, old=("parts-revC",) if MIG else ())
-    for old in ((f"{ASM}-revC",) if MIG else ()):
-        df = _find(top, old)
-        if df and not _find(top, ASM): df.name = ASM
+    global APN, FOLDER, ASM
+    if app.data.activeHub.name != HUB: raise RuntimeError(f"active hub is {app.data.activeHub.name}, not {HUB}")
+    _IDS.clear(); _IDS.update(json.load(open(IDS, encoding="utf-8")) if os.path.exists(IDS) else {"folders": {}, "designs": {}}); _LISTED.clear()
+    APN = json.load(open(os.path.join(REL, "check", "meta.json")))["assembly"]["name"]; FOLDER, ASM = ASMS[APN]
+    fo = _IDS["folders"]; proj = next(p for p in app.data.dataProjects if p.name == PROJECT)
+    if PARTS not in fo or FOLDER not in fo:
+        home = proj.rootFolder
+        for n in HOME: home = home.dataFolders.itemByName(n)         # existing folders: never made here
+        if home is None or home.id != HOME_ID: raise RuntimeError(f"{'/'.join(HOME)} is not the expected folder")
+        for n in (PARTS, FOLDER): fo[n] = _folder(home, n).id
+        _ids_save(_IDS)
+    parts, top = (app.data.findFolderById(fo[n]) for n in (PARTS, FOLDER))
+    for f, n in ((parts, PARTS), (top, FOLDER)):
+        if f is None or f.name != n or f.parentFolder.id != HOME_ID: raise RuntimeError(f"saved folder id of {n} is wrong")
     meta = json.load(open(os.path.join(REL, "check", "meta.json"))); SR_PN.clear(); SR_PN.update(meta["sr_fasteners"])
     bom = {r["part_number"]: r for r in csv.DictReader(open(os.path.join(REL, f"BOM-v2c-{VAR}.csv"), encoding="utf-8"))}
     gp = os.path.join(REL, "check", "part_geom.json")
     geom = json.load(open(gp)) if os.path.exists(gp) else {}
     rl = os.path.join(REL, "REVLOG.md")
     rows = [l.split("|")[1].strip() for l in open(rl, encoding="utf-8").read().splitlines() if re.match(r"^\| *[A-Z]{1,2}(\.\d+)? *\|", l)] if os.path.exists(rl) else []
-    rev = rows[-1] if rows else "?"
-    subs = set(meta["subassemblies"]) | {f"CPDM-ENC-100-{VAR}"}
+    rev = rows[-1] if rows else "draft, not released"
+    subs = set(meta["subassemblies"]) | {APN}
     ext = [pn for pn in bom if pn not in SR_PN and pn not in subs and pn != HARNESS]   # part designs in Parts (SR screws are bodies, not designs)
-    return dict(proj=proj, top=top, parts=parts, meta=meta, bom=bom, ext=ext, geom=geom, rev=rev, log=[])
+    return dict(proj=proj, top=top, parts=parts, meta=meta, bom=bom, ext=ext, geom=geom, rev=rev, log=[],
+                step_sha={k: v["step_sha"] for k, v in _IDS["designs"].items() if "step_sha" in v})
 def _open(df, visible=False):
     doc = next((d for d in app.documents if d.dataFile and d.dataFile.id == df.id), None)
     return (doc, False) if doc else (app.documents.open(df, visible), True)
@@ -109,41 +159,43 @@ def step_sha(path):
     import hashlib
     t = open(path, "rb").read(); i = t.find(b"\nDATA;")
     return hashlib.sha256(t[i if i >= 0 else 0:]).hexdigest()
-def sync_parts(st, budget_s=25.0, timeout_s=600):
-    """every part-design PN: missing -> upload; present but its STEP content changed since the design's newest version was made
-    (st['step_sha'][pn], the DATA-section hash of the STEP that version holds) -> same design, new version; then the geometry
-    check. A changed STEP is detected by its content hash, not by the geometry fingerprint (a 5 mm hole moves the sink's volume
-    by 0.03 %, inside the fingerprint's tolerance). st['synced'] holds the checked PNs (persist it and st['step_sha'] between
-    calls with the caller's json file). Close the subassembly / top assembly first: a part design open only as a reference of
-    an open assembly is not a top-level document, and Fusion does not save it (doc.save() then makes no version)."""
-    open_asm = [d.name for d in app.documents if d.name.startswith((ASM + " ", "CPDM-ENC-120-"))]
+def _set_pn(rc, pn, desc):
+    """part number first, then the description: Fusion shares ONE description per part number over the hub (memory note
+    fusion-step-import-shared-part-number), so a number that already brings another text belongs to somebody else: stop"""
+    if rc.partNumber != pn:
+        rc.partNumber = pn; adsk.doEvents()
+        if rc.description not in ("", desc) and pn not in _IDS["designs"]: raise RuntimeError(f"{pn}: number already in use with description {rc.description[:80]!r}")
+    if rc.description != desc: rc.description = desc
+def sync_parts(st, budget_s=25.0, only=None):
+    """every part-design PN: missing -> new design made from its STEP (number + description set before the first save); present but
+    its STEP content changed since the design's newest version was made (fusion_designs.json step_sha, the DATA-section hash of the
+    STEP that version holds) -> same design, new version. The geometry is checked BEFORE every save; a mismatch is never saved. A
+    changed STEP is detected by its content hash, not by the geometry fingerprint (a 5 mm hole moves the sink's volume by 0.03 %,
+    inside the fingerprint's tolerance). st['synced'] holds the checked PNs. Close the subassembly / top assembly first: a part
+    design open only as a reference of an open assembly is not a top-level document, and Fusion does not save it (doc.save() then
+    makes no version). Returns the PNs left."""
+    asm = {a for _, a in ASMS.values()} | set(st["meta"]["subassemblies"])
+    open_asm = [d.name for d in app.documents if d.dataFile and d.dataFile.name in asm]
     if open_asm: raise RuntimeError(f"close the assemblies before sync_parts: {open_asm}")
-    st.setdefault("synced", {}); sha = st.setdefault("step_sha", {}); t0 = time.time()
-    for pn in st["ext"]:
+    st.setdefault("synced", {}); sha = st["step_sha"]; t0 = time.time()
+    for pn in (only or st["ext"]):
         if pn in st["synced"] or time.time() - t0 > budget_s: continue
-        step = os.path.join(REL, "Parts", pn + ".stp"); df = _find(st["parts"], pn); h = step_sha(step)
-        if df is None:
-            fut = st["parts"].uploadFile(step); t1 = time.time()
-            while fut.uploadState == adsk.core.UploadStates.UploadProcessing and time.time() - t1 < timeout_s:
-                adsk.doEvents(); time.sleep(0.5)
-            ok = fut.uploadState == adsk.core.UploadStates.UploadFinished
-            st["synced"][pn] = "uploaded" if ok else f"upload state {fut.uploadState}"
-            if ok: sha[pn] = h
-            continue
-        doc, opened = _open(df, visible=sha.get(pn) != h)
-        if sha.get(pn) != h:
-            n = _replace_geometry(doc, step); want = st["geom"].get(pn, {}).get("solids")
-            if n != want:                                            # never save a broken version
-                st["synced"][pn] = f"IMPORT FAILED: {n} bodies vs STEP {want} (not saved)"; doc.close(False); continue
-            v0 = df.latestVersionNumber
-            if not doc.save(f"release {st['rev']}: geometry from Parts/{pn}.stp"):
-                st["synced"][pn] = "SAVE FAILED (not saved)"; doc.close(False); continue
-            sha[pn] = h; tag = f"new version (was v{v0})"
-        else: tag = "ok"
+        step = os.path.join(REL, "Parts", pn + ".stp"); h = step_sha(step)
+        if sha.get(pn) == h: st["synced"][pn] = "unchanged"; continue
+        df = _find(st["parts"], pn)
+        doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType) if df is None else _open(df, visible=True)[0]
+        n = _replace_geometry(doc, step)
         bad = geom_problems(st["geom"][pn], design_geom(doc)) if pn in st["geom"] else ["no STEP fingerprint"]
-        st["synced"][pn] = tag if not bad else f"MISMATCH ({tag}): {bad}"
-        if opened: doc.close(False)
-    return len(st["ext"]) - len(st["synced"])
+        if bad: st["synced"][pn] = f"MISMATCH, not saved ({n} root bodies): {bad}"; doc.close(False); continue
+        _set_pn(_des(doc).rootComponent, pn, _desc(st, pn))
+        if df is None: _save_new(doc, pn, st["parts"], f"geometry from Parts/{pn}.stp"); tag = "new design"
+        else:
+            v0 = df.latestVersionNumber
+            if not doc.save(f"{st['rev']}: geometry from Parts/{pn}.stp"): st["synced"][pn] = "SAVE FAILED"; doc.close(False); continue
+            tag = f"new version (was v{v0})"
+        sha[pn] = h; _IDS["designs"].setdefault(pn, {})["step_sha"] = h; _ids_save(_IDS)
+        st["synced"][pn] = tag; doc.close(False)
+    return [pn for pn in (only or st["ext"]) if pn not in st["synced"]]
 def _desc(st, pn):
     r = st["bom"][pn]
     return f"{r['name']} | {r['description']} | material: {r['material']} | maker: {r['maker']}"[:1000]
@@ -155,7 +207,7 @@ def set_props(st, budget_s=25.0):
         doc, opened = _open(_find(st["parts"], pn))
         rc = _des(doc).rootComponent
         if rc.partNumber != pn or rc.description != _desc(st, pn):
-            rc.partNumber = pn; rc.description = _desc(st, pn); doc.save("part number + description")
+            _set_pn(rc, pn, _desc(st, pn)); doc.save("part number + description")
         st["props"][pn] = True
         if opened: doc.close(False)
     return len(st["ext"]) - len(st["props"])
@@ -178,10 +230,10 @@ def _design(st, name, pn, desc, folder=None):
     else:
         doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
         adsk.fusion.Design.cast(app.activeProduct).designType = adsk.fusion.DesignTypes.ParametricDesignType
-        doc.saveAs(name, folder, "created", "")
+        rc = _des(doc).rootComponent; _set_pn(rc, pn, desc); _save_new(doc, name, folder, "created")
     doc.activate()
     rc = _des(doc).rootComponent
-    rc.partNumber = pn; rc.description = desc
+    if rc.partNumber != pn or rc.description != desc: _set_pn(rc, pn, desc)
     return doc, rc
 def _linked(rc): return sum(1 for i in range(rc.occurrences.count) if rc.occurrences.item(i).isReferencedComponent)
 def _places(st, items):
@@ -300,11 +352,15 @@ def build_harness(st, clear=False, budget_s=40.0):
         if not bad and doc.isModified: doc.save(f"release {st['rev']}: {len(tab)} round wires from the path table {sha[:12]}")
     return left
 def _latest_refs(doc):
+    """newest version of every linked design. Updating one reference reorders documentReferences (2026-12-24: 2 of 4 were skipped),
+    so look for the first out-of-date one again after each update"""
     n = 0
-    for i in range(doc.documentReferences.count):
-        r = doc.documentReferences.item(i)
-        if r.isOutOfDate: r.getLatestVersion(); n += 1
-    return n
+    while True:
+        old = [doc.documentReferences.item(i) for i in range(doc.documentReferences.count)]
+        r = next((x for x in old if x.isOutOfDate), None)
+        if r is None: return n
+        if n > len(old) + 5: raise RuntimeError(f"{doc.name}: {r.dataFile.name} stays out of date")
+        r.getLatestVersion(); n += 1; adsk.doEvents()
 def _sub(st):
     (spn, sa), = st["meta"]["subassemblies"].items(); return spn, sa
 def build_subassembly(st, clear=False, budget_s=30.0):
@@ -318,7 +374,7 @@ def build_subassembly(st, clear=False, budget_s=30.0):
     return left
 def build_assembly(st, clear=False, budget_s=30.0):
     spn, sa = _sub(st)
-    doc, rc = _design(st, ASM, f"CPDM-ENC-100-{VAR}", f"custom-pdm enclosure v2c {VAR} top assembly (heat-sink subassembly {spn} + linked parts + SR Fasteners screws)")
+    doc, rc = _design(st, ASM, APN, f"custom-pdm {FOLDER.lower()} {VAR} top assembly (heat-sink subassembly {spn} + linked parts + SR Fasteners screws)")
     if clear:
         for i in range(rc.occurrences.count - 1, -1, -1): rc.occurrences.item(i).deleteMe()
     _latest_refs(doc)
@@ -489,10 +545,15 @@ def check_refs(st):
         doc, opened = _open(df)
         for i in range(doc.documentReferences.count):
             r = doc.documentReferences.item(i)
-            if r.dataFile.id not in ok_ids: probs.append(f"{name}: references {r.dataFile.name} outside {FOLDER}/{PARTS}")
+            if r.dataFile.id not in ok_ids: probs.append(f"{name}: references {r.dataFile.name} outside {PARTS}")
             if r.isOutOfDate: probs.append(f"{name}: {r.dataFile.name} v{r.version} is not the newest (v{r.dataFile.latestVersionNumber})")
         if opened: doc.close(False)
     return probs
+def export_step(st, out):
+    """the top assembly as one STEP file (Fusion's own export; the schema is read back from the file header)"""
+    df = _find(st["top"], ASM); doc, _ = _open(df, True); doc.activate(); des = _des(doc); em = des.exportManager
+    if not em.execute(em.createSTEPExportOptions(out, des.rootComponent)): raise RuntimeError("STEP export failed")
+    head = open(out, "rb").read(3000).decode("latin-1"); return re.search(r"FILE_SCHEMA\s*\(\((.*?)\)\)", head, re.S).group(1)
 def tree_lines(st):
     """the top assembly's browser tree as text lines (for the review PNG): depth, name, linked / SR / local"""
     out = []

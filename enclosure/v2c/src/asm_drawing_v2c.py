@@ -68,7 +68,7 @@ items_of = lambda *pre: list(dict.fromkeys(no(nm) for nm in pick(*pre)))
 STD = items_of("standoffs-M3x25"); BARS = items_of("copper-bar", "copper-boss"); RISE = items_of("copper-risers", "carrier-", "ring-lugs")
 steps = [
     # STAGE heat-sink-sub
-    dict(no=1, title="SET SCREWS, GAP PADS, TIE MOUNTS", subtitle="SET SCREWS 5.0 INTO THE M3 SINK BOSSES; GAP PADS CENTERED ON THE RAISED BLOCKS WITHIN 0.4, TACKIER SIDE DOWN, CLEAR OF THE BOSSES; EDGES HANG OVER ON PURPOSE, DO NOT TRIM OR FOLD (NOTE 7); TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
+    dict(no=1, title="STUDS (SET SCREWS), GAP PADS, TIE MOUNTS", subtitle="SET SCREWS ARE THE STUDS FOR THE STANDOFFS OF STEP 5: 5.0 INTO THE THREADED BOSSES OF THE HEAT SINK (ITEM 1, NOT SCREWS). GAP PADS CENTERED ON THE RAISED BLOCKS WITHIN 0.4, TACKIER SIDE DOWN, CLEAR OF THE BOSSES; EDGES HANG OVER ON PURPOSE, DO NOT TRIM OR FOLD (NOTE 7); TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
          base=SINK, custom=mv(pick("standoff-studs-"), (0, 0, 40)) + mv(pick("gap-pads-"), (0, 0, 22)) + mv(pick("tie-points"), (0, 0, 22)) + mv(scr("tie"), (0, 0, 45))),
     dict(no=2, title="FAN-LEAD CORD GRIP, FANS, FAN SCREWS", subtitle="FAN SCREWS M3 x 16 INTO THE FAN WALL",
          base=SINK, custom=mv(pick("fan-lead-gland"), (0, 0, 30)) + mv(pick("fans-"), FAN) + mv(scr("fan"), FANS)),
@@ -104,6 +104,7 @@ steps = [
     dict(no=15, title="FEET AND FOOT SCREWS", subtitle="AFTER THE LID SCREWS: THE FEET COVER THE CORNER LID SCREWS",
          base=SINK + [no("lid")], custom=mv(pick("heat-sink-foot"), (0, 0, -45)) + mv(scr("feet"), (0, 0, -95))),
 ]
+assert steps[4]["no"] == 5 and steps[4]["title"].startswith("STANDOFFS"), "step 1 names step 5 as the standoff step"
 for st in steps: st["balloon_base"] = []
 # the two M4 lengths must land in the right steps (both rows hold screws of the board power terminals): step -> (length, count)
 _m4 = {st["no"]: sorted(PN_OF_NO[n] for n, s, _ in st["custom"] if PN_OF_NO[n].startswith("SSH-M4-0.7 x ") and " x 12 " not in PN_OF_NO[n]) for st in steps}
@@ -153,13 +154,15 @@ A270_NOTES = [f"ITEMS {_items(meta['a270'])}: ORDER AS STAINLESS CLASS A2-70 (IS
 PAD_NOTE = ["GAP PADS OVERHANG THE BLOCKS ON PURPOSE (INSULATION): DO NOT TRIM."]   # one line: sheet 1 has no room for more
 A270_NOTES += PAD_NOTE
 assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
+# note 8 (3 lines) fits sheet 1 only because note 1 is one line: known item, accepted for release and under review (docs/enclosure-v2c.md 7d "Not fixed by this", measured on the board files)
+A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOARD POSTS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)
             model_units="mm", units="mm",   # units follow the model: build_v2c.py is designed in mm (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=[steps[:4], steps[4:8], steps[8:12], steps[12:]], bom_h=1.5,
-            notes=["INSTALL ORDER: {sheets:step:1..step:15} (STEPS 1-15). HARNESS BEFORE THE LID; LID SCREWS BEFORE THE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
+            notes=["INSTALL PER {sheets:step:1..step:15}. HARNESS BEFORE LID, LID SCREWS BEFORE FEET.", "SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES; F-F STANDOFFS SPUN DOWN ONTO THEM TO CLAMP THE BOARDS.",
                    "BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP.", "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."] + A270_NOTES,
             rev_marks=REV_MARKS)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
