@@ -8,10 +8,86 @@ default, 1 oz / 2 oz on 4-layer boards). The assembly (PCBA) fields only show af
 not checked live; the page changes now and then, so a name may read a little differently. Not checked here: prices, and
 JLCPCB's live stock (needs your login).
 
-> **Order route changed (2026-12-15 to 12-19), order ON HOLD.** The boards go out as ONE JLCPCB customer panel 270 x 170 mm
-> (A + B + input, so the input board comes out 4-layer ENIG) with ONE framed 736 x 736 mm stencil and hand placement at Spark
-> (ADR-2026-12-15-panel-no-redesign, ADR-2026-12-19-framed-stencil). The three separate orders below are kept for each board's
-> option values and remarks; the panel order's own steps get written when the panel gerber exists (BACKLOG 2026-12-14).
+> **Route and design picked (Dan, 2026-12-23): assembled boards, the ONE-BOARD design** (ADR-2026-12-23-assembled-order,
+> ADR-2026-12-23-one-board-order). Dan places **two orders** at JLCPCB: the one-board main board (section "One-board
+> main board" right below) and the input board (its own section further down, unchanged). The board A and board B
+> sections are kept for the 3-board design only: skip them. The panel, the stencil and the hand build are dropped.
+
+## One-board main board (the order Dan picked; 2 assembled = 1 PDM + 1 spare)
+
+Source for every value: `hardware/fab/one-board/fab-notes.md`. Landed estimate for both orders together: about
+USD 1,200 (`docs/assembled-order-plan.md`, 2026-12-23; not a quote: the live page gives the real price).
+
+### 1. Upload
+
+| JLCPCB step | File |
+|---|---|
+| "Add gerber file" | a zip of the 13 files in `hardware/fab/one-board/gerber/` (Claude makes it fresh at order time) |
+| Assembly: "Add BOM file" | `hardware/fab/one-board/one-board-bom-jlcpcb.csv` |
+| Assembly: "Add CPL file" | `hardware/fab/one-board/one-board-cpl-jlcpcb.csv` |
+
+### 2. PCB options
+
+The same values as the board B table further down (4 layers, 1.6 mm, green, white, ENIG, outer 1 oz, **inner 1 oz**,
+**FR4 TG155**, **Tented** vias, Press-Fit Hole Yes +/-0.05 mm, Confirm Production file Yes), except:
+
+| Field | Set it to |
+|---|---|
+| Dimensions | check it reads 260.5 x 96.8 mm |
+| PCB Qty | 5 (the smallest lot) |
+
+### 3. PCB remark (paste this whole paragraph)
+
+> Press-fit holes: footprints J1001, J1002, J2001, J2002, J3001, J3003 (8 holes each, Wurth 7461084 press-fit terminal). Finished hole 1.475 mm +-0.05 mm (as in the drill file), round, plated; hole wall copper 25-60 um (Wurth 7461084 data sheet). Board thickness must not be below 1.6 mm (terminal range 1.6-3.2 mm). Please confirm the hole wall copper you can hold; if under 25 um, please say so before production. Via in pad: 241 plain vias sit in SMD pads on purpose (fab-notes.md lists the parts): please leave them unfilled and tent them on the bottom side only; no epoxy fill / POFV. Copper: outer layers 1 oz, inner layers 1 oz (35 um finished) as selected on the order form: please do not build this board with 0.5 oz inner copper.
+
+### 4. Assembly (PCBA) options
+
+| Field | Set it to |
+|---|---|
+| PCB Assembly | on |
+| PCBA Type | Standard |
+| Assembly Side | Top Side |
+| PCBA Qty | **2** (JLCPCB's minimum; 1 is not offered) |
+| Tooling holes | Added by JLCPCB |
+| Confirm Parts Placement | Yes |
+| Parts selection | By customer (the BOM file picks them) |
+
+### 5. In the BOM step (quantities per board; the order is 2 boards)
+
+Not matched, add through **Global Sourcing / Parts pre-order** by part number:
+
+| Parts | Qty per board | Part number | If JLCPCB cannot get it |
+|---|---|---|---|
+| T3001-T3008 | 8 | Wurth Elektronik 74650074R | no approved alternate: stop and tell Claude |
+| Y1001, Y2001, Y3001 | 3 | ECS Inc. ECS-80-18-30Q-CES-TR | ECS ECS-80-18-30Q-VY-TR (LCSC C6844210) |
+
+Out of stock or thin at LCSC on 2026-12-23: pick the approved alternate if the page shows the part short:
+
+| Parts | Qty per board | Part | Stock seen 2026-12-23 | Approved alternate |
+|---|---|---|---|---|
+| the three MCUs | 3 | STM32F446RET7 (C1343794) | 0 | **STM32F446RET6 (C69336)**, 3,140 in stock (ADR-2026-12-23-assembled-order d) |
+| U1005, U2005, U3005 | 3 | Infineon CY15B064J-SXE | 0 | global sourcing; else RAMXEED MB85RC64TAPNF-G-AWERE2 (C43379785) |
+| D1002, D2002, D3002 | 3 | Bourns SM8S24CA-Q | 0 | Vishay SM8S24CAHM3/I (C20036943) |
+| U3008-U3011 | 4 | Infineon BTS700121ESPXUMA1 | 80 | Infineon BTS700121ESPXUMA2 |
+| U1021, U2021, U3027 | 3 | TI LMZM23601V5SILR | 92 | TI LMZM23601V5SILT (C2876787) |
+
+Any other line the page shows short (the 12-pin white connectors and a few small parts read 0 on 2026-12-23): do not
+swap it by hand; stop and tell Claude, who names the checked alternate.
+
+### 6. Placement preview, 7. What JLCPCB must confirm
+
+As board A and board B further down (the big board is those three boards side by side; part numbers +1000 / +2000 /
++3000). Confirm: press-fit holes 1.475 mm +-0.05 mm and the hole-wall copper (under 25 um: do not approve, tell
+Claude), thickness not below 1.6 mm, vias tented, 1 oz inner copper, and that T3001-T3004 can be placed beside
+U3008-U3011.
+
+### 8. What arrives NOT fitted
+
+- Six press-fit power terminals per board (Wurth 7461084: J1001, J1002, J2001, J2002, J3001, J3003): buy 6 for the
+  PDM (12 to fit the spare too), LCSC C6828431 / Digi-Key 732-3203-ND. Pressed in, never soldered (press jig
+  CPDM-JIG-100; method in the board A section 8).
+- Leave the CAN_TERM jumpers open.
+- The input boards: order them from the "Input board" section (PCB Qty 5, PCBA Qty the smallest that covers 3).
 
 ## Before you start
 

@@ -240,5 +240,7 @@
 - 2026-12-23 [BKLG] work PC RESEARCH-SPARK-ENGR: local branch claude/leanpkg3-fusion-f3z (2 commits not pushed) and the board A / B 3D exports in its package build folder are left from the dropped .f3z job: read the 2 commits, push what is worth keeping, then remove the worktree (ignored-files check first). -- lean-package thread, 2026-12-23
 - 2026-12-23 [BKLG] assembled order: hardware/fab/*/*-bom-jlcpcb.csv still name STM32F446RET7 (C1343794, LCSC 0 on 2026-12-23); choose RET6 (C69336) in the BOM step or change the generator field (tools/sch_bom_fields.py) before the order. -- lean-package thread, 2026-12-23
 
+- [closed 2026-12-23] K7 (which design Dan orders assembled): a = one-board, 2 main + input boards at JLCPCB (ADR-2026-12-23-one-board-order). -- lean-package thread, 2026-12-23
+- 2026-12-23 [BKLG] one-board order picked (K7 a): publish the enclosure copy CPDM-ENC-200-F1 + its drawing (DansPC / work PC job), live JLCPCB quote in Dan's browser, gerber zip made fresh at order time. -- lean-package thread, 2026-12-23
+
 ## Open questions
-- K7 (2026-12-23, lean-package thread): which design does Dan order assembled? a) one-board + 3 input boards, about USD 1,200 landed, arrives as 2 main boards (1 PDM + a spare main board), uses the enclosure copy CPDM-ENC-200-F1; b) 3-board design, about USD 1,295 landed, 2 A + 2 B + 3 input (1 PDM + a spare board B); estimate docs/assembled-order-plan.md, not a quote. Recommended: a.
