@@ -1,6 +1,6 @@
 # One-board redesign (parallel track)
 
-Status: Phase 1 built (branch `claude/project-thread-4f5e6o`, 2026-12-15). Nothing ordered; the order hold stands.
+Status: this is the design Dan orders (K7 a, ADR-2026-12-23-one-board-order; steps `docs/order-checklist.md`). Board, fab files, heat and enclosure checks done; the enclosure copy CPDM-ENC-200-F1 is built and checked, its release waits for the Fusion step ("Enclosure copy rebuilt" below). Nothing ordered yet.
 
 ## Scope (Dan, 2026-12-15)
 - A parallel redesign that does not touch the existing 3-board design and fits the same footprint, so it uses the same enclosure (Dan, 2026-12-15 12:19 UTC).
@@ -73,6 +73,28 @@ Result: the one-board heats the same as the 3-board build within 2.3 K everywher
   - lugcheck: head rule 0 findings of 48. bomcheck: 0 fails (CPDM-PCB-ONE x1, CPDM-PCB-IN x3). access (install order): 0 fails. wirecheck: 0 fails, no wire outside the free space. CNC check: all 9 machined parts rc 0.
 - The outside and look are unchanged: no enclosure part moved or changed; only the boards inside differ. Not a release yet (no models-folder publish, no drawing): that waits until Dan wants the one-board built.
 
+## Enclosure copy rebuilt with the stainless screws (2026-12-23, DansPC WSL, build123d; no Fusion)
+Same generator and the same checks, now with the F1 screw changes of 2026-12-23 (`docs/enclosure-v2c.md` 7b): SR Fasteners 18-8 SS rows, M6 x 14 board A terminal screws, uncut BelMetric S6X20FSS studs, A2-70 buying note. handbuilt-cad toolkit fe833f2 for the build, checks and drawing (a first run on 087aae4 the same evening gave the same results); board exported again with KiCad 10.0.7. One command does all of it: `enclosure/one-board/run_one.sh`.
+
+| Check | Result |
+|---|---|
+| Build | 59 items, 55 part numbers, no stray solids |
+| Outside against the 3-board enclosure (`compare_outside.py`, same source) | PASS: 58 shared items, 17 of them seen from outside, difference 0.0 in place, size, volume, area and colour; only the 3 boards became 1 |
+| Parts against released rev F (3-board run, same parts) | PASS: 55 parts equal; the only 2 that differ are the planned ones, M6 x 14 (was 16) and the 20 mm stud (was 19) |
+| Clashes | PASS: no contact pair that the 3-board build does not have |
+| Screw-head clearance and lugs | PASS: 0 findings of 48 heads |
+| Screwdriver access, install order | PASS: 0 fails |
+| Wires | PASS: 0 fails, none outside the free space |
+| BOM against part files | PASS: 0 fails |
+| Machining | PASS: all 9 machined parts |
+
+- The model's one-board PCB is 1.649 mm thick, the 3-board ones 1.633, so its terminals stand 0.008 mm higher than the bars, risers and lugs are drawn: overlaps of 0.2-1.1 mm3 that are contact, not a clash.
+- The board edge is 1.75 mm from the nearest lid insert (2.00 on the 3-board build).
+- Terminal screws, measured on both board models: M6 screws and studs 9.0 mm in, about 2.5 mm clear below the tip, 11.52 mm full bore (3-board the same); M4 riser feet 2.0 of 2.5 mm thread; M4 x 8 at T5-T8 all of the 2.5 mm thread, tip 1.73 mm above the heat sink (BACKLOG).
+- Release state: **review copy, not released**. Rev A ("Initial") is reserved, because CPDM-ENC-200-F1 is a new part number that was never released. It needs SR Fasteners' own bodies placed in Fusion, the Fusion export and its tree check first (handbuilt-cad CAD-RULES 22, rules/cad.md); exact steps in BACKLOG 2026-12-23 "FIRST when the Fusion lock". The review package is in the DansPC parts home (`enclosure/one-board/release/README.md`).
+- Drawing (`enclosure/one-board/asm_drawing_one.py`): 6 sheets, same script and layout as the 3-board drawing: size views on sheet 2 at 1:4, 15 install steps by part group on sheets 3-6; mm, blank company box, SR numbers on every screw row, A2-70 on items 47 / 48 / 50 and in note 5, torque limits and "lubricate, no impact driver" in note 6 and steps 4, 5, 6 and 8, note 7 REVIEW COPY, NOT RELEASED. ok true; every problem list empty except `dim_crossings` (BACKLOG). All sheets looked at. Printed parts list (`printed_parts.py`): lid and input deck, MJF PA12.
+- Install order corrected (both enclosures, `asm_drawing_v2c.py`): the T5-T8 lugs now go on before the copper bars, which cover two of their four screws; before, the steps (rev F.05 too) fitted the bars first. The script now stops when a step breaks a screw-before-part rule of `access_v2c.py`. X1 connectors HD34-24-21SN / HD36-24-21PN are aluminum (te.com), not thermoplastic.
+
 ## Cost re-quote (2026-12-18, JLCPCB online calculator, SOURCED; nothing ordered)
 Same spec as the 2026-12-15 quote: 4 layers 1.6 mm, ENIG, FR4 TG155, 1 / 1 oz, plugged vias, press-fit holes +-0.05; input board 2 layers, ENIG, tented vias. Web price, 3-4 day build, no shipping, no duty. Five complete PDMs:
 
@@ -85,4 +107,4 @@ The one-board saves about 74 USD of bare boards per 5 PDMs (33 %): one design pa
 
 ## Next
 - Phase 2: closed. Dan picked J7 a (2026-12-18): keep the 3 small input boards on the deck; the main PCB keeps the GH links J1006 / J2006 / J3007.
-- Phase 3: done (fab, box fit, heat, enclosure copy built and checked, cost). Left only if Dan wants to build the one-board: publish the copy to the models folder with its drawing, then the order route (order hold stands; Section 301 bare-board exclusion ends 2027-01-09).
+- Phase 3: done (fab, box fit, heat, enclosure copy built and checked, cost). Left: the Fusion step and rev A release of the enclosure copy (BACKLOG 2026-12-23), then the order (`docs/order-checklist.md`; Section 301 bare-board exclusion ends 2027-01-09).

@@ -190,6 +190,36 @@ Tool: handbuilt-cad `tools/cnc_check.py` via `enclosure/v2c/src/cnc_v2c.sh`, on 
 Found and fixed in the model before release (v2c): 1 mm fin-to-fan-wall slot (no cutter fits: fins now run into the wall), 0.5 mm bridge under the fan holes (12 mm notch), 1.3 mm G10 web between riser key slots (foot R3.75: 1.8 mm), 0.27 mm floor under the low riser tap drill (drilled through).
 Not yet modelled: the sharp vertical inside corners in the table get the cutter radius (drawing note "INSIDE CORNERS: CUTTER RADIUS ALLOWED"); CNC-MACHINING-RULES asks for 1.3 x the tool radius modelled (e.g. R1.3 for a dia 2 cutter) before a quote. Horizontal inside edges (fin roots, boss bases) take the bull-nose corner radius (note).
 
+## 7b. Torque recheck for stainless screws (2026-12-23, all F1 screws 18-8 instead of 8.8 zinc)
+
+Only two joint torques exist in this repo, both Wurth maximums set by the brass terminal, not by the screw: M6 7461084 3.9 N*m, M4 74650074R 1.2 N*m. No torque was ever set for the other screws, and no preload, contact-resistance or heat result used a screw grade (the heat model's 20 uOhm per bolted joint is ASSUMED).
+
+Allowable = Bossard maximum at friction 0.1 (lowest realistic, lubricated; 90 % of Rp0.2, no safety factor). Margin = allowable / required.
+
+| Joint | Old basis (8.8 / 10.9) | Required, max | A2-70 allowable | Margin | Plain 18-8 (A2-50 values) | Margin |
+|---|---|---|---|---|---|---|
+| Board A J1 / J2, M6 x 14 screw through the bar (x4; M6 x 16 until rev F) | 9.0 N*m | 3.9 | 6.3 | 1.6 | 2.9 | **0.74, yields** |
+| Board B J1 / J3, M6 stud (x2, A2-70 part) | 14.9 N*m (10.9, friction 0.12) | 3.9 | 6.3 | 1.6 | - | - |
+| Board B T1-T4 riser foot, M4 x 6 (x4) | 2.6 N*m | 1.2 | 1.85 | 1.5 | 0.86 | **0.72, yields** |
+| Board B T5-T8 lugs, M4 x 8 (x4) | 2.6 N*m | 1.2 | 1.85 | 1.5 | 0.86 | **0.72, yields** |
+
+- **Default since 2026-12-23 (ADR-2026-12-23-terminal-screws-a270): the 12 screws of this table are ordered as stainless class A2-70**; the BOM rows and drawing notes 5 and 6 say so. The M4 x 8 row (8) also holds the 4 riser-seat screws, so the whole row is A2-70 (16 screws to order). M6 x 14 is not an ISO 4762 preferred length but is sold: BelMetric BSH6X14SS, stated A2-70, DIN 912 / ISO 4762 (https://belmetric.com/m6x1-0-a2-stainless-din-912-allen-socket-head-cap-screw/, read 2026-12-23; stock not confirmed). No seller was checked for the M4 sizes.
+- Plain 18-8 is the real risk: McMaster 91292A135 (M6 x 16, 18-8) states 70,000 psi (483 MPa) and no property class, under A2-70 (700 MPa) and just under A2-50 (500 MPa). At friction 0.2 it would just hold (4.6 and 1.35 N*m). SR Fasteners' number says 18-8 and no class, so the class must be ordered on purpose.
+- Clamp load at the same 3.9 N*m (computed, Kellermann-Klein; Bossard's table agrees): 3.3 kN for zinc at friction 0.14 (ASSUMED), 1.7 kN for dry stainless at 0.3, 4.4 kN lubricated at 0.1. M4 at 1.2 N*m: 1.5 / 0.8 / 2.0 kN. So dry stainless can halve the clamp load on the copper. Wurth gives no minimum clamp load for the current rating: electrical adequacy is NOT proven either way.
+- No maker figure exists here (not found) for: M6 x 10 in the copper boss, M4 x 8 in the riser seats, Phoenix 3240083, ruthex inserts, 94868A standoffs. Bossard A2-70 / A2-50 maximums at 0.1: M2.5 0.46 / 0.22, M3 0.80 / 0.37, M4 1.85 / 0.86, M6 6.3 / 2.9 N*m (the screw only, not the copper, aluminium, brass or plastic it goes into).
+- Galling: stainless in stainless is only the M3 screws and M3 set screws in the 94868A standoffs. Lubricate or anti-seize, clean threads, slow and steady, no impact driver (Bossard, Nord-Lock). No universal torque reduction (Fabory): use the friction-0.1 column when lubricated. Nothing found on stainless in copper or brass.
+- **Screw-in depth (ADR-2026-12-23-m6-depth):** Wurth 7461084 (data sheet and maker STEP): blind M6, thread 9.0 mm minimum, full-width bore 11.5 deep. The build stops if these numbers change:
+
+| M6 joint into the terminal | Under the head / above the terminal | Length | In the thread | Below the tip | Until rev F |
+|---|---|---|---|---|---|
+| Board A screw (x4) | 5.0 bar | 14 | 9.0 | 2.5 | M6 x 16: 11.0 in, 2.0 past the guaranteed thread |
+| Board B stud (x2), uncut | 11.0 proud: 5.0 bar + 6.0 in the copper boss, 1.0 below the M6 x 10 lug screw | 20 | 9.0 | 2.5 | 19 mm: 8.0 in |
+
+  9.0 is nominal, with no margin: screw length and bar thickness tolerances can take it a few tenths either way (the bore leaves 2.5 mm). The stud has no shoulder: set it 11.0 above the terminal (install step 4).
+- Riser feet, already so in rev F: M4 x 6 through the 4.0 foot leaves 2.0 mm in the 2.5 mm thread of the 74650074R; that sheet gives no minimum screw-in depth (BACKLOG).
+
+Sources, read 2026-12-23: Bossard T-tables 01/2025 pp. 61 and 64 (https://assets.eu.ctfassets.net/0vp0u5uh75zd/3S40LEUM235Qk3rJk2phR1/c715f9f45232756c12b59aa681c7fede/060_074_Preload_tightening_torques_Fastening_EN_01_2025.pdf) and its ISO 3506-1 table (https://assets.eu.ctfassets.net/0vp0u5uh75zd/4x0XlZ4jmVDayHkCwm6bJa/9e75bd94ce96f715cfaf56a06860ebc5/029_038_Stainless_steel_fasteners_Fastening_EN_01_2025.pdf); https://www.mcmaster.com/91292A135/; https://www.we-online.com/catalog/datasheet/7461084.pdf and 74650074R.pdf; https://www.nord-lock.com/it-it/insights/bolting-tips/2017/prevent-bolt-galling-and-seizing; https://www.fabory.com/en/group/the_seizing_of_stainless_steel_fasteners.
+
 ## 8. Open items
 
 - Fusion: the v2c Fusion design with linked components (one Fusion design per part number, inserted by reference, part number + description set) is NOT made: this session had no Fusion tools. `enclosure/v2c/src/fusion_v2c.py` does it from the release folder under the Fusion lock (upload parts, set properties, build `custom-pdm-enclosure-v2c-F1`).

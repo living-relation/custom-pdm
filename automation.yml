@@ -76,16 +76,17 @@ automations:
     owner: claude
   - id: one-board-enclosure
     script: enclosure/one-board/build_one.py
-    helpers: [enclosure/v2c/src/build_v2c.py]
+    helpers: [enclosure/v2c/src/build_v2c.py, enclosure/v2c/src/asm_drawing_v2c.py, enclosure/one-board/run_one.sh, enclosure/one-board/export_one_board.ps1,
+              enclosure/one-board/asm_drawing_one.py, enclosure/one-board/compare_outside.py, enclosure/one-board/printed_parts.py]
     trigger: manual
-    reads: [enclosure/v2c/src/build_v2c.py]   # plus board-ONE.step and the vendor CAD (git-ignored cache, DansPC)
+    reads: [enclosure/v2c/src/build_v2c.py, enclosure/v2c/src/asm_drawing_v2c.py]   # plus board-ONE.step and the vendor CAD (git-ignored cache, DansPC)
     writes: []                      # run folder <RUN_DIR>/F1-one (not committed until a release)
     committed: no
     auto_commit: false
     enabled: true
-    run_cmd: $CAD_PY enclosure/one-board/build_one.py F1   # WSL on DansPC, env as enclosure/v2c/src/run.sh
+    run_cmd: BASE=<3-board run>/F1 bash enclosure/one-board/run_one.sh   # WSL on DansPC: build, every check, outside comparison, drawing (about 45 min)
     slow: true
-    check_cmd: python enclosure/one-board/build_one.py --check   # the swaps still apply to the current build_v2c.py
+    check_cmd: python enclosure/one-board/build_one.py --check && python enclosure/one-board/asm_drawing_one.py --check   # the swaps still apply to the current v2c sources
     owner: claude
   - id: input-board-build
     script: tools/build_input_board.ps1
@@ -401,7 +402,8 @@ automations:
               enclosure/v2c/src/bomcheck_v2c.py, enclosure/v2c/src/cnc_v2c.sh, enclosure/v2c/src/export_boards.ps1,
               enclosure/v2c/src/compare_v2b.py, enclosure/v2c/src/drawings_v2c.py, enclosure/v2c/src/fusion_v2c.py,
               enclosure/v2c/src/asm_drawing_v2c.py, enclosure/v2c/src/harness_paths_v2c.py, enclosure/v2c/src/wirecheck_v2c.py,
-              enclosure/v2c/src/access_v2c.py, enclosure/v2c/src/harness_comb_v2c.py, enclosure/v2c/src/harness_loom_data.py]
+              enclosure/v2c/src/access_v2c.py, enclosure/v2c/src/harness_comb_v2c.py, enclosure/v2c/src/harness_loom_data.py,
+              enclosure/v2c/src/sr_fasteners.py]   # screw numbers from the sr-tools checkout ($SR_TOOLS, else <Projects>/active/sr-tools)
     trigger: manual
     reads: ["enclosure/v2c/src/*.py", "hardware/*/*.kicad_pcb", "harness/enclosure-wire-list.csv", "harness/src/enclosure_harness.py"]   # plus board / vendor STEPs in <repo root>/.claude/cache/enclosure (not in git, see enclosure/v2c/vendor/README.md)
     writes: []                      # STEP/BREP/meta/check JSON go to WSL ~/scratch/encl-v2c/runs (not in git); `harness_paths_v2c.py lengths <run>/F1/harness_paths.json --write` (by hand) fills TBD lengths in harness/enclosure-wire-list.csv

@@ -10,11 +10,12 @@ WT="$(cd "$HERE/../.." && pwd)"
 case "$WT" in */.claude/worktrees/*) ROOT="${WT%%/.claude/worktrees/*}";; *) ROOT="$WT";; esac
 export SCR="${SCR:-$HOME/scratch/encl-one}" WT
 export RUN_DIR="$SCR/runs" BOARDS="${BOARDS:-$ROOT/.claude/cache/enclosure/boards}" VENDOR="${VENDOR:-$ROOT/.claude/cache/enclosure/vendor}"
+export HANDBUILT_CAD="${HANDBUILT_CAD:-${CAD_HOME:-$HOME/projects/handbuilt-cad}}"
 export CAD_PY="${CAD_PY:-$HOME/.venvs/handbuilt-cad/bin/python}" CAD_HOME="${CAD_HOME:-$HOME/projects/handbuilt-cad}" RENDER_DIR="$SCR/renders"
 L="$SCR/logs"; mkdir -p "$L" "$RUN_DIR"
 # 1) build: the released build_v2c.py, boards swapped (build_one.py); CR-stripped copy of the v2c src like run.sh
-mkdir -p "$SCR/src"; for f in "$V2C"/*.py "$V2C"/*.csv "$V2C"/*.json "$HERE"/build_one.py; do tr -d '\r' < "$f" > "$SCR/src/$(basename "$f")"; done
-mkdir -p "$SCR/v2c"; rm -rf "$SCR/v2c/src"; ln -s "$SCR/src" "$SCR/v2c/src"; mkdir -p "$SCR/one"; cp "$SCR/src/build_one.py" "$SCR/one/build_one.py"
+mkdir -p "$SCR/src"; for f in "$V2C"/*.py "$V2C"/*.csv "$V2C"/*.json; do tr -d '\r' < "$f" > "$SCR/src/$(basename "$f")"; done
+mkdir -p "$SCR/v2c"; rm -rf "$SCR/v2c/src"; ln -s "$SCR/src" "$SCR/v2c/src"; mkdir -p "$SCR/one"; for f in "$HERE"/*.py; do tr -d '\r' < "$f" > "$SCR/one/$(basename "$f")"; done
 ( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" "$SCR/one/build_one.py" F1 ) > "$L/build_one_F1.log" 2>&1; echo "rc=$?" >> "$L/build_one_F1.log"
 grep -a '^done\|rc=' "$L/build_one_F1.log"; grep -q '^rc=0' "$L/build_one_F1.log" || { tail -30 "$L/build_one_F1.log"; exit 1; }
 # 2) every check of build_check_all.sh, unchanged scripts, on this RUN_DIR
@@ -24,4 +25,8 @@ NPROC="${NPROC:-12}" R wirecheck_v2c.py F1; R mass_v2c.py F1
 tr -d '\r' < "$V2C/cnc_v2c.sh" > /tmp/cnc_one.sh && RUN_DIR="$RUN_DIR" bash /tmp/cnc_one.sh F1 > "$L/cnc_F1.log" 2>&1
 echo "== one-board F1"; grep -v ' 0.0 mm3' "$L/show_check_F1.log" | head -60
 grep -E 'head rule|lug_' "$L/lugcheck_v2c_F1.log"; tail -3 "$L/bomcheck_v2c_F1.log"; tail -2 "$L/access_v2c_F1.log"; tail -3 "$L/wirecheck_v2c_F1.log" | cut -c1-400; grep 'rc=' "$L/cnc_F1.log"
+# 3) nothing but the boards differs from the 3-board enclosure: BASE = a finished 3-board run folder of the same source (<RUN_DIR>/F1)
+if [ -n "${BASE:-}" ]; then "$CAD_PY" "$SCR/one/compare_outside.py" "$BASE" "$RUN_DIR/F1" > "$L/compare_outside_F1.log" 2>&1; echo "rc=$?" >> "$L/compare_outside_F1.log"; grep -a 'compared\|largest\|FAIL\|fails\|rc=' "$L/compare_outside_F1.log"; fi
+# 4) the assembly drawing package (enclosure/one-board/asm_drawing_one.py)
+( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" "$SCR/one/asm_drawing_one.py" F1 ) > "$L/asm_drawing_one_F1.log" 2>&1; echo "asm_drawing rc=$?"
 echo ALLDONE

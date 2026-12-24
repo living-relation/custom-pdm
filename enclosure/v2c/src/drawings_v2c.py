@@ -51,7 +51,8 @@ for job in JOBS:
     new = pn in ("CPDM-ENC-112", "CPDM-ENC-113")                           # revD: new parts, Rev A today
     revs.add_release(rl, "A", "Initial", date=None if new else V2B, title=pn)   # v2b release (PR #46) / new part
     for L_, w_ in zip("BC", whys): revs.add_release(rl, L_, w_, title=pn)    # v2c (B), revD restructure (C)
-    spec = dict(file=step, pn=pn, title=title, material=mat, process=proc, notes=notes + (GEN if proc == "machined" else GEN[3:]), project="custom-pdm enclosure v2c")
+    spec = dict(file=step, pn=pn, title=title, material=mat, process=proc, notes=notes + (GEN if proc == "machined" else GEN[3:]), project="custom-pdm enclosure v2c",
+                project_dir=os.environ.get("WT"))   # run.sh runs a scratch copy: the repo root holds handbuilt-cad.toml (personal project)
     if rev == "B": spec["rev_marks"] = [dict(rev="B", note=1)]   # DRAWING-RULES 33: triangle at the changed notes
     if rev == "C": spec["rev_marks"] = [dict(rev="B", note=1), dict(rev="B", note=4), dict(rev="C", note=3), dict(rev="C", note=7)]
     try:
