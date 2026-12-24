@@ -1,6 +1,6 @@
 # one-board enclosure CPDM-ENC-200-F1: release records
 
-**Nothing is released yet.** Rev A ("Initial", first release of a new part number) waits for the Fusion step in `BACKLOG.md` 2026-12-23 "FIRST when the Fusion lock on the work PC frees".
+**Nothing is released yet.** Rev A ("Initial", first release of a new part number) waits for the standoffs with a built-in stud (Dan, 2026-12-24, ADR-2026-12-24-n3-stud-standoffs); the review copies below still show the 8 set screws.
 
 | State | Date | Where | BOM |
 |---|---|---|---|
