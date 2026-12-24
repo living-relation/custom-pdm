@@ -13,8 +13,7 @@ Updated: 2026-12-24 -- Claude Code
 - Detail: fusion-desktop lock held by save-to-vault-thread since 03:01 ET; the coordinator checks it and sends a message when it is free. Do not take it before.
 
 ## Next Single Step
-- [NEXT] Lock free: per REL folder in _scratch\encl-one\rel (already the new drop) run enclosure/v2c/src/fusion_v2c.py: 5997 text, materials, sync_parts, subassembly, tops, sr_verify, compare_tree, check_refs, export; then fusion_step_check.py
-- [NEXT] No lock needed: read the drawing draft (WSL ~/cad-parts/custom-pdm-enclosure-one-board_1223/runs/20261224-draft/F1: asm_drawing.log, sheet 1); shorten note 8 in enclosure/v2c/src/asm_drawing_v2c.py if it does not fit
+- [NEXT] TASK.md step 1 (drawing draft, sheet 1 note 8 in enclosure/v2c/src/asm_drawing_v2c.py); then step 2: wait for the coordinator on the Fusion lock before enclosure/v2c/src/fusion_v2c.py
 
 ## Pointers
 - Branch_States: none

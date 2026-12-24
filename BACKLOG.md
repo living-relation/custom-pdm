@@ -303,6 +303,7 @@
 - [closed 2026-12-24] Wurth 74650074R soldering method before the board order: checked at the data sheet (rev 002.002 p. 4); order plan row corrected, PCBA remark asks for reflow or iron, never wave (ADR-2026-12-24-thr-terminals). -- lean-package thread, 2026-12-24
 - 2026-12-24 [BKLG] gap pad sheet check: GP3000S30-0.040-02-0816 is still a listed part number (Henkel / Bergquist GAP PAD TGP 3000, 0.040 in, 8 x 16 in sheet): findchips.com on 2026-12-24 shows Sager 25 in stock at USD 64-78; a web search summary of the same aggregator showed a Mouser entry 951-GP3000S30-04002 with 809 in stock and Digi-Key's -NA entry out of stock (10 weeks); Mouser's and Digi-Key's own pages could not be opened from the cloud, so re-read the shop page on the day of buying. Do not mix it up with TGP 3000M (unreinforced, another part). -- lean-package thread, 2026-12-24
 - 2026-12-24 [BKLG] tools/gen_fab_jlcpcb.py: add the T1-T8 soldering remark (reflow or iron, never wave) to the generated fab notes at the next fab regeneration; until then docs/order-checklist.md carries it. -- lean-package thread, 2026-12-24
+- 2026-12-24 [BKLG] release STEP trial on the last 3-board Fusion export (old pads) also passes: 0 differences to the build, release_structure.py OK with 9 multi-solid warnings (boards, harness, bought parts). -- Claude Code, 2026-12-24
 
 ## Open questions
 
