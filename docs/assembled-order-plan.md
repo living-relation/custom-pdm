@@ -59,9 +59,9 @@ NextPCB (hole tolerance +-0.075 mm fails the press-fit spec): `docs/assembly-opt
 | FRAM CY15B064J-SXE (C2953601) | 1 per section | LCSC 0 | JLCPCB global sourcing / parts pre-order (9-15 days) |
 | TVS SM8S24CA (C1976790) | D2, 1 per section | LCSC 0 | global sourcing; Bourns SM8S24CA-Q is the approved part |
 | Crystal ECS-80-18-30Q-CES-TR | Y1, 1 per section | no LCSC number | global sourcing by maker part number |
-| Output terminals Wurth 74650074R | B T1-T8 | no LCSC number, no approved alternate | global sourcing; hand / wave soldered by JLCPCB (heavy through-hole) |
+| Output terminals Wurth 74650074R | B T1-T8 | no LCSC number, no approved alternate | global sourcing; soldered by JLCPCB by reflow (pin in paste; the paste layer has the openings) or by hand with an iron, never wave: Wurth data sheet rev 002.002 (2022-08-01) p. 4 "Wave soldering is not applicable. Reflow soldering is recommended." Asked for in the PCBA remark (`docs/order-checklist.md`); JLCPCB must confirm the method (its public pages name only wave, selective and hand soldering for through-hole parts). Corrected 2026-12-24: this row said hand / wave |
 | BOOT switch CJS-1200TB1 (C2921631), JST BM12B-GHS-TBT (C20089173), 10 uF CL21B106KPQNNNE (C32635), 100 nF 0402 CL05B104KO5NNNC (C1525), input-board 10 nF (C57112) | several | LCSC 0 today | JLCPCB's own assembly stock differs from LCSC: check each in the BOM step; pre-order or take JLCPCB's suggested same-value part for the passives |
-| USB-C, Micro-Fit, terminals (through-hole) | A J5, B J2, input J2, B T1-T8 | in the BOM | JLCPCB fits them (hand joints are in the fees) |
+| USB-C, Micro-Fit, terminals (through-hole) | A J5, B J2, input J2, B T1-T8 | in the BOM | JLCPCB fits them (hand joints are in the fees); T1-T8 never by wave, see their row |
 | Input-board pull-up / pull-down solder jumpers | 16 per input board | open on delivery by design | Dan bridges the ones he needs (`docs/order-checklist.md`) |
 
 ## 4. What changes in the package

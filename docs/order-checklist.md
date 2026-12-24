@@ -52,6 +52,13 @@ The same values as the board B table further down (4 layers, 1.6 mm, green, whit
 | Confirm Parts Placement | Yes |
 | Parts selection | By customer (the BOM file picks them) |
 
+**PCBA remark (paste this whole paragraph into the assembly remark field):**
+
+> T3001-T3008 (Wurth 74650074R, REDCUBE THR, M4): the maker's data sheet says "Wave soldering is not applicable. Reflow soldering is recommended." The paste layer has the pin-in-paste openings for them. Please reflow them with the SMT parts (pin in paste); if you cannot, hand solder them with an iron. Do NOT wave solder or selective-wave solder these 8 parts. Please confirm the method you will use before production.
+
+Why: Wurth data sheet 74650074R rev 002.002 (2022-08-01), page 4. JLCPCB's public pages name only wave, selective and hand
+soldering for through-hole parts, so the method must be asked for and confirmed (ADR-2026-12-24-thr-terminals).
+
 ### 5. In the BOM step (quantities per board; the order is 2 boards)
 
 Not matched, add through **Global Sourcing / Parts pre-order** by part number:
@@ -79,7 +86,8 @@ swap it by hand; stop and tell Claude, who names the checked alternate.
 As board A and board B further down (the big board is those three boards side by side; part numbers +1000 / +2000 /
 +3000). Confirm: press-fit holes 1.475 mm +-0.05 mm and the hole-wall copper (under 25 um: do not approve, tell
 Claude), thickness not below 1.6 mm, vias tented, 1 oz inner copper, and that T3001-T3004 can be placed beside
-U3008-U3011.
+U3008-U3011. Also confirm how T3001-T3008 get soldered: reflow (pin in paste) or by hand with an iron is fine;
+if JLCPCB answers "wave" or "selective wave", do not approve: tell Claude.
 
 ### 8. What arrives NOT fitted
 
@@ -300,6 +308,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D5, R3, U1, 
 - The **press-fit holes**: finished 1.475 mm +-0.05 mm, and how thick the copper on the hole wall is. The terminal maker (Wurth) wants 25-60 um; JLCPCB publishes an 18 um average. If they answer "under 25 um", do not approve: tell Claude.
 - Board thickness not below 1.6 mm.
 - Vias tented, not filled (no POFV charge). 1 oz inner copper as selected.
+- T1-T8 (Wurth 74650074R): reflow (pin in paste) or hand soldering with an iron only, never wave (maker's data sheet rev 002.002 p. 4); paste the PCBA remark of the one-board section 4 with T1-T8 in place of T3001-T3008.
 - Ask at quote time: T1-T4 sit close to the U8-U11 chips (their outlines overlap on the drawing); can they place both? (BACKLOG 2026-11-19 "PCB order blockers".)
 
 ### 8. What arrives NOT fitted, and how to fit it
