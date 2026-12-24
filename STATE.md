@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 87e823e
-Updated: 2026-12-24 -- Claude Code (DansPC): one-board enclosure rebuilt with stud standoffs, review copy 20261224-1051, not released; Fusion is still on the set screws; question N4 open. Before that: terminals T1-T8 reflowed or iron soldered, never wave (ADR-2026-12-24-thr-terminals)
+Updated: 2026-12-24 -- claude-project-thread-50twhj: one-board order files marked NOT FINAL in the order steps (ring to +12 V terminal gap 0.583 mm, fix pending); before that, 2026-12-24 -- Claude Code (DansPC): one-board enclosure rebuilt with stud standoffs, review copy 20261224-1051, no
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
