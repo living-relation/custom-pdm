@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 499fcce
-Updated: 2026-12-23 -- claude-project-thread-77wzyj: shared plugin files, state and CAD lock rules current; plugin updates are the agents' job; close-out check added to CI
+Last_Verified_SHA: e48d168
+Updated: 2026-12-23 -- claude-project-thread-77wzyj: DansPC's CAD setup current; status board entry removed from the repo profile; shared plugin files current (PR #216)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
