@@ -281,6 +281,7 @@
 - [closed 2026-12-23] board B T5-T8 lugs, M4 x 8 tip 1.73 mm above the heat sink (2026-12-23): M4 x 6 now, 3.73 mm; the model seats them on the real 1.0 lug, ADR-2026-12-23-m4-terminal-screws
 - 2026-12-23 [BKLG] the 'FIRST when the Fusion lock' line above: use the review package 20261224-0011 instead of 20261223-2155 (it has the M4 screw swap; steps unchanged). Rev G of the 3-board enclosure gets the same swap: its log row must also name T5-T8 lugs M4 x 6 (was x 8) and T1-T4 riser feet M4 x 8 (was x 6). -- Claude Code, 2026-12-23
 - 2026-12-23 [BKLG] board B T1-T4, both enclosures, already so in rev F: the live terminal pins end 1.48 mm and their solder pads about 0.90 mm from the edge of the grounded heat-sink pedestal (3-D, build model). That is over the 0.8 mm IEC floor with almost no margin and under UL's 1.6. When the heat sink is next revised, before the sink is ordered: trim the pedestal corners there, or run the gap pad past the pedestal edge, or coat it. docs/enclosure-v2c.md 7c. -- Claude Code, 2026-12-23
+- 2026-12-24 [BKLG] input for both Fusion steps on the work PC: use OneDrive _claude-staging\encl-fusion-in\ (one-board\ for CPDM-ENC-200-F1 rev A, three-board\ for CPDM-ENC-100-F1 rev G; each with sha256 lists, README.txt). Do NOT use the older C:\Users\Administrator\Projects\_scratch\encl-revG named in the rev G line above, nor any copy of encl-revG-in: both hold the old M4 terminal screws. -- Claude Code, 2026-12-24
 
 ## Open questions
 

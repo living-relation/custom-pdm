@@ -644,7 +644,7 @@ part("CPDM-ENC-107", riser_local(Z_L - TTOP), "Copper offset riser, low (OUT2 / 
 part("CPDM-ENC-108", riser_local(Z_U - TTOP), "Copper offset riser, high (OUT1 / OUT3)", f"foot arm R3.75 x 4 + seat column dia 8 at {RD_:g} from the foot hole, height {Z_U - TTOP:.2f}, M4 tap 8 (drill 3.3 x 10), R0.5 root", "C110 copper", "made")
 item("copper-risers-OUT1-4-low", "CPDM-ENC-107", [L(OUTT[k][0], OUTT[k][1], TTOP, rz=ANG[k]) for k in ("OUT2", "OUT4")], (0.85, 0.5, 0.25))
 item("copper-risers-OUT1-4-high", "CPDM-ENC-108", [L(OUTT[k][0], OUTT[k][1], TTOP, rz=ANG[k]) for k in ("OUT1", "OUT3")], (0.85, 0.5, 0.25))
-# M4 joints into the Wurth 74650074R terminals T1-T8 (ADR-2026-12-23-m4-terminal-screws; docs/enclosure-v2c.md 7b): the thread runs
+# M4 joints into the Wurth 74650074R terminals T1-T8 (ADR-2026-12-23-m4-terminal-screws; docs/enclosure-v2c.md 7c): the thread runs
 # 2.5 right through the brass block (data sheet drawing, product table Tl 2.5) and the whole 2.5 must be used; the board has a
 # 4.3 hole below it, so a screw tip looks straight at the grounded heat sink and must stay M4_AIR away from it.
 T4_THREAD, M4_FOOT_L, M4_LUG58_L, M4_AIR = 2.5, 8.0, 6.0, 2.0          # M4_AIR = 0.8 electrical (IEC 60664-1, pollution degree 3) + 1.2 mechanical
