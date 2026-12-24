@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-sr-fasteners
-Last_Verified_SHA: 7ed7417
+Last_Verified_SHA: 79207d1
 Updated: 2026-12-23 -- Claude Code (DansPC): one-board enclosure rebuilt with stainless screws, all checks passed, drawing made as a review copy
 
 ## Current Goal
