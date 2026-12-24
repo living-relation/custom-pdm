@@ -13,7 +13,7 @@ Updated: 2026-12-24 -- Claude Code (DansPC)
 - Detail: none
 
 ## Next Single Step
-- [NEXT] enclosure/v2c/src/build_v2c.py: larger gap pad cuts (35x14, 10.5x82, 23x10.5, 21x10.5) with a guard, then rebuild both enclosures and run all checks (order and numbers: TASK.md)
+- [NEXT] enclosure/v2c/src/build_v2c.py: larger gap pad cuts (35x15, 11.5x83, 24x11.5, 22x11.5) with a guard, then rebuild both enclosures and run all checks (order and numbers: TASK.md)
 
 ## Pointers
 - Branch_States: none
