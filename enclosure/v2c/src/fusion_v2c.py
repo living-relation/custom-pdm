@@ -47,6 +47,9 @@ IDS = globals().get("IDS") or os.path.join(REL, "fusion_designs.json")
 SR_HOME = globals().get("SR_HOME") or r"C:\Users\Administrator\Projects\active\sr-tools"   # sr-tools checkout (set SR_HOME before exec on another PC)
 SR_PN = {}                                                       # SR part number -> family / size / L / finish (meta.json "sr_fasteners", filled by load())
 SR_FAM = {"4762": "SSH-M", "7380": "SBH-M"}
+MATERIAL = {"24294": "Stainless Steel", "005.13.908": "Stainless Steel", "SNSS-M3-8-SD": "Stainless Steel", "HSTTK25-48-Q": "Plastic, Transparent"}
+# Fusion Material Library entry a NEW part design gets (CAD-RULES 27: nearest one, the library has no 1.4305, SUSXM7 or PVDF); the real
+# material is the BOM's: in the description and in the root component's attribute custompdm / material
 HARNESS = "CPDM-HAR-200"                                         # built natively (build_harness), not uploaded from its STEP
 app = adsk.core.Application.get()
 def _folder(parent, name):
@@ -166,6 +169,15 @@ def _set_pn(rc, pn, desc):
         rc.partNumber = pn; adsk.doEvents()
         if rc.description not in ("", desc) and pn not in _IDS["designs"]: raise RuntimeError(f"{pn}: number already in use with description {rc.description[:80]!r}")
     if rc.description != desc: rc.description = desc
+def _set_material(doc, st, pn):
+    """a new part design's Fusion material on the root component and every body, the real one as an attribute"""
+    rc = _des(doc).rootComponent
+    if pn in MATERIAL:
+        m = app.materialLibraries.itemByName("Fusion Material Library").materials.itemByName(MATERIAL[pn])
+        if m is None: raise RuntimeError(f"no Fusion material {MATERIAL[pn]}")
+        rc.material = m
+        for b in rc.bRepBodies: b.material = m
+    rc.attributes.add("custompdm", "material", st["bom"][pn]["material"])
 def sync_parts(st, budget_s=25.0, only=None):
     """every part-design PN: missing -> new design made from its STEP (number + description set before the first save); present but
     its STEP content changed since the design's newest version was made (fusion_designs.json step_sha, the DATA-section hash of the
@@ -188,7 +200,7 @@ def sync_parts(st, budget_s=25.0, only=None):
         bad = geom_problems(st["geom"][pn], design_geom(doc)) if pn in st["geom"] else ["no STEP fingerprint"]
         if bad: st["synced"][pn] = f"MISMATCH, not saved ({n} root bodies): {bad}"; doc.close(False); continue
         _set_pn(_des(doc).rootComponent, pn, _desc(st, pn))
-        if df is None: _save_new(doc, pn, st["parts"], f"geometry from Parts/{pn}.stp"); tag = "new design"
+        if df is None: _set_material(doc, st, pn); _save_new(doc, pn, st["parts"], f"geometry from Parts/{pn}.stp"); tag = "new design"
         else:
             v0 = df.latestVersionNumber
             if not doc.save(f"{st['rev']}: geometry from Parts/{pn}.stp"): st["synced"][pn] = "SAVE FAILED"; doc.close(False); continue
@@ -467,18 +479,26 @@ def _sr_doc(st, sub):
 def _is_sr(o): return o is not None and o.component.attributes.itemByName("srfastener", "family") is not None
 def sr_clear(st, sub):
     """delete every SR Fasteners occurrence (and its joints) of the subassembly / top assembly and forget the done keys: run
-    after a linked part got new geometry (the screws' joints hold edges of the old version), then sr_place again"""
+    after a linked part got new geometry (the screws' joints hold edges of the old version), then sr_place again. The first body of
+    each size only gets a "RemoveInstance" step in the history and keeps its name, so the next one would be called "<PN> (1)"
+    (2026-12-24, one-board v5 / v6): roll the history back to those steps and delete it there"""
     doc, des, rc = _sr_doc(st, sub)
     for j in [rc.joints.item(i) for i in range(rc.joints.count)]:
         if _is_sr(j.occurrenceOne) or _is_sr(j.occurrenceTwo): j.deleteMe()
     occ = [rc.occurrences.item(i) for i in range(rc.occurrences.count) if _is_sr(rc.occurrences.item(i))]
     for o in occ: o.deleteMe()
+    tl = des.timeline
+    gone = [k for k in range(tl.count) if tl.item(k).name.startswith("RemoveInstance-")]
+    if gone:
+        tl.markerPosition = gone[0]
+        for o in reversed([rc.occurrences.item(i) for i in range(rc.occurrences.count) if _is_sr(rc.occurrences.item(i))]): o.deleteMe()
+        tl.moveToEnd()
     a = rc.attributes.itemByName("cadfetch", "sr_done")
     if a: a.deleteMe()
     return len(occ)
 def sr_verify(st, sub):
     """[] when every SR job has exactly one SR occurrence of its family / size / length at its origin (0.02 mm) with its axis,
-    every joint is healthy and no SR occurrence is left over"""
+    every SR component is named exactly as its part number (the STEP export writes the name), every joint is healthy and no SR occurrence is left over"""
     doc, des, rc = _sr_doc(st, sub); probs = []
     occ = [rc.occurrences.item(i) for i in range(rc.occurrences.count) if _is_sr(rc.occurrences.item(i))]
     free = list(occ)
@@ -491,6 +511,7 @@ def sr_verify(st, sub):
         if hit: free.remove(hit)
         else: probs.append(f"{key} {k}: no SR body at {[round(v * 10, 3) for v in want]}")
     probs += [f"left-over SR body {o.name}" for o in free]
+    probs += [f"SR component {n}: part number is {p}" for n, p in sorted({(o.component.name, o.component.partNumber) for o in occ}) if n != p]
     for i in range(rc.joints.count):
         j = rc.joints.item(i); h = getattr(j, "healthState", adsk.fusion.FeatureHealthStates.HealthyFeatureHealthState)
         if h != adsk.fusion.FeatureHealthStates.HealthyFeatureHealthState: probs.append(f"joint {j.name}: health {h}")

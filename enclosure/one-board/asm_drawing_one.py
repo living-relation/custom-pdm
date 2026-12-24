@@ -51,6 +51,15 @@ swap('"SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES;', '"STANDOFFS AND THE SCR
 swap('"MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."]',
      '"MODEL: build_one.py (build123d). THE STEP FILES GOVERN." if RELEASED else "REVIEW COPY, NOT RELEASED. MODEL: build_one.py; STEP FILES GOVERN."]')
 
+# notes 9 and 10, only on the one-board copy: the standoff foot beside live +12 V (ADR-2026-12-24-n4-standoff-sleeve; docs/enclosure-v2c.md 7e)
+# and the bought parts with no maker model. 3 more lines: the notes start 13 mm higher, in the free space under the lid-off view.
+swap('KEEP THE BOX CLEAN AND DRY INSIDE."]',
+     'KEEP THE BOX CLEAN AND DRY INSIDE.",\n'
+     '               "KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. SLEEVE MUST SIT DOWN ON THE BOARD; KEEP THE BOX CLEAN AND DRY.",\n'
+     '               f"STANDOFFS, SCREW (ITEMS {_items(FROM_SHEET)}): DRAWN FROM MAKER DATA SHEETS."]')
+swap('A270_NOTES = [f"ITEMS', 'FROM_SHEET = ["24294", "005.13.908", "SNSS-M3-8-SD"]\nA270_NOTES = [f"ITEMS')
+swap('ck = asm.make_assembly(', '_nb = asm.notes_block\nasm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + 13, notes, **k)\nck = asm.make_assembly(')
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         print("one-board drawing swaps: OK")
