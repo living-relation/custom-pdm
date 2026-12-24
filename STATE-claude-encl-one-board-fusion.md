@@ -10,10 +10,10 @@ Updated: 2026-12-24 -- Claude Code
 
 ## Active Blocker
 - Status: BLOCKED
-- Detail: fusion-desktop lock held by save-to-vault-thread since 03:01 ET; the coordinator checks it and sends a message when it is free. Do not take it before.
+- Detail: auto mode refused app-lock.ps1 acquire -Name fusion-desktop (lock itself free 2026-12-24 04:49 ET); question N2 in BACKLOG.md asks Dan
 
 ## Next Single Step
-- [NEXT] TASK.md step 2: wait for the coordinator on the Fusion lock, then enclosure/v2c/src/fusion_v2c.py (step 3); drawing and STEP trials already pass
+- [NEXT] After a yes to N2: read the lock status, acquire, then TASK.md step 3 with enclosure/v2c/src/fusion_v2c.py; drawing and STEP trials already pass
 
 ## Pointers
 - Branch_States: none
