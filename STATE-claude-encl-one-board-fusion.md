@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-one-board-fusion
-Last_Verified_SHA: 7dbae6f
+Last_Verified_SHA: 12f03be
 Updated: 2026-12-24 -- Claude Code
 
 ## Current Goal
@@ -13,7 +13,7 @@ Updated: 2026-12-24 -- Claude Code
 - Detail: fusion-desktop lock held by save-to-vault-thread since 03:01 ET; the coordinator checks it and sends a message when it is free. Do not take it before.
 
 ## Next Single Step
-- [NEXT] TASK.md step 1 (drawing draft, sheet 1 note 8 in enclosure/v2c/src/asm_drawing_v2c.py); then step 2: wait for the coordinator on the Fusion lock before enclosure/v2c/src/fusion_v2c.py
+- [NEXT] TASK.md step 2: wait for the coordinator on the Fusion lock, then enclosure/v2c/src/fusion_v2c.py (step 3); drawing and STEP trials already pass
 
 ## Pointers
 - Branch_States: none
