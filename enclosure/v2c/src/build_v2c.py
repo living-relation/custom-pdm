@@ -479,13 +479,14 @@ TE = {"X1": ("HD34-24-21SN", "HD34-24-21SN/c-hd34-24-21sn-p1-3d.stp", "TE DEUTSC
       "X2": ("HDP24-24-47SE-L017", "HDP24-24-47SE-L017/c-hdp24-24-47se-l017-b-3d.stp", "TE DEUTSCH HDP20 receptacle, shell 24, 47 way, sockets, panel nut mount (X2, signals / CAN)")}
 PLUG = {"X1": ("HD36-24-21PN", "HD36-24-21PN/c-hd36-24-21pn-d1-3d.stp", "TE DEUTSCH HD30 plug, shell 24, 21 way, pins (X1 mate; harness side)"),
         "X2": ("HDP26-24-47PE-L015", "HDP26-24-47PE-L015/c-hdp26-24-47pe-l015-c-3d.stp", "TE DEUTSCH HDP20 plug, shell 24, 47 way, pins (X2 mate; harness side)")}
+SHELL = {"X1": "aluminum shell", "X2": "thermoplastic shell"}         # HD30 (X1): te.com product pages HD34-24-21SN / HD36-24-21PN "21P, AL"; HDP20 (X2) is plastic
 xc = {}
 for k, (pn, f, desc) in TE.items():
-    s = vstep(f); part(pn, s, desc.split(" (")[0], desc, "thermoplastic shell", "bought", maker="TE Connectivity", source=f"te.com CVM_{pn} STEP")
+    s = vstep(f); part(pn, s, desc.split(" (")[0], desc, SHELL[k], "bought", maker="TE Connectivity", source=f"te.com CVM_{pn} STEP")
     loc = L(CONN[k], YOFF, TZ, rx=90); xc[k] = s.moved(loc)
     item(f"vendor-{k}-{pn}", pn, [loc], (0.6, 0.6, 0.62) if k == "X1" else (0.1, 0.1, 0.1))
 for k, (pn, f, desc) in PLUG.items():                              # mated position APPROXIMATE (plug +Z end 16 mm in from the mating face)
-    s = vstep(f); part(pn, s, desc.split(" (")[0], desc + "; mated position approximate", "thermoplastic shell", "bought", maker="TE Connectivity", source=f"te.com CVM_{pn} STEP")
+    s = vstep(f); part(pn, s, desc.split(" (")[0], desc + "; mated position approximate", SHELL[k], "bought", maker="TE Connectivity", source=f"te.com CVM_{pn} STEP")
     b = bbx(s.rotate(Axis.X, -90))
     item(f"vendor-plug-{pn}", pn, [L(CONN[k], YOFF + 16.0 - b.ymax, TZ, rx=-90)], (0.25, 0.25, 0.27))
 # panel nut 2411-001-2405 + lock washer 2414-001-2486 (TE spec 0425-021-0000), TE CAD: nut axis z, z -6.35..0; washer axis y, +/-1.14
