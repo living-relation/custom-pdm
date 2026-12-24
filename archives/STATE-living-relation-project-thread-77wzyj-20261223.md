@@ -13,7 +13,7 @@ Updated: 2026-12-23 -- claude-project-thread-77wzyj: close-out check, state rule
 - Detail: none
 
 ## Next Single Step
-- [NEXT] Read the DansPC CAD setup report, decide on the repo-level plugin copy in .claude/settings.json, write the ADR, open the PR
+- [NEXT] Re-run the CAD setup on DansPC when the enclosure thread says its build is done (BACKLOG 2026-12-23), then close the thread
 
 ## Pointers
 - Branch_States: none
