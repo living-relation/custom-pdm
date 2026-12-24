@@ -27,6 +27,11 @@ def swap(old, new, count=1):
 
 
 swap('ASM = f"CPDM-ENC-100-{VAR}"', 'ASM = f"CPDM-ENC-200-{VAR}"')
+# its own assembly file name and description (never the 3-board assembly's; every shared part file keeps its name and description)
+swap('AFILE = f"custom-pdm-enclosure-{REV}-{VAR}-assembly.step"', 'AFILE = f"custom-pdm-enclosure-one-board-{VAR}-assembly.step"')
+swap('f"custom-pdm enclosure {REV} {VAR} assembly |', 'f"custom-pdm enclosure one-board {VAR} assembly (one main PCB, 3 MCUs) |')
+swap('custom-pdm-enclosure-{REV}-{VAR}-flat"', 'custom-pdm-enclosure-one-board-{VAR}-flat"')
+swap('custom-pdm-enclosure-{REV}-{VAR}-assembly-flat.step"', 'custom-pdm-enclosure-one-board-{VAR}-assembly-flat.step"')
 swap('stepI = import_step(os.path.join(BOARDS, "input-board.step"))',
      'stepI = import_step(os.path.join(BOARDS, "input-board.step"))\n'
      'stepONE = import_step(os.path.join(BOARDS, "board-ONE.step"))')
