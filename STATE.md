@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 9e708ad
-Updated: 2026-12-24 -- Claude Code (RESEARCH-SPARK-ENGR): one-board enclosure CPDM-ENC-200-F1 rev A released (Fusion v7, models folder custom-pdm-enclosure-one-board-revA); 3-board enclosure untouched, rev G on hold
+Last_Verified_SHA: cb0bf07
+Updated: 2026-12-24 -- claude (plugin-update thread): question P1 (automatic setup updates) now covers both PCs; before that, one-board enclosure CPDM-ENC-200-F1 rev A released (Fusion v7, custom-pdm-enclosure-one-board-revA), 3-board rev G on hold
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
