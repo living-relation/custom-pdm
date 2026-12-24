@@ -315,7 +315,8 @@ Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on
 - **CAD:** drawn from the makers' published sizes, not maker CAD (vendor/README.md). End chamfers are ASSUMED. The Keystone STEP can replace the drawn part once it is at hand; Ettinger has none.
 - **Heat-sink subassembly:** CPDM-ENC-220-F1 = CPDM-ENC-120-F1 without the 8 set screws. A new number because the 3-board enclosure still uses 120.
 - **Buying:** Ettinger sells 005.13.908 in packs of 100 (39.10 EUR, read 2026-12-24); 2 are needed.
-- **Checks so far (2026-12-24, one-board build):** clash, screw heads, access, wires, lugs, BOM / part files, machining 9 of 9 and outside-unchanged pass. OPEN when this line was written: driver room over each hex (standoff_check_one.py), the redrawn sheets, and the 3-board before / after compare.
+- **Checked 2026-12-24 (one-board build, all pass):** clashes only where expected (each stud only in its own post); screw heads 0 of 48; access, wires, lugs, BOM / part files 0; machining 9 of 9; outside the same to 0.0. `standoff_check_one.py`: with the board on, each hex turns freely (closest part 1.3 away, a T5-T8 lug) and a dia 9.25 nut driver (ASSUMED size) fits over all 8, tightest free room dia 11.2.
+- **3-board enclosure unchanged:** all 28 build scripts are identical, and a build before and one after give 120 of 123 files byte for byte the same (file dates left out). The other three (lid, wire harness, the flat assembly) have the same size with some lines in another order, as between any two runs; lid and harness shapes compare with difference 0.0.
 
 Sources, read 2026-12-24: the Keystone and Ettinger pages in `enclosure/v2c/vendor/README.md`; Bossard as in section 7b.
 

@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-one-board-fusion
-Last_Verified_SHA: 7fa54fb
+Last_Verified_SHA: 6580e94
 Updated: 2026-12-24 -- Claude Code
 
 ## Current Goal
@@ -13,7 +13,7 @@ Updated: 2026-12-24 -- Claude Code
 - Detail: none
 
 ## Next Single Step
-- [NEXT] DansPC: read the last three results (driver room, redrawn sheets, 3-board compare; WSL ~/scratch/stud), then TASK.md step 1
+- [NEXT] DansPC: open the PR for this branch, close it out and merge it when green; rev A itself follows on a new branch (BACKLOG 2026-12-24 "FIRST for CPDM-ENC-200-F1 rev A")
 
 ## Pointers
 - Branch_States: none
