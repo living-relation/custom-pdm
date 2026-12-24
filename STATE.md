@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 6c3dce6
-Updated: 2026-12-24 -- Claude Code (DansPC): larger gap pads insulate the live copper from the heat sink's raised blocks in both enclosures, all checks passed; one-board drawing still a review copy
+Last_Verified_SHA: 87e823e
+Updated: 2026-12-24 -- claude-project-thread-77wzyj: two shared check scripts refreshed from the plugin; before that, larger gap pads in both enclosures (#220), one-board drawing still a review copy
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
