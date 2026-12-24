@@ -1,5 +1,9 @@
 {
  "designs": {
+  "005.13.908": {
+   "id": "urn:adsk.wipprod:dm.lineage:tWXo5AkTSUGqTK2vZokcvQ",
+   "step_sha": "e1b2dc1873893a5b653a8a83b325a3b31449f839af17759b7bf53da134f5512c"
+  },
   "1722N12": {
    "id": "urn:adsk.wipprod:dm.lineage:kooewLqJTheu5U5RcTJnqg",
    "step_sha": "7750a441e8b5a483f7ac566351d3c61b7f42f4151314a5407cbb90c9c127af68"
@@ -11,6 +15,10 @@
   "2414-001-2486": {
    "id": "urn:adsk.wipprod:dm.lineage:qjsasO-ASSmmjewrnEfiMQ",
    "step_sha": "f7e4160daf41a321e0e7684e9b1d398814f4abe19bb8add56d0d2ae87513ac56"
+  },
+  "24294": {
+   "id": "urn:adsk.wipprod:dm.lineage:EagxHC3OTVONGBaG-4WBAQ",
+   "step_sha": "b2fc984ebf37e7f130c92f806519cab32321d133c1491705750a8839074d2fc0"
   },
   "3240083": {
    "id": "urn:adsk.wipprod:dm.lineage:5gAiALh-ShW6blfkf93nVQ",
@@ -107,6 +115,9 @@
   "CPDM-ENC-120-F1": {
    "id": "urn:adsk.wipprod:dm.lineage:sIfoE9A8TgeKn5_Pp04xQw"
   },
+  "CPDM-ENC-220-F1": {
+   "id": "urn:adsk.wipprod:dm.lineage:rHKw6W2pR-66PwtVrcKuLA"
+  },
   "CPDM-HAR-200": {
    "id": "urn:adsk.wipprod:dm.lineage:qRmK1FbwQKaHEMObnaL6jw"
   },
@@ -158,6 +169,10 @@
    "id": "urn:adsk.wipprod:dm.lineage:tdpa3tuGQdihdMmOeJScfA",
    "step_sha": "91afd6d33305e5a5ea588726ca6b2aebe8def18a0ea918db4d4f8808e0340424"
   },
+  "HSTTK25-48-Q": {
+   "id": "urn:adsk.wipprod:dm.lineage:q5KJQuuKQQi3zrPXs8Jv_g",
+   "step_sha": "4476ba88b12deacf99af93214e762deefb0e2026f76e0d899e7dca5a84c04c15"
+  },
   "LP-16-C05SX-02-101": {
    "id": "urn:adsk.wipprod:dm.lineage:lbZ26qf3T8WWfliyH1LxdA",
    "step_sha": "e1c7f8d8ca577b3c1a5b932b1744ee063ac8e32bbedcc0ecd589891e58b80d52"
@@ -177,6 +192,10 @@
   "S6X20FSS": {
    "id": "urn:adsk.wipprod:dm.lineage:z6ZdXuQBR5-lBWnWmfVIaQ",
    "step_sha": "d58872a530a291cb2c6f4998f08c6e50f51ac397f716e1e289275e5e3e75e755"
+  },
+  "SNSS-M3-8-SD": {
+   "id": "urn:adsk.wipprod:dm.lineage:6ZORLRQNRneq8qlIHTJHSA",
+   "step_sha": "b69eda779fb9d851816112ea84a8bc562f549069d7fd0b3c1fb0fd570d1f656a"
   },
   "custom-pdm-enclosure-one-board-F1": {
    "id": "urn:adsk.wipprod:dm.lineage:dVeCekCQQAqZgYjD5SvM3A"
