@@ -644,9 +644,13 @@ part("CPDM-ENC-107", riser_local(Z_L - TTOP), "Copper offset riser, low (OUT2 / 
 part("CPDM-ENC-108", riser_local(Z_U - TTOP), "Copper offset riser, high (OUT1 / OUT3)", f"foot arm R3.75 x 4 + seat column dia 8 at {RD_:g} from the foot hole, height {Z_U - TTOP:.2f}, M4 tap 8 (drill 3.3 x 10), R0.5 root", "C110 copper", "made")
 item("copper-risers-OUT1-4-low", "CPDM-ENC-107", [L(OUTT[k][0], OUTT[k][1], TTOP, rz=ANG[k]) for k in ("OUT2", "OUT4")], (0.85, 0.5, 0.25))
 item("copper-risers-OUT1-4-high", "CPDM-ENC-108", [L(OUTT[k][0], OUTT[k][1], TTOP, rz=ANG[k]) for k in ("OUT1", "OUT3")], (0.85, 0.5, 0.25))
+# M4 joints into the Wurth 74650074R terminals T1-T8 (ADR-2026-12-23-m4-terminal-screws; docs/enclosure-v2c.md 7b): the thread runs
+# 2.5 right through the brass block (data sheet drawing, product table Tl 2.5) and the whole 2.5 must be used; the board has a
+# 4.3 hole below it, so a screw tip looks straight at the grounded heat sink and must stay M4_AIR away from it.
+T4_THREAD, M4_FOOT_L, M4_LUG58_L, M4_AIR = 2.5, 8.0, 6.0, 2.0          # M4_AIR = 0.8 electrical (IEC 60664-1, pollution degree 3) + 1.2 mechanical
 for k, (sx, sy, sz) in SEAT.items():
     tx, ty = OUTT[k]
-    screw("M4", 6.0, L(tx, ty, TTOP + P["riser_foot"]))                    # foot screw: 2.0 into the 2.5 REDCUBE thread, max 1.2 N*m
+    screw("M4", M4_FOOT_L, L(tx, ty, TTOP + P["riser_foot"]))              # foot screw: 4.0 in = the full 2.5 REDCUBE thread, max 1.2 N*m; tip inside the board hole
     screw("M4", 8.0, L(sx, sy, sz + P["out_lug_t"]))                        # lug screw into the copper seat (7 mm engagement)
 CX0, CXM, CX1, CY0, CY1 = 20.0, 36.5, 58.0, -53.4, -13.14   # e1a carrier outline
 ZCL, ZCU = Z_L + P["pocket_d"], Z_U + P["pocket_d"]
@@ -718,7 +722,17 @@ for k, (sx, sy, sz) in SEAT.items():
     owires.append(tube([(e.X, e.Y, wz), (min(e.X - 6.0, 20.0), LANE[k], wz), (XE, LANE[k], wz)], P["out_wire_d"]))
 made("wires-OUT1-4-10AWG", "CPDM-HAR-201", Compound(owires), (0.75, 0.1, 0.1), "OUT1-4 wires (4 x 10 AWG GXL)",
      "31 A each, two tiers out through the lid wire-way to the west edge; routing ASSUMED, OD 4.2 ASSUMED", "10 AWG GXL copper / XLPE", kind="harness")
-for k, (X, Y) in T58.items(): screw("M4", 8.0, L(X, Y, TTOP + P["lug_t"]))   # T5-T8 ring lugs + M4 screws, wires to X1
+for k, (X, Y) in T58.items(): screw("M4", M4_LUG58_L, L(X, Y, TTOP + P["out_lug_t"]))   # T5-T8 ring lugs (1.0 tongue) + M4 screws, wires to X1
+def m4_joint(Lg, under, pts):
+    """screw length Lg with `under` mm between its head and the terminal top: thread used, tip height, true 3-D gap tip to heat sink"""
+    z = TTOP + under - Lg
+    return dict(screw=Lg, under_head=round(under, 3), in_terminal=round(Lg - under, 3), thread_used=round(min(T4_THREAD, Lg - under), 3), tip_z=round(z, 3),
+                tip_to_sink=round(min(sink.distance_to(cyl(4.0, (X, Y, z), Lg)) for (X, Y) in pts), 3))
+M4_JOINT = dict(terminal_thread=T4_THREAD, air_min=M4_AIR, lugs_T5_T8=m4_joint(M4_LUG58_L, P["out_lug_t"], T58.values()),
+                riser_feet_T1_T4=m4_joint(M4_FOOT_L, P["riser_foot"], OUTT.values()))
+for j_ in ("lugs_T5_T8", "riser_feet_T1_T4"):
+    assert M4_JOINT[j_]["thread_used"] >= T4_THREAD and M4_JOINT[j_]["tip_to_sink"] >= M4_AIR, ("M4 terminal joints", j_, M4_JOINT)
+print("M4 terminal joints", M4_JOINT)
 # revF: the T5-T8 ring lugs are placed (same Phoenix 3240083 as OUT1-4): barrel to the south-west, T8 to the south, as the wires leave
 T58_ANG = HP.T58_ANG
 item("ring-lugs-T5-8", "3240083", [L(X, Y, TTOP, rz=T58_ANG[k]) for k, (X, Y) in T58.items()], (0.85, 0.6, 0.3))
@@ -1009,7 +1023,7 @@ for nm, it in ITEMS.items():
 export_step(Compound(children=kids, label=f"custom-pdm-enclosure-{REV}-{VAR}-flat"), os.path.join(OUT, f"custom-pdm-enclosure-{REV}-{VAR}-assembly-flat.step"))
 # buying notes by part number: the screws at the board power terminals must be stainless property class 70 (ADR-2026-12-23-terminal-
 # screws-a270). SR's number and description say 18-8 and no class, so the class is asked for here and on the drawing, never in them.
-# M4 x 8 is one BOM row for the T5-T8 lugs and the riser seats, so the whole row is ordered as A2-70.
+# M4 x 8 is one BOM row for the riser feet (terminals T1-T4) and the riser seats, so the whole row is ordered as A2-70.
 A270 = [SCR_PN[k] for k in ("ISO4762-M6x14", "ISO4762-M4x6", "ISO4762-M4x8")]
 BUY = {pn: "ORDER ALL AS STAINLESS CLASS A2-70 (ISO 3506-1), not plain 18-8" for pn in A270}
 BUY["S6X20FSS"] = "Stainless class A2-70 (ISO 3506-1); use uncut, 9.0 into the terminal"
@@ -1043,7 +1057,7 @@ meta = dict(variant=VAR, rev=REV, P=P, Z_BOT=Z_BOT, Z_TOP=Z_TOP, X0=X0, M6TOP=M6
             assembly=dict(file=f"xref/{AFILE}", name=ASM), screws=[dict(size=s, L=Lg, grp=g, fam=fm, at=loc_info(l)[0], axis=loc_info(l)[1]) for (s, Lg, l, g, fm) in SCREWS],
             placements={nm: dict(pn=it["pn"], m=[mat4(l) for l in it["locs"]]) for nm, it in ITEMS.items()},   # 4x4 row-major, mm (Fusion insert)
             invalid_made_parts=INVALID, n_fins=len(fins), riser_d={k: round(math.dist(SEAT[k][:2], OUTT[k]), 3) for k in SEAT},
-            board_boss=BOSS_INFO, m6_joint=M6_JOINT, a270=A270, tie_mounts=TIE_INFO, fan_lead_gland=GLAND, harness_ends=HEND,
+            board_boss=BOSS_INFO, m6_joint=M6_JOINT, m4_joint=M4_JOINT, a270=A270, tie_mounts=TIE_INFO, fan_lead_gland=GLAND, harness_ends=HEND,
             harness=dict(pn=HPN, solids=len(HSOL), wires=sum(d_["kind"] == "wire" for d_ in HTAB.values()), cables=sum(d_["kind"] == "cable" for d_ in HTAB.values()),
                          rows=sum(len(d_["rows"]) for d_ in HTAB.values()), total_length_mm=round(sum(d_["length"] for d_ in HTAB.values()), 1), ids=sorted(HTAB),
                          bend_below_min={w_: d_["r_over_od"] for w_, d_ in HTAB.items() if d_["r_over_od"] < d_["rmul"] - 1e-6}, wire_ends=WIRE_ENDS) if HTAB else None)

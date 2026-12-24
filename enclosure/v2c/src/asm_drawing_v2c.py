@@ -31,7 +31,7 @@ def part_shape(pn):
         SHP[pn] = s
     return SHP[pn]
 INST = {nm: [part_shape(p["pn"]).moved(loc(m)) for m in p["m"]] for nm, p in PL.items()}   # meta item -> placed shapes
-NO = {r["part_number"]: i + 1 for i, r in enumerate(bom)}
+NO = {r["part_number"]: i + 1 for i, r in enumerate(bom)}; PN_OF_NO = {n: pn for pn, n in NO.items()}
 items = []
 for r in bom:
     pn = r["part_number"]; shs = [s for nm, p in PL.items() if p["pn"] == pn for s in INST[nm]]
@@ -49,9 +49,10 @@ def mv(names, vec, only=lambda s: True):
     one BOM row whose pieces go in at different steps"""
     return [(no(nm), s, vec) for nm in names for s in INST[nm] if only(s)]
 mid = lambda s: s.bounding_box().center()
-T58 = lambda s: mid(s).X > 75                                       # M4 x 8: T5-T8 lugs (x 106), the others on the OUT1-4 risers (x 31 / 43)
-LOW = lambda s: mid(s).X < 75 and mid(s).Z < 26                     # OUT1-4 lug tiers, seats z 19 / 29
-HIGH = lambda s: mid(s).X < 75 and mid(s).Z >= 26
+# M4 x 6 = the four T5-T8 lug screws; M4 x 8 = four riser foot screws (heads at z 13) and four OUT1-4 lug screws on the riser seats
+FOOT = lambda s: mid(s).Z < 15
+LOW = lambda s: 15 <= mid(s).Z < 26                                 # OUT1-4 lug tiers, seats z 19 / 29
+HIGH = lambda s: mid(s).Z >= 26
 DECK = lambda s: mid(s).Z < 34                                      # M3 x 8: deck screws (seat z 33.8), under the input-board screws (39.3)
 fan_ax = np.mean([s["axis"] for s in meta["screws"] if s.get("grp") == "fan"], axis=0)
 FAN = tuple(float(v) for v in fan_ax * 45.0); FANS = tuple(float(v) for v in fan_ax * 80.0)
@@ -73,12 +74,12 @@ steps = [
     # STAGE boards
     dict(no=3, title="BOARDS ON THE GAP PADS AND STUDS", subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES",
          base=SINK, custom=mv(pick("board-"), (0, 0, 40)) + mv(scr("board"), (0, 0, 75))),
-    dict(no=4, title="T5-T8 LUGS AND SCREWS", subtitle="ON THEIR 12 AWG HARNESS WIRES, BEFORE THE COPPER BARS: THE BARS COVER TWO OF THE SCREWS. LUBRICATE, MAX 1.2 N·m (M4), NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
-         base=BOARDS, custom=mv(pick("ring-lugs-T5-8"), (0, 0, 30)) + mv(pick("screws_ISO4762-M4x8"), (0, 0, 55), T58)),
+    dict(no=4, title="T5-T8 LUGS AND SCREWS", subtitle="ON THEIR 12 AWG HARNESS WIRES, BEFORE THE COPPER BARS: THE BARS COVER TWO OF THE SCREWS. M4 x 6, NOT LONGER (HEAT SINK BELOW): LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
+         base=BOARDS, custom=mv(pick("ring-lugs-T5-8"), (0, 0, 30)) + mv(pick("screws_ISO4762-M4x6"), (0, 0, 55))),
     dict(no=5, title="STANDOFFS, M6 STUDS, COPPER BARS, BOSSES, M6 SCREWS", subtitle="F-F STANDOFFS SPUN ONTO THE STUDS; M6 STUDS 9.0 INTO THE TERMINALS, 11.0 PROUD; M6 LUBRICATED, MAX 3.9 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
          base=BOARDS, custom=mv(pick("standoffs-"), (0, 0, 30)) + mv(pick("screws_M6"), (0, 0, 40)) + mv(pick("copper-bar"), (0, 0, 55)) + mv(pick("copper-boss"), (0, 0, 95)) + mv(pick("screws_ISO4762-M6"), (0, 0, 120))),
-    dict(no=6, title="OUT1-4 RISERS", subtitle="M4 x 6: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
-         base=BOARDS + BARS, custom=mv(pick("copper-risers"), (0, 0, 45)) + mv(pick("screws_ISO4762-M4x6"), (0, 0, 85))),
+    dict(no=6, title="OUT1-4 RISERS", subtitle="M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
+         base=BOARDS + BARS, custom=mv(pick("copper-risers"), (0, 0, 45)) + mv(pick("screws_ISO4762-M4x8"), (0, 0, 85), FOOT)),
     dict(no=7, title="CARRIER", subtitle="M3 x 6 INTO THE CARRIER STANDOFFS (HEAT SINK HIDDEN FOR CLARITY)",
          base=BOARDS + BARS + items_of("copper-risers"), custom=mv(pick("carrier-"), (0, 0, 45)) + mv(pick("screws_ISO4762-M3x6"), (0, 0, 85))),
     dict(no=8, title="OUT1-4 LUGS", subtitle="LOWER TWO LUGS AND SCREWS FIRST: THE UPPER LUGS COVER THEM. M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER (HEAT SINK HIDDEN FOR CLARITY)",
@@ -103,6 +104,10 @@ steps = [
          base=SINK + [no("lid")], custom=mv(pick("heat-sink-foot"), (0, 0, -45)) + mv(scr("feet"), (0, 0, -95))),
 ]
 for st in steps: st["balloon_base"] = []
+# the two M4 lengths must land in the right steps (both rows hold screws of the board power terminals): step -> (length, count)
+_m4 = {st["no"]: sorted(PN_OF_NO[n] for n, s, _ in st["custom"] if PN_OF_NO[n].startswith("SSH-M4-0.7 x ") and " x 12 " not in PN_OF_NO[n]) for st in steps}
+_m4 = {k: (v[0].split(" x ")[1].split()[0], len(v)) for k, v in _m4.items() if v}
+assert _m4 == {4: ("6", 4), 6: ("8", 4), 8: ("8", 4)}, ("M4 screws per install step", _m4)
 # the steps must obey every screw-before-part rule the access check found (access.json "order"): two T5-T8 screws lie under the copper bars
 STEP = {id(s): st["no"] for st in steps for _, s, _ in st["custom"]}
 SCREWS = [(mid(s), STEP[id(s)]) for nm in PL if nm.startswith("screws_ISO") for s in INST[nm] if id(s) in STEP]

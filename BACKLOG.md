@@ -277,5 +277,11 @@
 - [closed 2026-12-23] DansPC CAD setup behind (2026-12-23): re-run 8:25 PM ET with the saved parts, install check all OK, setup id a87adc09c79b = the plugin's; auto mode did not refuse it this time. -- claude-project-thread-77wzyj, 2026-12-23
 
 - 2026-12-23 [BKLG] one-board enclosure drawing: the engine lists the overall height (114.0) under dim_crossings, because its extension line crosses the extension line of the 297.3 width; it does so on either side of the view and no spec setting moves it (same on the 3-board drawing). Reported as a handbuilt-cad plugin problem; nothing to change here. -- Claude Code, 2026-12-23
+- [closed 2026-12-23] board B T1-T4 riser feet, M4 x 6 only 2.0 mm in (2026-12-23): M4 x 8 now, full 2.5 mm thread, ADR-2026-12-23-m4-terminal-screws
+- [closed 2026-12-23] board B T5-T8 lugs, M4 x 8 tip 1.73 mm above the heat sink (2026-12-23): M4 x 6 now, 3.73 mm; the model seats them on the real 1.0 lug, ADR-2026-12-23-m4-terminal-screws
+- 2026-12-23 [BKLG] the 'FIRST when the Fusion lock' line above: use the review package 20261224-0011 instead of 20261223-2155 (it has the M4 screw swap; steps unchanged). Rev G of the 3-board enclosure gets the same swap: its log row must also name T5-T8 lugs M4 x 6 (was x 8) and T1-T4 riser feet M4 x 8 (was x 6). -- Claude Code, 2026-12-23
+- 2026-12-23 [BKLG] board B T1-T4, both enclosures, already so in rev F: the live terminal pins end 1.48 mm and their solder pads about 0.90 mm from the edge of the grounded heat-sink pedestal (3-D, build model). That is over the 0.8 mm IEC floor with almost no margin and under UL's 1.6. When the heat sink is next revised, before the sink is ordered: trim the pedestal corners there, or run the gap pad past the pedestal edge, or coat it. docs/enclosure-v2c.md 7c. -- Claude Code, 2026-12-23
 
 ## Open questions
+
+- **N1 Harness list, T5-T8 screw text:** `harness/enclosure-connectors.csv` (B-T5 to B-T8) still says "M4 x 8 screw"; the enclosure now uses M4 x 6 there, and an M4 x 8 ends too close to the heat sink. The list is a master file, so its values need Dan's yes. No harness drawing shows the text. a) ⭐ change the four lines to M4 x 6 · b) leave the list as it is · c) other (needs owner yes; asked 2026-12-23). Checked: AGENTS.md role table, .claude/rules/00-state-protocol.md, DECISIONS.md - no answer
