@@ -1,0 +1,7 @@
+# Names the agent docs use on purpose though they are not files in this repo (workstation-core check_doc_paths.py).
+# Build output and a removed folder, named in the Never-do lines of .claude/rules/git-and-prs.md
+firmware/1
+firmware/2
+enclosure/v2b/
+# The app's log folder, made at run time (ui/dingoConfig/AGENTS.md)
+./logs
