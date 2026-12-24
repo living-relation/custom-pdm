@@ -285,6 +285,7 @@
 - 2026-12-24 [BKLG] heat-sink board bosses (14 x dia 6, they touch the board underside), both enclosures, already so in rev F: live +12 V copper under the solder mask runs 0.55 to 0.6 mm beside the boss, and one bare +12 V pad near each H1 is 0.97 mm away. A gap pad cannot cover this; look at it (boss diameter 5.5, or an insulating washer) when the heat sink is next revised. Measured from the board files. -- Claude Code, 2026-12-24
 - [closed 2026-12-24] board B T1-T4 pins and solder pads close to the pedestal edge (2026-12-23): all seven gap pads are cut larger and hang over the pedestals as insulation; no heat-sink change, ADR-2026-12-24-gap-pad-overhang
 - 2026-12-24 [BKLG] rev G of the 3-board enclosure: its log row must also name the larger gap pads CPDM-ENC-110-1 to -4 (35 x 15, 11.5 x 83, 24 x 11.5, 22 x 11.5). Both enclosures: before ordering the pad sheet, confirm Bergquist GP3000S30-0.040-02-0816 (or its current TGP 3000 number) is in stock; no shop page could be opened on 2026-12-24. -- Claude Code, 2026-12-24
+- 2026-12-24 [BKLG] both Fusion steps: use the review package 20261224-0340 (not 20261224-0011) and the refreshed OneDrive drop encl-fusion-in; its README lists the changed files: only the gap pads CPDM-ENC-110-1 to -4 are new, the heat sink CPDM-ENC-101-F1 is not. -- Claude Code, 2026-12-24
 
 ## Open questions
 
