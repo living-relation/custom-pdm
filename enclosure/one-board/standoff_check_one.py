@@ -3,7 +3,8 @@
    every other part; only the parts it clamps (PCB below, deck / carrier above) may touch, on its end faces;
 1b) bare hex comes nearer than 0.8 to a part on the board (IEC 60664-1 degree 3, damp dirt; the M6 terminals are live +12 V). The 6 long
    ones wear an insulating sleeve (N4): there the bare top is measured, and the sleeve itself must not touch anything;
-   the FOOT: the round seat of the hex (its size across flats) and the board's bare copper ring, on the board, 0.8 too. REPORTED, no
+   the FOOT: the round seat of the hex (its size across flats) and the board's bare copper ring, on the board, 0.8 too. This takes the
+   sleeve end as tight on the end chamfer; loose, the way under it is about 0.74 (docs/enclosure-v2c.md 7e). REPORTED, no
    fail: a corner under a sleeve that is cut short of the board (docs/enclosure-v2c.md 7e: trim it flush);
 1c) the small-head screw at board B H1: head and ring 0.8 from board parts and copper bars, thread, key access from above;
 2) the only solid overlap is not the stud in its own sink post (thread drawn at nominal diameter in a tap-drill hole);
