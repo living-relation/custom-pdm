@@ -21,4 +21,4 @@ Updated: 2026-12-24 -- claude (plugin-update thread): automatic workstation file
 - Backlog: BACKLOG.md
 - Latest_ADR: ADR-2026-12-24-plugin-update-switches, ADR-2026-12-24-bh1-small-head-screw, ADR-2026-12-24-n4-standoff-sleeve
 - Last_Cleanup: 2026-11-30 @ c6a78c9
-- Question_Counter: N5 (plugin-update thread: P2)
+- Question_Counter: N5
