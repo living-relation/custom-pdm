@@ -242,5 +242,8 @@
 
 - [closed 2026-12-23] K7 (which design Dan orders assembled): a = one-board, 2 main + input boards at JLCPCB (ADR-2026-12-23-one-board-order). -- lean-package thread, 2026-12-23
 - 2026-12-23 [BKLG] one-board order picked (K7 a): publish the enclosure copy CPDM-ENC-200-F1 + its drawing (DansPC / work PC job), live JLCPCB quote in Dan's browser, gerber zip made fresh at order time. -- lean-package thread, 2026-12-23
+- 2026-12-23 [BKLG] DansPC CAD setup is behind (stamp c8bcb095e9d8, plugin f6d13c867566): re-run handbuilt-cad setup from the clone C:\projects\active\handbuilt-cad with the saved parts and -NoPopup once the enclosure thread says no job of its runs there; then scripts/verify-install.sh. If auto mode refuses it, report it, no way around. -- claude-project-thread-77wzyj, 2026-12-23
+- 2026-12-23 [BKLG] moved from the trunk STATE (max 2 next lines): enclosure drawing stays unlocked until Dan says lock (E3 b); newest release is clerical revF.05 (models custom-pdm-enclosure-revF\revF.05); two handbuilt-cad drawing faults left on it: D / F triangles inside the BOM table at item 13, false line under one lid slot in the top view (reported as plugin problems). -- claude-project-thread-77wzyj, 2026-12-23
+- 2026-12-23 [BKLG] moved from the trunk STATE: press jig revB: publish to the models folder with its drawing re-run; Fusion import re-check of A / B (grown + notched outline) (BACKLOG 2026-12-01; heat model sizes done in PR #191). -- claude-project-thread-77wzyj, 2026-12-23
 
 ## Open questions
