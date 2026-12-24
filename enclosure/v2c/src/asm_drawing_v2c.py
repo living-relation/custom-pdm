@@ -68,7 +68,7 @@ items_of = lambda *pre: list(dict.fromkeys(no(nm) for nm in pick(*pre)))
 STD = items_of("standoffs-M3x25"); BARS = items_of("copper-bar", "copper-boss"); RISE = items_of("copper-risers", "carrier-", "ring-lugs")
 steps = [
     # STAGE heat-sink-sub
-    dict(no=1, title="SET SCREWS, GAP PADS, TIE MOUNTS", subtitle="SET SCREWS 5.0 INTO THE M3 SINK BOSSES; GAP PADS CENTERED ON THE RAISED BLOCKS WITHIN 0.4, TACKIER SIDE DOWN, CLEAR OF THE BOSSES; EDGES HANG OVER ON PURPOSE, DO NOT TRIM OR FOLD (NOTE 7); TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
+    dict(no=1, title="STUDS (SET SCREWS), GAP PADS, TIE MOUNTS", subtitle="SET SCREWS ARE THE STUDS FOR THE STANDOFFS OF STEP 5: 5.0 INTO THE THREADED BOSSES OF THE HEAT SINK (ITEM 1, NOT SCREWS). GAP PADS CENTERED ON THE RAISED BLOCKS WITHIN 0.4, TACKIER SIDE DOWN, CLEAR OF THE BOSSES; EDGES HANG OVER ON PURPOSE, DO NOT TRIM OR FOLD (NOTE 7); TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
          base=SINK, custom=mv(pick("standoff-studs-"), (0, 0, 40)) + mv(pick("gap-pads-"), (0, 0, 22)) + mv(pick("tie-points"), (0, 0, 22)) + mv(scr("tie"), (0, 0, 45))),
     dict(no=2, title="FAN-LEAD CORD GRIP, FANS, FAN SCREWS", subtitle="FAN SCREWS M3 x 16 INTO THE FAN WALL",
          base=SINK, custom=mv(pick("fan-lead-gland"), (0, 0, 30)) + mv(pick("fans-"), FAN) + mv(scr("fan"), FANS)),
@@ -104,6 +104,7 @@ steps = [
     dict(no=15, title="FEET AND FOOT SCREWS", subtitle="AFTER THE LID SCREWS: THE FEET COVER THE CORNER LID SCREWS",
          base=SINK + [no("lid")], custom=mv(pick("heat-sink-foot"), (0, 0, -45)) + mv(scr("feet"), (0, 0, -95))),
 ]
+assert steps[4]["no"] == 5 and steps[4]["title"].startswith("STANDOFFS"), "step 1 names step 5 as the standoff step"
 for st in steps: st["balloon_base"] = []
 # the two M4 lengths must land in the right steps (both rows hold screws of the board power terminals): step -> (length, count)
 _m4 = {st["no"]: sorted(PN_OF_NO[n] for n, s, _ in st["custom"] if PN_OF_NO[n].startswith("SSH-M4-0.7 x ") and " x 12 " not in PN_OF_NO[n]) for st in steps}
