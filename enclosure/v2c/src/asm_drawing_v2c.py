@@ -153,6 +153,8 @@ A270_NOTES = [f"ITEMS {_items(meta['a270'])}: ORDER AS STAINLESS CLASS A2-70 (IS
 PAD_NOTE = ["GAP PADS OVERHANG THE BLOCKS ON PURPOSE (INSULATION): DO NOT TRIM."]   # one line: sheet 1 has no room for more
 A270_NOTES += PAD_NOTE
 assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
+# note 8: known item, accepted for release and under review (docs/enclosure-v2c.md 7d "Not fixed by this", measured on the board files)
+A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK RUNS 0.55-0.6 BESIDE THE 14 HEAT SINK BOARD POSTS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT DEGREE 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source="custom-pdm-enclosure-v2c-F1-assembly.step",   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)
