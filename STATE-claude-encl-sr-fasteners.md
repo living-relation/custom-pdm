@@ -1,19 +1,19 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/encl-sr-fasteners
-Last_Verified_SHA: 1dc1fe8
-Updated: 2026-12-23 -- Claude Code (RESEARCH-SPARK-ENGR)
+Last_Verified_SHA: 7ed7417
+Updated: 2026-12-23 -- Claude Code (DansPC): one-board enclosure rebuilt with stainless screws, all checks passed, drawing made as a review copy
 
 ## Current Goal
-- Objective: enclosure F1 rev G: SR Fasteners stainless screws in the Fusion assembly, exported, released, PR merged; outside unchanged, nothing locked
-- Spec_Ref: docs/enclosure-v2c.md section 7b (torque recheck); handbuilt-cad CAD-RULES 22 / 30, DRAWING-RULES 43 / 104
+- Objective: enclosure sources with stainless screws on main; one-board CPDM-ENC-200-F1 ready for its Fusion step; outside unchanged, nothing locked
+- Spec_Ref: docs/one-board-plan.md, docs/enclosure-v2c.md section 7b
 
 ## Active Blocker
-- Status: BLOCKED
-- Detail: fusion-desktop lock held by claude-fusebox-thread (check-in 18:36 ET 2026-12-23); wait for the coordinator's message, then check the lock once
+- Status: NONE
+- Detail: the Fusion step waits for the work PC's fusion-desktop lock (BACKLOG 2026-12-23 "FIRST when the Fusion lock")
 
 ## Next Single Step
-- [NEXT] When the lock is free: TASK.md step 1, open the .f3z in SparkleBots and prove it equals rev F (conditions: BACKLOG 2026-12-23 go line). Staged input: C:\Users\Administrator\Projects\_scratch\encl-revG
+- [NEXT] Work PC, when the Fusion lock frees: one-board enclosure rev A in Fusion first, then the 3-board rev G (both BACKLOG 2026-12-23)
 
 ## Pointers
 - Branch_States: none
