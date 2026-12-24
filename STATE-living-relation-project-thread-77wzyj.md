@@ -18,4 +18,4 @@ Updated: 2026-12-23 -- claude-project-thread-77wzyj: close-out check, state rule
 ## Pointers
 - Branch_States: none
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-plugin-updates
+- Latest_ADR: ADR-2026-12-23-plugin-updates
