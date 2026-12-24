@@ -35,7 +35,14 @@ swap('REV_ROWS = [', 'REV_ROWS = [("A", "Initial")]\n', end='DRAWING_REV = ')
 swap('REV_MARKS = (', 'REV_MARKS = []\n', end='# after note 4')
 swap('title=f"ENCLOSURE ASSEMBLY {VAR}"', 'title=f"ENCLOSURE ASSEMBLY {VAR}, ONE-BOARD PCB"')
 swap('source="custom-pdm-enclosure-v2c-F1-assembly.step"', 'source=os.path.basename(meta["assembly"]["file"])')
-swap('title="BOARDS ON THE GAP PADS AND STUDS"', 'title="MAIN BOARD ON THE GAP PADS AND STUDS"')
+swap('title="BOARDS ON THE GAP PADS AND STUDS"', 'title="MAIN BOARD ON THE GAP PADS"')
+# standoffs with a built-in stud (Dan N3 b, 2026-12-24): no set screws in step 1, the standoffs go through the board in step 5
+swap('title="STUDS (SET SCREWS), GAP PADS, TIE MOUNTS", subtitle="SET SCREWS ARE THE STUDS', 'title="GAP PADS, TIE MOUNTS", subtitle="', end='GAP PADS CENTERED ON')
+swap('mv(pick("standoff-studs-"), (0, 0, 40)) + ', '')
+swap('assert steps[4]["no"] == 5', '', end='for st in steps: st["balloon_base"]')
+swap('F-F STANDOFFS SPUN ONTO THE STUDS;', 'STANDOFFS THROUGH THE BOARD INTO THE HEAT SINK POSTS, TURN BY THE HEX, MAX 0.3 N·m;')
+# one line: sheet 1 has no room for more
+swap('"SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES;', '"STANDOFFS AND THE SCREWS IN THEM: MAX 0.3 N·m. STUDS GO 6.2 DEEP."', end=',\n                   "BOARDS DRAWN')
 swap('MODEL: build_v2c.py (build123d)', 'MODEL: build_one.py (build123d)')
 swap('THE STEP FILES GOVERN."] + A270_NOTES',
      'THE STEP FILES GOVERN."] + A270_NOTES + ([] if RELEASED else ["REVIEW COPY, NOT RELEASED."])')

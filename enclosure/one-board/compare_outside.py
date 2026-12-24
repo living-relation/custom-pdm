@@ -1,6 +1,6 @@
-"""Prove that the one-board enclosure copy differs from the 3-board enclosure in the main boards only (Dan 2026-12-18: nothing on the
-outside or the look changes). Reads two finished runs of the same source: the 3-board run and the one-board run (meta.json, brep/,
-xref/Parts). For every item but the main boards: same part number, same placements, same colour, and the same shape (solids,
+"""Prove that the one-board enclosure copy differs from the 3-board enclosure in the main boards and the board standoffs only (Dan
+2026-12-18: nothing on the outside or the look changes; Dan 2026-12-24, N3 b: standoffs with a built-in stud, inside the box). Reads two finished runs of the same source: the 3-board run and the one-board run (meta.json, brep/,
+xref/Parts). For every item but those: same part number, same placements, same colour, and the same shape (solids,
 volume, area, bounding box; for the outside parts also the volume of the symmetric difference). FAILS (exit 1) on any difference.
 
 usage: $CAD_PY compare_outside.py <3-board run>/F1 <one-board run>/F1   -> <one-board run>/F1/compare_outside.json
@@ -13,6 +13,10 @@ from build123d import import_brep
 
 A, B = sys.argv[1:3]
 BOARDS_A, BOARDS_B = {"board-A1", "board-A2", "board-B"}, {"board-ONE"}
+# N3 b: old standoff + set screw items -> new standoff item, same places
+STAND = {"standoffs-M3x25-MF": ("standoffs-M3x25-FF", "standoff-studs-M3x12-deck", 6), "standoffs-M3x8-MF-carrier": ("standoffs-M3x8-FF-carrier", "standoff-studs-M3x10-carrier", 2)}
+BOARDS_A |= {o for v in STAND.values() for o in v[:2]}
+BOARDS_B |= set(STAND)
 # what can be seen or touched from outside (the rest is inside the lid; it is compared too)
 OUTSIDE = ("lid", "heat-sink", "fans-", "vendor-X", "vendor-plug", "usb", "panel-", "fan-lead-gland", "copper-boss", "screws_ISO4762-M3x12_feet",
            "screws_ISO4762-M4x12_lid", "screws_ISO4762-M6x10")
@@ -20,7 +24,12 @@ ma, mb = (json.load(open(os.path.join(d, "meta.json"))) for d in (A, B))
 pa, pb = ma["placements"], mb["placements"]
 fails, rows = [], []
 if set(pa) - set(pb) != BOARDS_A or set(pb) - set(pa) != BOARDS_B:
-    fails.append(f"items differ beyond the boards: only 3-board {sorted(set(pa) - set(pb))}, only one-board {sorted(set(pb) - set(pa))}")
+    fails.append(f"items differ beyond the boards and standoffs: only 3-board {sorted(set(pa) - set(pb))}, only one-board {sorted(set(pb) - set(pa))}")
+else:
+    for new, (ff, stud, qty) in STAND.items():      # the same XY places and count as both parts they replace
+        xy = [sorted((round(m[3], 4), round(m[7], 4)) for m in p[n]["m"]) for p, n in ((pb, new), (pa, ff), (pa, stud))]
+        if len(xy[0]) != qty or xy[0] != xy[1] or xy[0] != xy[2]:
+            fails.append(f"{new}: places differ from {ff} / {stud}: {xy}")
 
 
 def geom(s):
@@ -52,7 +61,7 @@ for k in ("lid_bbox", "sink_bbox", "footprint", "overall_no_plugs", "screws", "m
     if ma[k] != mb[k]:
         fails.append(f"meta {k}: {ma[k]} vs {mb[k]}"[:300])
 json.dump(dict(three_board=A, one_board=B, items=rows, fails=fails), open(os.path.join(B, "compare_outside.json"), "w"), indent=1)
-print(f"compared {len(rows)} items ({sum(r['outside'] for r in rows)} seen from outside); boards swapped {sorted(BOARDS_A)} -> {sorted(BOARDS_B)}")
+print(f"compared {len(rows)} items ({sum(r['outside'] for r in rows)} seen from outside); boards and standoffs swapped {sorted(BOARDS_A)} -> {sorted(BOARDS_B)}")
 print("largest difference: box", max(r["bbox_diff_mm"] for r in rows), "mm, volume", max(r["volume_diff_mm3"] for r in rows), "mm3, area", max(r["area_diff_mm2"] for r in rows), "mm2")
 for f in fails:
     print("FAIL", f)

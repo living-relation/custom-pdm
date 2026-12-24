@@ -207,7 +207,7 @@ Allowable = Bossard maximum at friction 0.1 (lowest realistic, lubricated; 90 % 
 - Plain 18-8 is the real risk: McMaster 91292A135 (M6 x 16, 18-8) states 70,000 psi (483 MPa) and no property class, under A2-70 (700 MPa) and just under A2-50 (500 MPa). At friction 0.2 it would just hold (4.6 and 1.35 N*m). SR Fasteners' number says 18-8 and no class, so the class must be ordered on purpose.
 - Clamp load at the same 3.9 N*m (computed, Kellermann-Klein; Bossard's table agrees): 3.3 kN for zinc at friction 0.14 (ASSUMED), 1.7 kN for dry stainless at 0.3, 4.4 kN lubricated at 0.1. M4 at 1.2 N*m: 1.5 / 0.8 / 2.0 kN. So dry stainless can halve the clamp load on the copper. Wurth gives no minimum clamp load for the current rating: electrical adequacy is NOT proven either way.
 - No maker figure exists here (not found) for: M6 x 10 in the copper boss, M4 x 8 in the riser seats, Phoenix 3240083, ruthex inserts, 94868A standoffs. Bossard A2-70 / A2-50 maximums at 0.1: M2.5 0.46 / 0.22, M3 0.80 / 0.37, M4 1.85 / 0.86, M6 6.3 / 2.9 N*m (the screw only, not the copper, aluminium, brass or plastic it goes into).
-- Galling: stainless in stainless is only the M3 screws and M3 set screws in the 94868A standoffs. Lubricate or anti-seize, clean threads, slow and steady, no impact driver (Bossard, Nord-Lock). No universal torque reduction (Fabory): use the friction-0.1 column when lubricated. Nothing found on stainless in copper or brass.
+- Galling: stainless in stainless is only the M3 screws and M3 set screws in the 94868A standoffs. (One-board: only the 8 M3 screws in the tops of the standoffs, section 7e.) Lubricate or anti-seize, clean threads, slow and steady, no impact driver (Bossard, Nord-Lock). No universal torque reduction (Fabory): use the friction-0.1 column when lubricated. Nothing found on stainless in copper or brass.
 - **Screw-in depth (ADR-2026-12-23-m6-depth):** Wurth 7461084 (data sheet and maker STEP): blind M6, thread 9.0 mm minimum, full-width bore 11.5 deep. The build stops if these numbers change:
 
 | M6 joint into the terminal | Under the head / above the terminal | Length | In the thread | Below the tip | Until rev F |
@@ -298,6 +298,26 @@ So the electrical minimum was already met; the gap was only short of our own 2.0
 - Rejected: notches in the pedestals (stop 0.07-0.20 mm from the power chips' pads and do nothing for the masked copper); polyimide or Formex strip (an extra part and step); pads larger only at T1-T4.
 
 Sources, read 2026-12-24: https://datasheets.tdx.henkel.com/BERGQUIST-GAP-PAD-TGP-3000-en_GL.pdf (April 2021); Bergquist selection guide, Gap Pad tolerances (https://www.farnell.com/datasheets/57348.pdf, undated); https://www.we-online.com/components/products/datasheet/74650074R.pdf (rev 002.002); https://www.ti.com/lit/pdf/slup419 pp. 7-8. IEC values beyond TI's from a 2018 committee draft of edition 3 on beama.org.uk, IPC values from Altair and Sierra Circuits pages (https://help.altair.com/pollex/topics/pollex/verification/dfe_ipc_material_r.htm, https://www.protoexpress.com/blog/ipc-2221-circuit-board-design/): second-hand, the standards themselves were not read.
+
+## 7e. One-board enclosure: standoffs with a built-in stud (2026-12-24, Dan N3 b, ADR-2026-12-24-stud-standoff-parts)
+
+Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on set screws. The 8 set screws are gone; each standoff now screws through the board into the heat-sink post.
+
+| Place | Part | Hex | Body | Stud | Thread in the post | Thread for the screw on top |
+|---|---|---|---|---|---|---|
+| Input deck x6 (B H5, H6; A1 H1, H4; A2 H1, H4) | Keystone 24294, stainless | 5.0 | 25 | 8.0 | 6.23 (was 5.0) | 8.0; the M3 x 8 goes 5.0 in |
+| OUT1-4 carrier x2 (B H2, H4) | Ettinger 005.13.908, 1.4305 | 5.5 | 8 | 8.0 | 6.23 (was 5.0) | 5.0; the M3 x 6 goes 4.2 in |
+
+- **Thread in the post:** stud 8.0 less the 1.77 board = 6.23 = 2.1 D, the same as the M3 x 8 board screws in the same posts. The 1.5 D rule holds without an exception. The tap is 6.5 deep, drill 8.0. Ettinger's stud tolerance is +/-0.15: the longest stud on a thin board reaches about 6.5, where the stud's 0.4 tip chamfer has no thread and the drill still has 1.5 left.
+- **Strength (computed):** pulling the thread out of the aluminium takes about 4.8 kN (6061-T6, tensile 260 MPa ASSUMED minimum, shear 0.6 of it, 5.5 mm of full thread, internal shear area by the usual ISO / FED-STD-H28 formula). The stud breaks first, at about 1.7-1.9 kN (undercut dia 2.2 h13, 1.4305 at 500 MPa ASSUMED minimum): margin about 2.5 for the heat sink.
+- **Torque: max 0.3 N*m, our figure.** Neither maker publishes one. Bossard's A2-50 maximum for M3 is 0.37 at friction 0.1 (section 7b); the undercut stud is thinner than a full M3, so less. At 0.3: about 0.7 kN of clamp load and about 250 MPa in the smallest undercut. The M3 screw in the top of a standoff has the same maximum, because tightening it also turns the standoff; when undoing it, hold the hex where a wrench reaches.
+- **Hex beside the pad:** the board pads are dia 5.7. Hex corners reach 2.89 (5.0) and 3.18 (5.5) from the hole centre; the nearest copper is 3.20 (a +3V3 track at A1 / A2 H1) and 3.60 (carrier holes). The flat seat is about as wide as the hex across flats, inside the pad.
+- **CAD:** drawn from the makers' published sizes, not maker CAD (vendor/README.md). End chamfers are ASSUMED. The Keystone STEP can replace the drawn part once it is at hand; Ettinger has none.
+- **Heat-sink subassembly:** CPDM-ENC-220-F1 = CPDM-ENC-120-F1 without the 8 set screws. A new number because the 3-board enclosure still uses 120.
+- **Buying:** Ettinger sells 005.13.908 in packs of 100 (39.10 EUR, read 2026-12-24); 2 are needed.
+- **Checks so far (2026-12-24, one-board build):** clash, screw heads, access, wires, lugs, BOM / part files, machining 9 of 9 and outside-unchanged pass. OPEN when this line was written: driver room over each hex (standoff_check_one.py), the redrawn sheets, and the 3-board before / after compare.
+
+Sources, read 2026-12-24: the Keystone and Ettinger pages in `enclosure/v2c/vendor/README.md`; Bossard as in section 7b.
 
 ## 8. Open items
 

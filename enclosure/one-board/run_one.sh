@@ -27,6 +27,8 @@ echo "== one-board F1"; grep -v ' 0.0 mm3' "$L/show_check_F1.log" | head -60
 grep -E 'head rule|lug_' "$L/lugcheck_v2c_F1.log"; tail -3 "$L/bomcheck_v2c_F1.log"; tail -2 "$L/access_v2c_F1.log"; tail -3 "$L/wirecheck_v2c_F1.log" | cut -c1-400; grep 'rc=' "$L/cnc_F1.log"
 # 3) nothing but the boards differs from the 3-board enclosure: BASE = a finished 3-board run folder of the same source (<RUN_DIR>/F1)
 if [ -n "${BASE:-}" ]; then "$CAD_PY" "$SCR/one/compare_outside.py" "$BASE" "$RUN_DIR/F1" > "$L/compare_outside_F1.log" 2>&1; echo "rc=$?" >> "$L/compare_outside_F1.log"; grep -a 'compared\|largest\|FAIL\|fails\|rc=' "$L/compare_outside_F1.log"; fi
+# 3b) the standoffs with a built-in stud (Dan N3 b): hex at any turn, thread in the post, overlaps, driver room
+"$CAD_PY" "$SCR/one/standoff_check_one.py" "$RUN_DIR/F1" > "$L/standoff_check_F1.log" 2>&1; echo "rc=$?" >> "$L/standoff_check_F1.log"; grep -a 'FAIL\|fails\|Error\|rc=' "$L/standoff_check_F1.log"
 # 4) the assembly drawing package (enclosure/one-board/asm_drawing_one.py)
 ( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" "$SCR/one/asm_drawing_one.py" F1 ) > "$L/asm_drawing_one_F1.log" 2>&1; echo "asm_drawing rc=$?"
 echo ALLDONE
