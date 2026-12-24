@@ -9,7 +9,7 @@ import json
 import os
 import sys
 
-from build123d import import_brep
+from build123d import Compound, import_brep
 
 A, B = sys.argv[1:3]
 BOARDS_A, BOARDS_B = {"board-A1", "board-A2", "board-B"}, {"board-ONE"}
@@ -17,7 +17,8 @@ BOARDS_A, BOARDS_B = {"board-A1", "board-A2", "board-B"}, {"board-ONE"}
 STAND = {"standoffs-M3x25-MF": ("standoffs-M3x25-FF", "standoff-studs-M3x12-deck", 6), "standoffs-M3x8-MF-carrier": ("standoffs-M3x8-FF-carrier", "standoff-studs-M3x10-carrier", 2)}
 BOARDS_A |= {o for v in STAND.values() for o in v[:2]}
 SLEEVE = ("standoff-sleeves-M3x25", "standoffs-M3x25-MF")      # N4 default: insulating sleeve on the 6 long standoffs, one-board only
-BOARDS_B |= set(STAND) | {SLEEVE[0]}
+SMALL, M3B = "screws_SNSS-M3x8_board", "screws_ISO4762-M3x8_board"      # board B H1: small-head screw in place of one M3 x 8 board screw
+BOARDS_B |= set(STAND) | {SLEEVE[0], SMALL}
 # what can be seen or touched from outside (the rest is inside the lid; it is compared too)
 OUTSIDE = ("lid", "heat-sink", "fans-", "vendor-X", "vendor-plug", "usb", "panel-", "fan-lead-gland", "copper-boss", "screws_ISO4762-M3x12_feet",
            "screws_ISO4762-M4x12_lid", "screws_ISO4762-M6x10")
@@ -34,6 +35,15 @@ else:
 
     if pb[SLEEVE[0]]["m"] != pb[SLEEVE[1]]["m"]:
         fails.append("sleeves are not on the long standoffs")
+    one = pb[SMALL]["m"]
+    if len(one) != 1 or sorted(pb[M3B]["m"] + one) != sorted(pa[M3B]["m"]):
+        fails.append("board screws: the small-head screw does not replace exactly one M3 x 8 at the same place")
+    at = [round(one[0][k], 3) for k in (3, 7, 11)]
+    gone = [s for s in ma["screws"] if s["grp"] == "board" and [round(v, 3) for v in s["at"]] == at]
+    if len(gone) != 1:
+        fails.append(f"board screws: {len(gone)} rows at {at}")
+    ma["screws"] = [s for s in ma["screws"] if s not in gone]
+    pa[M3B]["m"] = pb[M3B]["m"]          # compared above; its shape is compared as one part below
 
 
 def geom(s):
@@ -49,6 +59,8 @@ for n in sorted(set(pa) & set(pb)):
         fails.append(f"{n}: colour differs")
     f = n.replace(" ", "_") + ".brep"
     a, b = (import_brep(os.path.join(d, "brep", f)) for d in (A, B))
+    if n == M3B:                         # leave the replaced screw out of the 3-board shape
+        a = Compound([s for s in a.solids() if abs(s.bounding_box().center().X - at[0]) > 0.01 or abs(s.bounding_box().center().Y - at[1]) > 0.01])
     ga, gb = geom(a), geom(b)
     d = max(abs(x - y) for x, y in zip(ga[3:], gb[3:]))
     dv, da = abs(ga[1] - gb[1]), abs(ga[2] - gb[2])

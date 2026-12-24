@@ -36,6 +36,7 @@ swap('REV_MARKS = (', 'REV_MARKS = []\n', end='# after note 4')
 swap('title=f"ENCLOSURE ASSEMBLY {VAR}"', 'title=f"ENCLOSURE ASSEMBLY {VAR}, ONE-BOARD PCB"')
 swap('source="custom-pdm-enclosure-v2c-F1-assembly.step"', 'source=os.path.basename(meta["assembly"]["file"])')
 swap('title="BOARDS ON THE GAP PADS AND STUDS"', 'title="MAIN BOARD ON THE GAP PADS"')
+swap('subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES"', 'subtitle="BOARD SCREWS M3 x 8 INTO THE SINK BOSSES. THE ONE WITH THE SMALL HEAD (4.5) GOES BESIDE THE +12 V TERMINAL OF BOARD SECTION B, NOWHERE ELSE: MAX 0.3 N·m"')
 # standoffs with a built-in stud (Dan N3 b, 2026-12-24): no set screws in step 1, the standoffs go through the board in step 5
 swap('title="STUDS (SET SCREWS), GAP PADS, TIE MOUNTS", subtitle="SET SCREWS ARE THE STUDS', 'title="GAP PADS, TIE MOUNTS", subtitle="', end='GAP PADS CENTERED ON')
 swap('mv(pick("standoff-studs-"), (0, 0, 40)) + ', '')

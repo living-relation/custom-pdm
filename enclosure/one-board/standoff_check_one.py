@@ -3,8 +3,9 @@
    every other part; only the parts it clamps (PCB below, deck / carrier above) may touch, on its end faces;
 1b) bare hex comes nearer than 0.8 to a part on the board (IEC 60664-1 degree 3, damp dirt; the M6 terminals are live +12 V). The 6 long
    ones wear an insulating sleeve (N4): there the bare top is measured, and the sleeve itself must not touch anything;
-   REPORTED, no fail: the FOOT. The board's bare copper ring under every standoff (dia 5.7) and the cut end of the sleeve stay
-   0.55-0.58 from the terminal at A1 H1 / A2 H1; only a board change helps (docs/enclosure-v2c.md 7e);
+   the FOOT: the round seat of the hex (its size across flats) and the board's bare copper ring, on the board, 0.8 too. REPORTED, no
+   fail: a corner under a sleeve that is cut short of the board (docs/enclosure-v2c.md 7e: trim it flush);
+1c) the small-head screw at board B H1: head and ring 0.8 from board parts and copper bars, thread, key access from above;
 2) the only solid overlap is not the stud in its own sink post (thread drawn at nominal diameter in a tap-drill hole);
 3) the stud gives less than 1.5 D of thread in the post, or runs past the tap;
 4) a nut driver cannot reach it from above when it is fitted (drawing step 5: only the sink group, the board, T5-T8 lugs are in).
@@ -29,7 +30,9 @@ IN_BEFORE = ("heat-sink", "gap-pads", "tie-points", "fans-", "fan-lead-gland", "
              "screws_ISO4762-M3x8_board", "screws_ISO4762-M3x16_fan", "screws_ISO7380")
 PART_GAP = 0.8        # bare hex corner at any turn to any part on the board
 SLEEVE, SLV_L, SLV_W, SLV_GAP = "standoff-sleeves-M3x25", 19.0, 0.30, 0.1   # on standoffs-M3x25-MF; wall = the maker's nominal, full
-RING_D = 5.7          # bare copper ring of the board's M3 holes (MountingHole_3.2mm_M3_ISO7380_Pad, no solder mask), touches the standoff
+RING_D = {"A1 H1": 4.6, "A2 H1": 4.6, "B H1": 4.6}   # bare copper ring (no solder mask) at the holes beside the +12 V terminals, PR 225; 5.7 at every other hole
+RING_AT = {"A1 H1": (118.216, -54.864), "A2 H1": (192.606, -54.864), "B H1": None}
+SMALL = "screws_SNSS-M3x8_board"
 fails, rows = [], []
 # the board is one item of many solids: the bare PCB (largest footprint) and one or more per part; only the parts count here
 SOL = [(o, o.bounding_box()) for n, o0 in B.items() if n.startswith("board-") for o in o0.solids()]
@@ -67,7 +70,12 @@ for nm, (af, L, qty, above) in KINDS.items():
         ring = lambda r, z, h: Solid.make_cylinder(r, h, Plane(origin=(x, y, z)))
         bare = ring(R, ZT + SLV_L, L - SLV_L - 0.01) if sleeved else swept
         comp, cq = min(((dist(bare, o), q) for o, q in close), key=lambda k: k[0])
-        foot = min(dist(ring(max(R, RING_D / 2), ZT, 0.01), o) for o, q in close)      # hex corner or board ring, whichever is wider
+        hole = next((k for k, v in RING_AT.items() if v and math.dist(v, (x, y)) < 0.01), None)
+        seat = max(af / 2 if sleeved else R, RING_D.get(hole, 5.7) / 2)
+        foot = min(dist(ring(seat, ZT, 0.01), o) for o, q in close)
+        short = min(dist(ring(R, ZT + 0.3, 0.01), o) for o, q in close)
+        if hole and foot < PART_GAP:
+            fails.append(f"{at}: foot {foot:.2f} from a part")
         slv = None
         if sleeved:
             sc = ring(R + SLV_W, ZT + 0.01, SLV_L - 0.01)
@@ -105,12 +113,29 @@ for nm, (af, L, qty, above) in KINDS.items():
         if 2 * free < DRIVER_OD:
             fails.append(f"{at}: driver room dia {2 * free:.1f} ({fn}), {DRIVER_OD} wanted")
         rows.append(dict(item=nm, at=[round(x, 3), round(y, 3)], thread_in_post=round(thread, 3), tap_left=round(TAP - thread, 3), hex_any_turn_gap=round(gap, 3),
-                         nearest=near, bare_gap=round(comp, 3), board_part=part, sleeve_gap=None if slv is None else round(slv, 3), foot_gap=round(foot, 3), overlaps=over, driver_free_dia=round(2 * free, 2), driver_limit=fn))
+                         nearest=near, bare_gap=round(comp, 3), board_part=part, sleeve_gap=None if slv is None else round(slv, 3), foot_gap=round(foot, 3), corner_if_sleeve_short=round(short, 3), overlaps=over, driver_free_dia=round(2 * free, 2), driver_limit=fn))
         print(rows[-1])
 json.dump(dict(rows=rows, fails=fails), open(os.path.join(OUT, "standoffs.json"), "w"), indent=1)
 for f in fails:
     print("FAIL", f)
-low = [r for r in rows if r["foot_gap"] < PART_GAP]
-print(f"OPEN (board ring, no fail): foot under {PART_GAP} at", [(r["at"], r["foot_gap"]) for r in low])
-print("standoffs", len(rows), "fails:", len(fails))
+# ---- the small-head screw at board B H1 ----
+sb = B[SMALL].solids()
+if len(sb) != 1:
+    fails.append(f"{SMALL}: {len(sb)} solids")
+s = sb[0]; b = s.bounding_box(); x, y = b.center().X, b.center().Y
+head = Solid.make_cylinder(b.size.X / 2, b.max.Z - ZT, Plane(origin=(x, y, ZT)))
+rg = Solid.make_cylinder(RING_D["B H1"] / 2, 0.01, Plane(origin=(x, y, ZT)))
+near = [o for o, q in PARTS if q.min.X < x + 15 and q.max.X > x - 15 and q.min.Y < y + 15 and q.max.Y > y - 15]
+hg, rgap = min(dist(head, o) for o in near), min(dist(rg, o) for o in near)
+others = min((round(dist(head, o), 3), n) for n, o in B.items() if n != SMALL and not n.startswith("board-"))
+key = Solid.make_cylinder(2.25, 120.0, Plane(origin=(x, y, b.max.Z + 0.05)))
+block = [n for n, o in B.items() if n != SMALL and n.startswith(IN_BEFORE) and dist(key, o) < 0.05]
+over = {n: round(vol(s.intersect(o)), 2) for n, o in B.items() if n != SMALL and dist(s, o) < 1e-4}
+over = {n: v for n, v in over.items() if v > 1e-3}
+small = dict(at=[round(x, 3), round(y, 3)], head_dia=round(b.size.X, 2), head_gap=round(hg, 3), ring_gap=round(rgap, 3), nearest_other=others, thread_in_post=round(ZB - b.min.Z, 3), overlaps=over, key_blocked_by=block)
+print(small)
+if min(hg, rgap) < PART_GAP or others[0] < 0.5 or not 4.5 <= ZB - b.min.Z <= TAP or block or set(over) != {"heat-sink"}:
+    fails.append(f"small-head screw: {small}")
+rows.append(dict(item=SMALL, **small))
+print("standoffs", len(rows) - 1, "+ small-head screw, fails:", len(fails))
 sys.exit(1 if fails else 0)
