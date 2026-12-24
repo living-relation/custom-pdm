@@ -7,7 +7,7 @@ alwaysApply: true
 
 # Git, branches and PRs
 
-Enforcer: CI `state-check`, `state-fresh`, `no-claude-md`, `pr-base-watch`, `registry-check`; hooks; none yet for the rest.
+Enforcer: CI `state-check`, `state-fresh`, `pr-closeout`, `no-claude-md`, `pr-base-watch`, `registry-check`; hooks; none yet for the rest.
 
 - Private remote (Dan, 2026-11-10): work on a feature branch, run the checks, push, open a PR, merge when green (agents merge their own PRs when green, fix-ups included; Dan 2026-11-08), then bring local `main` level with `origin/main`. Pulls are fast-forward only; never force-push; never `--no-verify`.
 - Worktrees (Dan, 2026-11-11): every worktree lives inside the repo root, `C:\projects\active\custom-pdm\.claude\worktrees\<job>` (git-ignored), never beside it in `C:\projects\active`.

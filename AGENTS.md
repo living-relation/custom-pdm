@@ -8,7 +8,7 @@ Custom PDM: two board A + one board B on dingoPDM (MIT: keep its licence notice 
 3. Live state in this repo (workstation decision 2026-11-22; ADR-2026-11-23-state-in-repo): on `main` read `STATE.md` at the repo root; on a branch or worktree this branch's `STATE-<slug>.md` at the worktree root (committed on the branch); `BACKLOG.md` and `archives/` at the repo root. `python <Projects>\active\workstation\scripts\state\state_paths.py --repo .` prints the state folder and the store notes folder.
 4. Project memory: <Projects>\_claude\Claude Projects\Working Memory\memory\custom-pdm\INDEX.md (notes only: preferences, tool gotchas, cross-project facts; no status). Never commit memory files. `<Projects>` is the PC's projects root (DansPC `C:\projects`).
 
-No HANDOFF or handoffs/ files; STATE-<slug>.md is the handoff. A PR's last commit archives the state file (`state_manager.py archive-branch`; CI `state-files-gate`).
+No HANDOFF or handoffs/ files; STATE-<slug>.md is the handoff. A PR's last commit archives the state file (`state_manager.py archive-branch`; CI `state-files-gate`, `pr-closeout`: the PR body also needs a `State:` line).
 Store unreachable (PC offline, cloud session): live state is still in the repo; only notes are missing.
 
 ## Role table

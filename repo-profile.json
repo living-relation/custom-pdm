@@ -29,10 +29,10 @@
     "ui": null
   },
   "template_id": "1dc4dd28c050",
-  "status_board": {
-    "url": "https://claude.ai/artifact/R3ACgmBB7hRYUd4GX7SJvj",
-    "template": "c47a38989d12",
-    "made": "2026-12-23",
-    "plain": true
-  }
+  "status_boards": [
+    {
+      "board": "cd860f6af1ef",
+      "made": "2026-12-23"
+    }
+  ]
 }
