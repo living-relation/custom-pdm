@@ -25,7 +25,8 @@ share every part except the main boards (same STEP content), so there is ONE par
 the top assembly for each enclosure (ASMS below; which one: meta.json "assembly" name). A part is one design for both assemblies.
 The older loose parts in Custom PDM Enclosure / Parts are not used and never written. fusion_designs.json (IDS, in git) keeps the
 folder and design ids and the STEP content hash each design holds: a later run finds the same designs and versions only what changed.
-Swap a changed part (example: heat sink CPDM-ENC-101-F1): new STEP into REL/Parts + new part_geom.json, close the assemblies,
+Swap a changed part (example: heat sink CPDM-ENC-101-F1): the SAME new STEP into Parts and its part_geom.json entry into the REL folders
+of BOTH enclosures first (they feed one design: a stale copy in the other REL would save the old part as the newest version), close the assemblies,
 sync_parts, build_subassembly, sr_clear + sr_place sub, then per top assembly build_assembly, sr_clear + sr_place top (the screws'
 joints hold edges of the old version), sr_verify, compare_tree, check_refs, export_step.
 Reads REL: Parts/<PN>.stp, BOM-v2c-F1.csv, check/meta.json (placements 4x4 row-major mm; subassemblies; screws),
