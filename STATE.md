@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 684a655
-Updated: 2026-12-24 -- one-board thread (cloud), via its PR: H1 rings 4.6 mm
+Updated: 2026-12-24 -- claude-project-thread-50twhj: one-board order files final again after PR #225 (order steps re-read, NOT FINAL note removed); before that, 2026-12-24 -- one-board thread (cloud), via its PR: H1 rings 4.6 mm
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
