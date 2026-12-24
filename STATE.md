@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 727badd
-Updated: 2026-12-24 -- Claude Code (DansPC): one-board enclosure has insulating sleeves and a small-head screw beside the +12 V terminals (N4 default taken); before that, 2026-12-24 -- claude-project-thread-50twhj: one-board order files final again after PR #225
+Last_Verified_SHA: 3d2c5f2
+Updated: 2026-12-24 -- claude (plugin-update thread): automatic workstation file updates are on for this repo; the DansPC update switches and CAD setup re-run wait for Dan (P1, BACKLOG); before that, one-board enclosure sleeves and small-head screw (PR #227)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -19,6 +19,6 @@ Updated: 2026-12-24 -- Claude Code (DansPC): one-board enclosure has insulating 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-bh1-small-head-screw, ADR-2026-12-24-n4-standoff-sleeve, ADR-2026-12-24-stud-standoff-parts
+- Latest_ADR: ADR-2026-12-24-plugin-update-switches, ADR-2026-12-24-bh1-small-head-screw, ADR-2026-12-24-n4-standoff-sleeve
 - Last_Cleanup: 2026-11-30 @ c6a78c9
-- Question_Counter: N5
+- Question_Counter: N5 (plugin-update thread: P2)
