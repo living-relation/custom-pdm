@@ -15,6 +15,11 @@ JLCPCB's live stock (needs your login).
 
 ## One-board main board (the order Dan picked; 2 assembled = 1 PDM + 1 spare)
 
+> **NOT FINAL (2026-12-24): do not upload the one-board files yet.** The enclosure check measured the bare grounded
+> rings at three screw holes (A1 H1, A2 H1, B H1) 0.583 mm from the bare +12 V M6 terminals (project target 0.8 mm).
+> The one-board design thread confirms and fixes it; the Gerber zip, BOM and CPL are then made fresh from the settled
+> board, and this note is removed (BACKLOG 2026-12-24).
+
 Source for every value: `hardware/fab/one-board/fab-notes.md`. Landed estimate for both orders together: about
 USD 1,200 (`docs/assembled-order-plan.md`, 2026-12-23; not a quote: the live page gives the real price).
 
