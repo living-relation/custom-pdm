@@ -13,9 +13,9 @@ Updated: 2026-12-24 -- Claude Code (DansPC)
 - Detail: none
 
 ## Next Single Step
-- [NEXT] enclosure/v2c/src/build_v2c.py: larger gap pad cuts (35x15, 11.5x83, 24x11.5, 22x11.5) with a guard, then rebuild both enclosures and run all checks (order and numbers: TASK.md)
+- [NEXT] check both rebuilt enclosures (WSL ~/scratch/encT14v = 3-board, ~/scratch/encT14o = one-board, made by scratch both.sh) and compare them with the old OneDrive drop before replacing it (TASK.md step 5 on)
 
 ## Pointers
 - Branch_States: none
 - Backlog: BACKLOG.md
-- Latest_ADR: none
+- Latest_ADR: ADR-2026-12-24-gap-pad-overhang
