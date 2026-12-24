@@ -74,3 +74,21 @@ NextPCB (hole tolerance +-0.075 mm fails the press-fit spec): `docs/assembly-opt
 - Kept as JLCPCB's order-time confirmation: press-fit hole 1.475 mm +-0.05 mm and hole-wall copper (Wurth wants
   25-60 um, JLCPCB publishes an 18 um average): it is in the PCB remark of each fab note, so no separate pre-order
   message is needed.
+
+## 5. Why not ONE assembled big board? (Dan, 2026-12-23 ET)
+
+- JLCPCB assembles 2 boards at least (Economic 2-50, Standard 2-80,000), so the one-board lot is 2 main boards.
+  The second board adds about $253 before duty (parts $249, fees $4), about **$342 with 35 % duty**. A single at
+  JLCPCB would be about $856 landed; it cannot be ordered.
+- PCBWay assembles 1 piece. Read from its public calculators on 2026-12-23 ET (no account, no upload):
+  bare one-board 260.5 x 96.8 mm, 4 layers, TG150-160, ENIG, 5 pcs (its least) **$140.71** (+ DHL $40.28);
+  assembly service, 1 big board (49 unique parts, 441 SMD parts, 3 QFP, 11 through-hole parts) **$119.69**
+  (2 boards $188.41); 3 input boards (7 unique, 135 SMD, 3 through-hole) **$29**. PCBWay marks the assembly
+  price "subject to our review" and "Customs duties and VAT are not included".
+- ASSUMED: parts for 1 PDM $270-325 (LCSC prices of section 2 plus up to 20 % turnkey markup; PCBWay prices
+  parts only after a BOM upload), bare input boards about $30, duty 47.5 % (August 2026 estimate, billed by the
+  courier), shipping about $40. Total about **$900-1,000** for one PDM with no spare, against about $1,200 for
+  two main boards at JLCPCB.
+- MacroFab and other US no-minimum houses publish no prices: a real price needs an account and the files
+  uploaded (not done).
+- Default until Dan answers K7: the JLCPCB lot of 2 stays the recommendation (a spare for about $340, firmer price).
