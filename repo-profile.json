@@ -12,6 +12,7 @@
   "branch_owners": [
     "living-relation"
   ],
+  "auto_update": "on",
   "autopilot": {
     "tracker": "github",
     "spec_home": "github-issues",
