@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: cb0bf07
-Updated: 2026-12-24 -- claude (plugin-update thread): question P1 (automatic setup updates) now covers both PCs; before that, one-board enclosure CPDM-ENC-200-F1 rev A released (Fusion v7, custom-pdm-enclosure-one-board-revA), 3-board rev G on hold
+Updated: 2026-12-24 -- Claude (cloud thread): rev A known gaps logged as ADR-2026-12-24-rev-a-known-gaps; before that, question P1 (automatic setup updates) now covers both PCs; one-board enclosure rev A released, 3-board rev G on hold
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards ordered assembled by Dan (ADR-2026-12-23-assembled-order), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -18,6 +18,6 @@ Updated: 2026-12-24 -- claude (plugin-update thread): question P1 (automatic set
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-plugin-update-switches, ADR-2026-12-24-bh1-small-head-screw, ADR-2026-12-24-n4-standoff-sleeve
+- Latest_ADR: ADR-2026-12-24-rev-a-known-gaps, ADR-2026-12-24-plugin-update-switches, ADR-2026-12-24-bh1-small-head-screw
 - Last_Cleanup: 2026-11-30 @ c6a78c9
 - Question_Counter: N5
