@@ -542,6 +542,17 @@ automations:
     enabled: true
     run_cmd: python3 tools/verify_load_dump.py
     owner: claude
+  - id: board-pf-pulldown
+    script: tools/pf_pulldown.py
+    helpers: [tools/hw_protect.py, tools/board_fix_pcb.py, tools/netlist_pins.py]
+    trigger: manual                 # trial stage: becomes part of build_board_a / build_board_b once the owner says yes to U1
+    reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb]
+    writes: []                      # run on a scratch copy of the board folders until then
+    committed: no
+    auto_commit: false
+    enabled: false
+    run_cmd: python tools/pf_pulldown.py sch A|B   # then: <KiCad 9 python> tools/pf_pulldown.py pcb <board> <netlist> A|B
+    owner: claude
   - id: pcb-verify-layout
     script: tools/verify_layout.py
     helpers: [tools/verify_copper.py]

@@ -22,6 +22,14 @@ the time reset itself lasts. The host simulator also assumed every pin is low in
 Fix: one 4.7 kOhm resistor to ground on the chip side of each of the three signals: 0.43 V worst case (off is below 0.8 V).
 Firmware cannot fix it, because the firmware is not running then. This is a board change: Dan decides (question U1).
 
+Worked out and tried on copies of both designs (2026-12-24, `tools/pf_pulldown.py`, not in the board builds until Dan says yes):
+the 4.7 kOhm 0805 resistor both boards already use, on the top side. Board A R63 at (6.89, 25.5); board B R82 (OUT6) at
+(26.88, 30.55) and R83 (OUT7) at (33.13, 38.24); one-board R1063, R2063, R3082, R3083 at the same spots of each section. Board compare: only
+the new parts, one short track each, the ground pour around them and two label texts (R29 on A, R16 on B) change; no hole, terminal,
+outline or other part. DRC, ERC and parity 0 / 0 / 0 on A, B and the one-board; `verify_fault_states.py` PASS on all.
+
+![The resistors on both layouts](diagrams/board-fault-1-resistors.png)
+
 ## Fault 2: the 3.3 V supply rises above the chip's limit while a board sleeps
 
 Each 12 V switch input feeds about 2.3 mA through its 4.7 kOhm resistor and clamp diode (BAT54S) into +3V3. Awake, the board
