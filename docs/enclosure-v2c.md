@@ -331,6 +331,8 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 
 ## 7f. One-board rev B: the lid can be fitted (2026-12-24, ADR-2026-12-24-lid-post-scallops)
 
+> **Replaced by rev C (7g).** Rev B can be built, but its lid passes the input deck with only 0.07 mm to spare. Use rev C.
+
 **What was wrong in rev A.** Four lid screw posts (dia 9, y 5, x 20 / 75 / 130 / 185) stand 2.0 mm over the edge of the ground bar CPDM-ENC-105. Seated, nothing touches: the posts end above the bar's side. On the way down they hit it, from 24 to 9 mm above the seat. The two copper posts have to be tightened before the lid, so the lid cannot go around. The seated clash check could not see this. The 3-board enclosure has the same clash (fixed in its rev G).
 
 **The fix.** Four notches in the edge of the bar: R5.5, 12.4 long, 3.0 deep, corners R1 (`gnd_relief`, `gnd_relief_x` in `build_v2c.py`, on in `build_one.py`). The lid comes down 1.4 mm towards the fan side until 15 mm up, then straight.
@@ -354,9 +356,49 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 
 **Also in rev B.** Wire W039 ran 0.98 mm into itself; its new route (same length) clears itself by 4.17 mm.
 
+## 7g. 3-board rev G and one-board rev C: the lid keeps 1.0 mm on the way down (2026-12-25, ADR-2026-12-25-lid-gap-1mm)
+
+**Correction to rev B.** Rev B's lid goes on, but its tightest gap on the way down was **0.07 mm**, not the 0.3 to 0.5 written in 7f and in its summary: the lid's screw post at the fan side passes the edge of the input deck that close, 19 to 34 mm above the seat. The order check only asked "does it hit", so 0.07 passed. It now fails under 1.0 mm at the ground bar, the input deck and the riser carrier.
+
+**Where the lid is close, both enclosures** (exact faces; the lid comes down 1.4 mm towards the fan side until 15 mm up, then slides back and goes straight down):
+
+| Lid face | Part inside | Height above the seat | Before | Now |
+|---|---|---|---|---|
+| four screw posts, dia 9 | edge of the ground bar CPDM-ENC-105 | 24 to 9 | 3-board: hits by 2.0; one-board 1.0 | 1.0 |
+| screw post at the fan side | edge of the input deck CPDM-ENC-103 | 34 to 19 | 0.07 (3-board straight down: hits by 1.3) | 1.1 |
+| fan-side inner wall | edge of the input deck | last 20 | 0.77 | 1.0 or more |
+| OUT1-4 well, outer wall | west edge of the input deck | 10 to 1 | 0.40 | 1.0 or more |
+| ridge inside the back wall | edge of the ground bar | 5 to 1 | 0.49 | 1.0 or more |
+| inner corner of the back wall | corner of the ground bar | 5 to 1 | 0.86 | 1.1 |
+| OUT1-4 well, end walls | ends of the riser carrier CPDM-ENC-109 | 10 to 1 | 0.60 | 1.0 |
+| 16 mm holes in the lid | copper terminal posts CPDM-ENC-106 | from 31 down | 0.49 | **0.49, not changed** |
+| screw posts | edges of the main boards | 6 to 0 | 0.50 (one-board: 0.25 at one post) | **not changed** |
+
+**What a printed lid can be off by** (makers' pages, read 2026-12-25): JLC3DP +-0.2 mm up to 100 mm, +-0.3 % above, and 0.2 to 0.4 mm between parts that fit together ([capabilities](https://jlc3dp.com/capabilities/3d-printing-service), [guide](https://jlc3dp.com/help/article/3d-printing-design-guideline)); Materialise PA12 MJF +-0.3 %, at least +-0.3 mm ([page](https://www.materialise.com/en/academy/industrial/design-am/pa12-mjf)); Xometry +-0.2 mm up to 100 mm, 0.2 % above. Over the lid's 280 mm that is about 0.6 to 0.85 mm, so 1.0 mm is safe and 0.5 mm is a "should fit".
+
+**The change, inside only.** Input deck: ends at x 62.65 and 260.95 (were 62 and 262). Riser carrier: 0.4 shorter at each end, thinnest wall 1.59 mm (1.52 is the limit for glass-epoxy). Ground bar: relief R12, 0.7 deep, at the lid's ridge, and one corner R5 (was R4). Same part numbers, new revisions, same parts in both enclosures. The lid part is the same shape as in rev F and rev B.
+
+| Ground bar at 150 A through the feed | 3-board rev F | one-board rev B | rev G / rev C |
+|---|---|---|---|
+| voltage drop / heat | 5.078 mV / 0.541 W | 5.378 mV / 0.572 W | 5.399 mV / 0.575 W |
+| hottest spot over the terminals | 0.24 K | 0.26 K | 0.27 K |
+
+![The three lid hits of the 3-board, rev F and rev G, cut from the models](diagrams/enclosure-3board-lid-hits-revF-revG.png)
+
+**Still under 1.0 mm, and what it would take** (not done: each is a real change):
+- **Copper posts in the lid holes, 0.49 mm.** a) turn the hex corners of the posts down to dia 14: 1.0 mm; seen only from close by. b) lid holes 17 instead of 16: 1.0 mm; seen from outside.
+- **Lid screw posts beside the board edges, 0.50 mm (one-board: 0.25 at the west post).** a) a flat on each post: thins the 1.7 mm wall around the thread insert. b) move the screws: moves the holes in the heat sink. c) trim the board edge: a board change. If a printed lid binds here, file the post: it is plastic and out of sight.
+
+**What rev G changes on the 3-board against rev F:** the three parts above with the four bar notches of 7f; the gap pads CPDM-ENC-110-1 to -4 (larger, 7d); wire W039; every screw, set screw and stud (stainless, SR Fasteners numbers; at the board terminals M6 x 14, M4 x 6 at T5-T8, M4 x 8 at T1-T4, stud M6 x 20 uncut, 7b); the build order (26 steps, OUT1-4 lugs after the lid: they hit the lid's well at 8 mm up when fitted before it). **Kept as it was:** set screws under the standoffs, no sleeves, no small-head screw, all boards.
+
+**Build order check:** 3-board 26 steps, 210 rigid parts, 72 tools; one-board 26 steps, 204 rigid parts, 71 tools; no hit, no blocked tool. The same check on rev F and on rev B stops at the lid, as it must. Pages: `enclosure/v2c/BUILD-ORDER.md`, `enclosure/one-board/BUILD-ORDER.md`.
+
+**Known item, 3-board only (ADR-2026-12-25-3board-h1-known-gap):** at hole H1 of boards A1, A2 and B the bare ring (dia 5.7) is 0.58 mm from the live +12 V terminal; at board B the screw head is 0.68 mm from it. The standoff corners at A1 and A2 are 0.90 mm away at the worst turn. Meets IEC 60664-1 pollution degree 2, not 3 (0.8 in air, 1.10 along the surface): drawing note 9. No board was changed for it.
+
 ## 8. Open items
 
-- **DO NOT BUILD (found 2026-12-24): one-board enclosure rev A and 3-board enclosure rev F (drawings to F.05).** The lid cannot be fitted: four lid screw posts (dia 9 at y 5, x 20 / 75 / 130 / 185) hit the edge of the ground copper bar (y to 2.5) by 2.0 mm while the lid is about 8 to 24 mm above its seat, and the two copper terminal posts in their 16 mm lid holes leave only 0.49 mm to shift it. **One-board: fixed in rev B (section 7f).** 3-board: still do not build, until its rev G.
+- **DO NOT BUILD one-board rev A and 3-board rev F (drawings to F.05):** their lid cannot be fitted (7f). **One-board: use rev C. 3-board: use rev G** (7g).
+- **3-board rev G and one-board rev C (2026-12-25):** Fusion `custom-pdm-enclosure-v2c-F1` v5 (was v3) and `custom-pdm-enclosure-one-board-F1` v13 (was v10); CPDM-ENC-103 v2, CPDM-ENC-105 v3, CPDM-ENC-109 v2, heat-sink subassembly CPDM-ENC-120-F1 v7 (its 16 screws now carry their real part numbers; the larger pads were already in it), CPDM-ENC-220-F1 v3 and CPDM-HAR-200 v6 not changed. Tree 274 of 274 and 270 of 270, all links newest, release STEP against the build 0 differences on both. Both drawings are review copies until Dan approves.
 - **One-board enclosure, rev B (2026-12-25):** Fusion `custom-pdm-enclosure-one-board-F1` v10 with the ground bar CPDM-ENC-105 v2 and the harness CPDM-HAR-200 v6; all other parts as in rev A. Tree 270 of 270, all links newest, release STEP against the build 0 differences. The 3-board assembly was not opened: still v3 (its link to the bar and the harness will show as out of date until rev G). The drawing is a review copy until Dan approves it. Records: `enclosure/one-board/release/README.md`.
 - **One-board enclosure, rev A (2026-12-24, do not build, see above):** Fusion `custom-pdm-enclosure-one-board-F1` v7 with CPDM-ENC-220-F1 v3 and the new designs 24294, 005.13.908, HSTTK25-48-Q and SNSS-M3-8-SD; tree 270 of 270, release STEP against the build 0 differences. Records: `enclosure/one-board/release/README.md`. The 3-board assembly was not opened: still v3, its CPDM-ENC-120-F1 still v5.
 - Fusion (2026-12-24, work PC): both enclosures are live linked assemblies in hub SparkleBots, Dan > Personal > Custom PDM Enclosure: `Parts (live, shared)` (one design per part number, used by both), `One-board enclosure` (`custom-pdm-enclosure-one-board-F1`, CPDM-ENC-200-F1) and `3-board enclosure` (`custom-pdm-enclosure-v2c-F1`, CPDM-ENC-100-F1). The 3-board one is groundwork only: not released, on hold. SR Fasteners bodies: 3-board 16 in the heat-sink subassembly and 62 in the top assembly; one-board 8 and 61. Design ids: `enclosure/v2c/src/fusion_designs.json`. A changed part goes into the same design as a new version: steps in the header of `fusion_v2c.py`. `fusion_step_check.py` checks the STEP file Fusion wrote against the build's assembly STEP.

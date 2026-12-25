@@ -70,7 +70,7 @@ def steps(items):
         dict(key="board", title="MAIN BOARD" + ("" if one else "S") + " ON THE GAP PADS", text="BOARD SCREWS M3 x 8 INTO THE HEAT SINK POSTS, MAX 0.3 N·m" +
              (". THE ONE WITH THE SMALL HEAD (4.5) GOES BESIDE THE +12 V TERMINAL OF BOARD SECTION B, NOWHERE ELSE" if one else ""),
              hold=True, hide=dict(SOLDERED), again=[(nm("board-"), (0, 0, 40), None)], balloon=nm("board-"), fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 62), "axis")]),
-        dict(key="hub", title="USB HUB AND ITS THREE CABLES", text="CABLES U2 TO U4 ARE SOLDERED TO THE HUB ON THE BENCH; HUB ON ITS SPACERS WITH M2.5 x 12, THEN PLUG THE CABLES INTO THE BOARD",
+        dict(key="hub", title="USB HUB AND ITS THREE CABLES", text="CABLES U2 TO U4 (P/N TBD) ARE SOLDERED TO THE HUB ON THE BENCH; HUB ON ITS SPACERS WITH M2.5 x 12, THEN PLUG THE CABLES INTO THE BOARD",
              hold=True, hide=dict(SOLDERED), fit=[(nm("hub-standoffs"), (0, 0, 18), None), (both(nm("vendor-hub"), wire(HUB_CABLES)), (0, 0, 36), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 60), "axis")]),
         dict(key="t5-t8", title="LUGS AND WIRES ON TERMINALS T5 TO T8", text="BEFORE THE COPPER BARS: THE BARS COVER TWO OF THE SCREWS. M4 x 6, NOT LONGER (HEAT SINK BELOW): LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER",
              hold=True, hide=dict(SOLDERED), fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 26), None), (nm("screws_ISO4762-M4x6"), (0, 0, 45), "axis")]),
@@ -102,7 +102,7 @@ def steps(items):
                     ("vendor-X2", "lid", 5.0, "its three coupling ramps are dia 43.18 in the maker model, the hole 43.08: a 0.05 rub in a 3 mm printed wall"),
                     ("panel-nuts", "vendor-X", 30.0, "the panel nut on its own thread")],
              fit=[(nm("vendor-X"), (0, 60, 0), "axis"), (nm("usbc-"), (0, -70, 0), "axis"), (nm("panel-washers"), (0, -30, 0), None), (nm("panel-nuts"), (0, -50, 0), None)]),
-        dict(key="contacts", title="CONTACTS INTO X1 AND X2, USB CABLE U1", text="HOLD THE LID 45 TO 50 mm ABOVE ITS PLACE: THE WIRES REACH, NO FARTHER. ALL CONTACTS IN FROM INSIDE, PLUG IN CABLE U1",
+        dict(key="contacts", title="CONTACTS INTO X1 AND X2, USB CABLE U1", text="HOLD THE LID 45 TO 50 mm ABOVE ITS PLACE: THE WIRES REACH, NO FARTHER. ALL CONTACTS IN FROM INSIDE, PLUG IN CABLE U1 (P/N TBD)",
              hold=True, again=[(LID, (0, 0, 48), None, [])], fit=[(wire(PANEL_CABLE), (0, 0, 0), None)]),
         dict(key="lid", title="LID", text="HOLD IT 1.4 mm TOWARDS THE FAN SIDE UNTIL 15 mm UP, SLIDE IT BACK, THEN STRAIGHT DOWN. TWELVE M4 x 12 FROM BELOW, BEFORE THE FEET: THE FEET COVER THE CORNER SCREWS",
              allow=[("screws_", "heat-set-inserts", float("inf"), "the screw turns into its own thread")],
@@ -124,7 +124,7 @@ def steps(items):
 def plain(s):
     """capitals of the drawing -> sentence case; names (USB, X1, T5, M3, BATT+), units and single letters stay as written"""
     import re
-    keep = lambda w: any(c.isdigit() for c in w) or w.strip("().,:;") in ("USB", "CAN", "GND", "BATT+") or (len(w.strip("().,:;")) == 1 and w.strip("().,:;") != "A")
+    keep = lambda w: any(c.isdigit() for c in w) or w.strip("().,:;") in ("USB", "CAN", "GND", "BATT+", "P/N", "TBD") or (len(w.strip("().,:;")) == 1 and w.strip("().,:;") != "A")
     s = " ".join(w if keep(w) or not w.isupper() else w.lower() for w in s.replace("({note:pads})", "(see the drawing notes)").split(" "))
     return re.sub(r"(^|\. )([a-z])", lambda m: m[1] + m[2].upper(), s)
 

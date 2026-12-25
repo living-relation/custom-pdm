@@ -72,12 +72,13 @@ REV_ROWS = [("A", "Initial"),
             ("D", "Separate feet, gap pads, heat-sink subassembly; fan wall 6.0; CnLinko USB-C bulkhead; standoffs on set-screw studs; board-boss taps 6.5; screw-on 168 C tie mounts; fan-lead cord grip; ruthex maker STEP; install-order sheets"),
             ("E", "Real round 3-D wires: harness subassembly CPDM-HAR-200 (one solid per wire ID) replaces the ribbon / USB placeholders; boards with the 5 V module"),
             ("F", "USB hub under X2 on M2.5 screws, right-angle USB-C plugs at the boards; real X1 / X2 cavity map; loom re-laid; wire-end parts (T5-T8 lugs, Micro-Fit / GH housings, splices, fan-lead sleeve)"),
-            ("G", "@@G@@")]
+            ("G", "Lid can be fitted and keeps 1.0 on the way down: 4 notches and a relief in the ground bar (CPDM-ENC-105), input deck (CPDM-ENC-103) and riser carrier (CPDM-ENC-109) narrower; larger gap pads; stainless screws, at the board terminals M6 x 14, M4 x 6 (T5-T8), M4 x 8 (T1-T4), uncut stud; wire W039 re-routed; X1 shell material corrected; steps in the checked build order")]
 RELEASED = REV_ROWS[-1][0] in json.load(open(REL_SRC))   # no release date yet for the newest letter = review copy
 DRAWING_REV = os.environ.get("DRAWING_REV") or None   # clerical drawing rev (e.g. F.01, DRAWING-RULES 5); unset = the newest rev-log letter
 for L_, d_ in REV_ROWS: revs.add_release(rl, L_, d_, date=None, title=APN)
-if not RELEASED:                                      # DRAWING-RULES 57: the row of a letter that is not approved yet carries no date (its date is the approval's)
-    _t = open(rl, encoding="utf-8").read(); _d = _t.rstrip().rsplit("|", 2); open(rl, "w", encoding="utf-8").write(_d[0] + "|  |\n")
+# DRAWING-RULES 57: the row of a letter that is not approved yet (no release record) carries no date: its date is the approval's
+_rel = json.load(open(REL_SRC)); _t = open(rl, encoding="utf-8").read().split("\n")
+open(rl, "w", encoding="utf-8").write("\n".join(l.rstrip().rsplit("|", 2)[0] + "|  |" if l.startswith("| ") and l.split("|")[1].strip() in {r for r, _ in REV_ROWS} - set(_rel) else l for l in _t))
 # DRAWING-RULES 33: triangles accumulate, so every letter after A marks what it changed (lists as released: D PR #118,
 # E PR #130, F PR #131; B and C added 2026-12-15). B rebuilt every part from our own sources, so its one mark is note 4 (the
 # model / STEP note) rather than every BOM row; C swapped in maker CAD with the same part numbers, so it marks those parts' rows.
@@ -87,7 +88,10 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("C", "MF30101V1", "3240083")
              + _rows("D", "94868A", "1722N", "8183K", "RX-M4", "CPDM-ENC-110", "CPDM-ENC-112", "CPDM-ENC-113", "LP-16-", "CPDM-ENC-102", "CPDM-ENC-101") + _rows_nm("D", "standoff-studs-", "screws_ISO7380", "screws_ISO4762-M3x16", "screws_ISO4762-M3x6")
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
-             + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100") + _rows_nm("F", "screws_ISO4762-M2.5"))
+             + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100") + _rows_nm("F", "screws_ISO4762-M2.5")
+             # G: the four changed made parts and the pads; every screw, set screw and stud (stainless, new part numbers); the wires; notes 1, 3 and 5 to 9
+             + _rows("G", "CPDM-ENC-103", "CPDM-ENC-105", "CPDM-ENC-109", "CPDM-ENC-110", "CPDM-HAR-200") + _rows_nm("G", "screws_", "standoff-studs-")
+             + [dict(rev="G", note=n) for n in (1, 3, 5, 6, 7, 8, 9)])
 # after note 4 (the rev B triangle marks note 4); item numbers from the BOM, never typed (ADR-2026-12-23-terminal-screws-a270)
 def _items(pns): ns = [str(n) for n in sorted(NO[p] for p in pns)]; return ns[0] if len(ns) == 1 else ", ".join(ns[:-1]) + " AND " + ns[-1]
 STUD6 = PL[pick("screws_M6_stud")[0]]["pn"]; M6N = [STUD6] + [p for p in meta["a270"] if "-M6-" in p]; M4N = [p for p in meta["a270"] if "-M4-" in p]
@@ -99,6 +103,9 @@ A270_NOTES += PAD_NOTE
 assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 # note 8 (3 lines) fits sheet 1 only because note 1 is one line: known item, accepted for release and under review (docs/enclosure-v2c.md 7d "Not fixed by this", measured on the board files)
 A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOARD POSTS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
+# note 9: the bare ring (dia 5.7) at hole H1 of each board and the 5.5 screw head at board B's, beside the +12 V terminal (measured on the rev G model; docs/enclosure-v2c.md 7g)
+A270_NOTES += ["KNOWN ITEM: AT HOLE H1 OF BOARDS A1, A2 AND B THE BARE RING IS 0.58 (B: SCREW HEAD 0.68) FROM LIVE +12 V. SAME LIMITS AS NOTE 8."]
+NOTES_UP = 10   # note 9 needs 2 more lines: the notes start higher, in the free space under the lid-off view
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source=os.path.basename(meta["assembly"]["file"]),   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)
@@ -109,6 +116,8 @@ spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, r
                    "LUGS, RISERS, BARS BOLT TO THREADED TERMINALS IN THE BOARD (WURTH 7461084 M6, 74650074R M4), NEVER TO THE BARE BOARD: SEE {sheet:bom}. OF THE OTHER BOARD PARTS ONLY PLUG SOCKETS ARE SHOWN.", "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN." if RELEASED else "REVIEW COPY, NOT RELEASED. MODEL: build_v2c.py; STEP FILES GOVERN."] + A270_NOTES,
             rev_marks=REV_MARKS)
 joint_views.install(asm, INST, no, meta["m6_joint"]["bar_screw_in_terminal"], meta["m4_joint"]["lugs_T5_T8"]["thread_used"])
+_nb = asm.notes_block
+asm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + NOTES_UP, notes, **k)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
 print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "ortho_sheet", "ortho_scale", "ortho_warnings", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems", "units", "units_source", "units_warnings", "company_row", "dim_crossings", "fastener_finish_warnings")}, default=str)[:3000])
