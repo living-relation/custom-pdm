@@ -158,9 +158,11 @@ def _replace_geometry(doc, step, want_solids=None):
     for i in range(rc.occurrences.count - 1, -1, -1): rc.occurrences.item(i).deleteMe()
     return rc.bRepBodies.count
 def step_sha(path):
-    """sha256 of a STEP file's DATA section (the HEADER carries the write time, so two builds of the same shape differ there)"""
+    """sha256 of a STEP file's DATA section (the HEADER carries the write time, so two builds of the same shape differ there); line ends
+    count as LF. A Windows build still differs from a WSL one in the last digits of some numbers: there, name the parts whose SHAPE
+    changed (compare_release.py) in sync_parts(only=[...])"""
     import hashlib
-    t = open(path, "rb").read(); i = t.find(b"\nDATA;")
+    t = open(path, "rb").read().replace(b"\r\n", b"\n"); i = t.find(b"\nDATA;")
     return hashlib.sha256(t[i if i >= 0 else 0:]).hexdigest()
 def _set_pn(rc, pn, desc):
     """part number first, then the description: Fusion shares ONE description per part number over the hub (memory note
