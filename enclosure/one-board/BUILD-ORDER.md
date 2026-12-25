@@ -25,5 +25,5 @@ every part in along its path with everything earlier in place; the drawing's ste
 | 18 | Contacts into X1 and X2, USB cable U1 | Hold the lid 45 to 50 mm above its place: the wires reach, no farther. All contacts in from inside, plug in cable U1 |
 | 19 | Lid | Lower it 1.4 mm towards the fan side until 15 mm up, then straight down. Twelve M4 x 12 from below, before the feet: the feet cover the corner screws |
 | 20 | Feet | M3 x 12 from below |
-| 21 | OUT1-4 lugs and wires, through the lid | Lower two lugs and screws first: the upper ones cover them. M4 x 8 into the risers: lubricate, max 1.2 N·m, no impact driver |
+| 21 | OUT1-4 lugs and wires, through the lid | Lugs crimped on the wires on the bench. Lower two lugs and screws first: the upper ones cover them. M4 x 8 into the risers: lubricate, max 1.2 N·m, no impact driver |
 | 22 | In the car | Battery and ground cable lugs on the copper posts with M6 x 10, mating plugs into X1 and X2 |
