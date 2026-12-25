@@ -8,13 +8,14 @@ import os, sys, json, csv, datetime
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 HB = os.environ.get("HANDBUILT_CAD", os.path.expanduser("~/projects/handbuilt-cad"))
 for d in ("drawing", "tools/render", "tools/checks", "tools"): sys.path.insert(0, os.path.join(HB, d))
+import numpy as np
 import asm, revs
 from build123d import import_step, Location, Compound
 import jig_params as P
 import build_jig as B
 
 RUN = os.environ["RUN_DIR"]; PD = os.path.join(RUN, "Parts"); OUT = os.path.join(RUN, "drawings"); os.makedirs(OUT, exist_ok=True)
-APN = "CPDM-JIG-100"
+APN = "CPDM-JIG-100"; REV = "B.01"      # B.01: drawing-only change to released rev B (DRAWING-RULES 5): build steps redrawn, part drawings added
 bom = list(csv.DictReader(open(os.path.join(RUN, f"BOM-{APN}.csv"), encoding="utf-8")))
 meta = json.load(open(os.path.join(RUN, "meta.json")))
 items = []
@@ -36,15 +37,50 @@ n = lambda *pns: [NO[p] for p in pns]
 O = (0, 0, 0)
 gx, gy = P.GAUGE_PARK
 gauge_on_block = S(GAUGE)[0].moved(Location((-gx, -gy, P.ZS)))
-# context: board B with its parts (KiCad STEP export) on the nest, J1 under the screw
+# reference board: board B with its parts (KiCad STEP export), J1 under the screw. Its two press-fit terminals are kept apart: they
+# are loose until this press has pressed them, so the steps show them going in.
 bs = import_step(os.path.join(os.environ["BOARD_STEPS"], "board-B.step")); sol = bs.solids()
 pcb = max(sol, key=lambda s: s.bounding_box().size.X * s.bounding_box().size.Y)
-pt, qt = P.term_pq("J1")
+pt, qt = P.term_pq("J1"); p2, q2 = P.term_pq("J2")            # J2 of the nest = J3 on board B
 to_jig = Location((-P.X0 - pt, P.Y0 - qt, P.ZS - pcb.bounding_box().min.Z))
 MIN_V = 60.0                                   # leave out 0805-size chips: they only blacken the view
 ctx = [s.moved(to_jig) for s in sol if s is pcb or s.volume > MIN_V]
-frame = n(BASE, D6, D8, ROD, HEAD, SCREW, N16, N12, W12)
-FRONT = (0, -190, 0)
+def terminal(x, y):                            # the 7461084 body at (x, y)
+    hit = [s for s in ctx if 1000 < s.volume < 1300 and abs(s.center().X - x) < 1 and abs(s.center().Y - y) < 1]
+    assert len(hit) == 1, (x, y, len(hit)); return hit[0]
+T1, T2 = terminal(0, 0), terminal(p2 - pt, q2 - qt)
+board = [s for s in ctx if s is not T1 and s is not T2]
+PAIR2 = Location((pt - p2, qt - q2, 0))        # nest, blocks and board on dowel hole pair 2
+T_UP = P.PIN_BELOW - 1.0                       # an unpressed terminal stands on its pin tips, about 1 mm in the holes
+OPEN = 25.0                                    # screw backed off (about 12 turns) while parts go in and out
+screw_up = [s.moved(Location((0, 0, OPEN))) for p in (SCREW, N16) for s in S(p)]
+
+# Steps may carry 'ref': [(shape, vec)] = reference shapes with no item number (board, terminals, the raised screw), pulled out like
+# parts. A part that slides in from the front and then drops gets both legs of that path as its dotted line, never a diagonal.
+# 'path': [[point, point, ...]] draws these dotted lines instead (a step whose parts move together, or to another place).
+_exploded = asm.exploded_shapes
+def exploded_shapes(items_, st, ctx_=()):
+    shs, moving, pairs = _exploded(items_, st, ctx_)
+    for s, vec in st.get("ref", []):
+        shs.append(s.moved(Location(tuple(vec))))
+    if st.get("path"): return shs, moving, [(np.array(a, float), np.array(b, float)) for pl in st["path"] for a, b in zip(pl, pl[1:])]
+    legs = []
+    for a, b in pairs:
+        over = np.array([a[0], a[1], b[2]]); legs += [(a, over), (over, b)]
+    return shs, moving, legs
+asm.exploded_shapes = exploded_shapes
+
+frame0 = n(BASE, D6, D8, ROD, HEAD, N12, W12)  # the frame without the press screw
+frame = frame0 + n(SCREW, N16)
+up = [(s, O) for s in screw_up]
+def lift(shapes, vec): return [(s, vec) for s in shapes]
+def at2(shapes): return [s.moved(PAIR2) for s in shapes]
+def plus(p, *vecs): return tuple(p[k] + sum(v[k] for v in vecs) for k in range(3))
+def seated(pn, dz=0.0): return S(pn)[0].moved(Location((0, 0, dz)))
+B_IN = (0, -190, 8); T_LIFT = (0, 0, 28)        # step 9: the board in front of the nest, its first terminal above it
+bc = tuple(pcb.moved(to_jig).center())
+corners = [(x - pt, P.NEST_Q[0] - qt, 0) for x in P.NEST_P]                  # step 11: the nest's two front corners, on hole pair 1
+SHIFT = (pt - p2, qt - q2, 0); UP2 = (0, 0, 14)
 steps = [
     dict(no=1, title="PRESS THE DOWELS INTO THE BASE", subtitle="5.5 mm STANDS PROUD; DIA 6 BEHIND, DIA 8 IN FRONT, SO THE NEST ONLY FITS ONE WAY",
          base=n(BASE), custom=pick(D6, [0], (0, 0, 45)) + pick(D8, [0], (0, 0, 45))),
@@ -55,16 +91,26 @@ steps = [
     dict(no=4, title="CROSSHEAD OVER THE RODS, UPPER WASHERS AND NUTS", subtitle="M16 TAPPED HOLE TO THE LEFT, OVER THE PRESS POINT",
          base=n(BASE, D6, D8, ROD), custom=pick(N12, JAM + LOW, O) + pick(W12, [0, 2], O) + pick(HEAD, [0], (0, 0, 55)) + pick(W12, [1, 3], (0, 0, 75)) + pick(N12, TOP, (0, 0, 90))),
     dict(no=5, title="PRESS SCREW WITH ITS TWO STOP NUTS", subtitle="RUN BOTH M16 NUTS UP THE SCREW FIRST, THEN SCREW IT DOWN THROUGH THE CROSSHEAD; GREASE",
-         base=n(BASE, D6, D8, ROD, HEAD, N12, W12), custom=pick(N16, [0], (0, 0, 30)) + pick(N16, [1], (0, 0, 40)) + pick(SCREW, [0], (0, 0, 130))),
+         base=frame0, custom=pick(N16, [0], (0, 0, 30)) + pick(N16, [1], (0, 0, 40)) + pick(SCREW, [0], (0, 0, 130))),
     dict(no=6, title="SUPPORT BLOCKS INTO THE NEST", subtitle="LIGHT PRESS FIT, HOLES UP, FLUSH WITH THE NEST BOTTOM",
          base=n(NEST), custom=pick(BLOCK, [0, 1], (0, 0, 45))),
-    dict(no=7, title="NEST ONTO THE DOWELS", subtitle="SLIDE IN FROM THE FRONT, DROP ONTO THE DOWELS: PAIR 1 PUTS J1 UNDER THE SCREW, PAIR 2 PUTS J2 (A) / J3 (B)",
-         base=frame, custom=pick(NEST, [0], (0, -190, 30)) + pick(BLOCK, [0, 1], (0, -190, 30))),
-    dict(no=8, title="SET THE STOP WITH THE GAUGE, NO BOARD", subtitle=f"GAUGE ON THE BARE BLOCK, CAP OVER IT, BALL (ITEM {NO[BALL]}) IN THE SEAT; SCREW DOWN TO CONTACT, LOCK BOTH STOP NUTS ON THE CROSSHEAD",
-         base=frame + n(NEST, BLOCK), custom=[(NO[GAUGE], gauge_on_block, FRONT)] + pick(CAP, [0], (0, -190, 28)) + pick(BALL, [0], (0, -190, 45))),
-    dict(no=9, title="BOARD ON THE NEST, CAP AND BALL ON THE TERMINAL, PRESS TO THE STOP",
-         subtitle=f"BOARD EDGES AGAINST THE LEFT AND BACK STOPS, TERMINAL PINS IN THEIR HOLES, BALL = ITEM {NO[BALL]}; THEN MOVE THE NEST TO THE OTHER DOWEL PAIR FOR THE SECOND TERMINAL",
-         base=frame + n(NEST, BLOCK), ctx=True, custom=pick(CAP, [0], (0, -190, 28)) + pick(BALL, [0], (0, -190, 45))),
+    dict(no=7, title="NEST ONTO THE DOWELS", subtitle="SCREW BACKED OFF; SLIDE IN FROM THE FRONT ABOVE THE DOWELS, THEN DROP ONTO THEM, HOLE PAIR 1: THE FIRST TERMINAL PLACE (J1) IS UNDER THE SCREW",
+         base=frame0, ref=up + lift(S(BLOCK), (0, -190, 15)), custom=pick(NEST, [0], (0, -190, 15))),
+    dict(no=8, title="SET THE STOP WITH THE GAUGE, NO BOARD",
+         subtitle=f"IN FROM THE FRONT, THEN DOWN: GAUGE ON THE BARE BLOCK, CAP OVER IT, BALL (ITEM {NO[BALL]}) IN THE SEAT. SCREW DOWN TO CONTACT, RUN BOTH STOP NUTS DOWN ON THE CROSSHEAD AND LOCK THEM. BACK OFF, TAKE ALL THREE OUT",
+         base=frame0 + n(NEST, BLOCK), ref=up, custom=[(NO[GAUGE], gauge_on_block, (0, -120, 8))] + pick(CAP, [0], (0, -162, 10)) + pick(BALL, [0], (0, -205, 12))),
+    dict(no=9, title="FIRST TERMINAL ONTO THE BOARD, BOARD ONTO THE NEST",
+         subtitle="STAND THE LOOSE TERMINAL ON ITS HOLES BY HAND, PIN TIPS IN. SCREW BACKED OFF: BOARD IN FROM THE FRONT ABOVE THE NEST, THEN DOWN, ITS EDGES AGAINST THE LEFT AND BACK STOPS",
+         base=frame0 + n(NEST, BLOCK), ref=up + lift(board, B_IN) + [(T1, plus(B_IN, T_LIFT))],
+         path=[[bc, plus(bc, (0, 0, B_IN[2])), plus(bc, B_IN)], [plus((0, 0, P.ZS + P.T_PCB), B_IN), plus((0, 0, P.ZS + P.T_PCB), B_IN, T_LIFT)]]),
+    dict(no=10, title="CAP, THEN BALL, THEN PRESS TO THE STOP",
+         subtitle=f"IN FROM THE FRONT, THEN DOWN: CAP OVER THE TERMINAL, BALL (ITEM {NO[BALL]}) IN THE CAP SEAT. TURN THE SCREW DOWN IN ONE GO UNTIL THE STOP NUT LANDS, THEN BACK IT OFF",
+         base=frame0 + n(NEST, BLOCK), ref=up + lift(board, O) + [(T1, (0, 0, T_UP))],
+         custom=[(NO[CAP], seated(CAP, T_UP), (0, -135, 8))] + [(NO[BALL], seated(BALL, T_UP), (0, -215, 10))]),
+    dict(no=11, title="NEST TO HOLE PAIR 2, PRESS THE SECOND TERMINAL",
+         subtitle="STAND THE SECOND TERMINAL ON ITS HOLES (J2 ON BOARD A, J3 ON BOARD B). LIFT THE NEST WITH THE BOARD OFF THE DOWELS, FORWARD, DOWN ON THE OTHER HOLE PAIR; CAP, BALL AND PRESS AS IN STEP 10",
+         base=frame0, ref=up + lift(at2(board + [T1] + S(BLOCK)), UP2) + [(T2.moved(PAIR2), plus(UP2, (0, 0, T_UP)))],
+         custom=[(NO[NEST], S(NEST)[0].moved(PAIR2), UP2)], path=[[c, plus(c, UP2), plus(c, UP2, SHIFT), plus(c, SHIFT)] for c in corners]),
 ]
 for st in steps: st["balloon_base"] = n(BASE) if st["no"] == 1 else []
 rl = os.path.join(OUT, APN + ".REVLOG.md")
@@ -73,16 +119,15 @@ revs.add_release(rl, "A", "Initial", date=datetime.date(2026, 11, 30), title=APN
 revs.add_release(rl, "B", "NEST FITS THE LARGER BOARDS; STAINLESS SCREW, NUTS, WASHERS, RODS", date=datetime.date(2026, 12, 24), title=APN)
 notes = [
     "LOAD 2000 N PER TERMINAL (8 X 250 N, WURTH GUIDE); ALL PARTS CHECKED AT 2500 N.",
-    "101: 2X M12X1.75-6H THRU AT X -35 / +125; DIA 6 H7 + DIA 8 H7 X 12 DEEP AT (45, 12) / (45, -30).",
-    "102: M16X2-6H THRU AT X 0; 2X DIA 13 THRU. 103: POCKET DIA 14.4 X 5, RELIEF DIA 6.8 X 1, 90 DEG SEAT DIA 9 (SAME SEAT IN THE SCREW END).",
-    "104: DIA 14 X 15.30 ±0.02. 106: 16 X 16 X 16.00 ±0.02, 8X DIA 1.75 +0.1/-0 X 6 DEEP, PITCH 2.54 X 7.62.",
-    "105: PETG, NO PRESS LOAD; POCKETS LIGHT PRESS ON 106; REAM DOWEL HOLES 6.1 / 8.1 X 6.",
+    "SIZES, THREADS AND TOLERANCES OF THE MADE PARTS: DRAWINGS CPDM-JIG-101 TO CPDM-JIG-106.",
+    f"PRESS SCREW (ITEM {NO[SCREW]}): TURN A 90° SEAT, DIA 9, IN THE THREAD END FOR THE BALL.",
+    "NEST POCKETS: LIGHT PRESS ON THE SUPPORT BLOCKS; SCRAPE THE PRINT TO FIT.",
     "THREADS DRAWN PLAIN. BOARD B SHOWN FOR REFERENCE.",
 ]
-marks = [dict(rev="B", item=NO[NEST]), dict(rev="B", page=(120, 17), note_text="note 6")] + [dict(rev="B", bom=NO[p]) for p in (ROD, SCREW, N16, N12, W12)]
+marks = [dict(rev="B", item=NO[NEST]), dict(rev="B", page=(121, 29), note_text="note 5")] + [dict(rev="B", bom=NO[p]) for p in (ROD, SCREW, N16, N12, W12)]
 marks[0]["sheet"] = "step:6"
-spec = dict(items=items, context=ctx, title="PRESS-FIT HAND PRESS (WURTH 7461084)", pn=APN, project="custom-pdm tooling", revlog=rl,
-            source=APN + ".step", model_units="mm", stage_sheets=[steps[:4], steps[4:8], steps[8:]], bom_h=1.6,
+spec = dict(items=items, context=ctx, title="PRESS-FIT HAND PRESS (WURTH 7461084)", pn=APN, rev=REV, project="custom-pdm tooling", revlog=rl,
+            source=APN + ".step", model_units="mm", stage_sheets=[steps[:4], steps[4:8], steps[8:10], steps[10:]], bom_h=1.6,
             notes=notes, rev_marks=marks)
 asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
@@ -92,7 +137,7 @@ print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "layo
 import smooth_render
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt, matplotlib.image as mpimg
 printed = [r for r in bom if "printed" in r["process"]]
-fig = plt.figure(figsize=(17, 11)); fig.suptitle(f"{APN} PRINTED PARTS LIST (rev B, 24/12/26)", fontsize=18, x=0.05, ha="left")
+fig = plt.figure(figsize=(17, 11)); fig.suptitle(f"{APN} PRINTED PARTS LIST (rev {REV}, 24/12/26)", fontsize=18, x=0.05, ha="left")
 for k, r in enumerate(printed):
     png = os.path.join(OUT, r["part_number"] + "_thumb.png")
     smooth_render.render(os.path.join(PD, r["part_number"] + ".stp"), png, view="iso", edges=True, size=(1200, 900))
