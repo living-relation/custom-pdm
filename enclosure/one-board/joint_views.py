@@ -89,9 +89,9 @@ def lid_at_bar(dwg, sh, inst, no, x, y, up=16.0, shift=1.4):
             if abs(f.normal_at().Z) > 0.99 and c.Z > zm + 0.01: posts += [np.array([tuple(w.position_at(k)) for k in np.linspace(0, 1, 1441)]) for w in [f.outer_wire(), *f.inner_wires()]]
     assert posts, "the lid's posts are not at the bar's height"
     v = dwg.View(bar, "top", 0.5); v.place(x + v.w / 2, y + 14); v.draw(sh)
-    notch = sorted({round(e.arc_center.X, 1) for e in bar.edges() if e.geom_type.name == "CIRCLE" and abs(e.radius - 5.5) < 0.01})
+    notch = sorted({round(e.arc_center.X, 1) for e in bar.edges() if e.geom_type.name == "CIRCLE" and abs(e.radius - 5.5) < 0.01 and e.arc_center.Y > b.center().Y})
     assert len(notch) == 8, notch          # two arc centres per notch, 1.4 apart
-    cx = (notch[4] + notch[5]) / 2; w, d = 26, 9.0
+    cx = (notch[2] + notch[3]) / 2; w, d = 22, 8.0
     piece = solids(bar & Solid.make_box(w, d, b.size.Z, Plane(origin=(cx - w / 2, edge - d, b.min.Z))))
     n = dwg.View(Compound(piece), "top", 2.0); n.place(x + v.w + 14 + n.w / 2, y + 14); n.draw(sh)
     for q in posts:                                                           # the lid: only the post at this notch, up to 4 past the bar
