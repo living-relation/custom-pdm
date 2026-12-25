@@ -653,11 +653,11 @@ automations:
     helpers: [tooling/press-fit-jig/src/jig_params.py, tooling/press-fit-jig/src/build_jig.py, tooling/press-fit-jig/src/check_jig.py,
               tooling/press-fit-jig/src/cnc_jig.sh, tooling/press-fit-jig/src/fea_jig.sh, tooling/press-fit-jig/src/draw_jig.py]
     trigger: manual
-    reads: ["tooling/press-fit-jig/src/*", "hardware/board-b-max/Models/7461084_Download_STP_7461084_rev1.stp"]   # plus BOARD_STEPS from enclosure/v2c/src/export_boards.ps1 -Out <folder>
+    reads: ["tooling/press-fit-jig/src/*", "hardware/board-b-max/Models/7461084_Download_STP_7461084_rev1.stp"]   # plus BOARD_STEPS from enclosure/v2c/src/export_boards.ps1 -Out <folder> and SR_TOOLS (sr-tools checkout: fastener numbers)
     writes: []                      # STEPs, BOM, checks, FEA, drawings go to WSL ~/cad-parts/press-jig_1130/runs/<run> (not in git); releases go to the models folder (publish-to-models)
     committed: yes
     auto_commit: false
     enabled: true
-    run_cmd: wsl -e bash -lc "tr -d '\015' < tooling/press-fit-jig/src/run_all.sh > /tmp/pj.sh && HERE=$PWD/tooling/press-fit-jig/src BOARD_STEPS=<folder> bash /tmp/pj.sh all"   # WSL path of the checkout
+    run_cmd: wsl -e bash -lc "tr -d '\015' < tooling/press-fit-jig/src/run_all.sh > /tmp/pj.sh && HERE=$PWD/tooling/press-fit-jig/src BOARD_STEPS=<folder> SR_TOOLS=<sr-tools checkout> DRAWING_INITIALS=<initials> bash /tmp/pj.sh all"   # WSL path of the checkout
     slow: true
     owner: claude

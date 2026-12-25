@@ -1,13 +1,15 @@
 """Build the press-fit hand press CPDM-JIG-100 (build123d): every made part as its own STEP, the release assembly STEP
 (handbuilt-cad tools/step_release.py, AP242 external references to Parts/), BOM CSV, meta.json and FEA crops.
 Usage (WSL):  RUN_DIR=<run> $CAD_PY build_jig.py
-Fasteners (rods, nuts, washers, screw, dowels) are NOT modelled here: handbuilt-cad rule 22 (scripted assemblies are built
-without fasteners; SR Fasteners adds them in Fusion). They are listed in the BOM from FASTENERS below."""
+Screw, nuts and washers: number, description and body sizes come from SR Fasteners' own code (sr_row below, as
+enclosure/v2c/src/sr_fasteners.py does), never typed. Their bodies go to <RUN>/hardware for the drawing and the fit check; the
+release STEP keeps the made and bought parts only until SR Fasteners inserts the real ones in Fusion (handbuilt-cad rule 22).
+Rods and dowels are not in SR Fasteners: modelled from their standards (MADE-WITH.md)."""
 import os, sys, json, csv, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 HB = os.environ.get("HANDBUILT_CAD", os.path.expanduser("~/projects/handbuilt-cad"))
 for d in ("tools", "tools/checks"): sys.path.insert(0, os.path.join(HB, d))
-from build123d import Box, Cylinder, Cone, Sphere, Location, Compound, Align, export_step, import_step
+from build123d import Box, Cylinder, Cone, Location, Compound, Align, RegularPolygon, extrude, export_step, import_step
 import jig_params as P
 
 RUN = os.environ["RUN_DIR"]; PD = os.path.join(RUN, "Parts"); os.makedirs(PD, exist_ok=True)
@@ -105,6 +107,18 @@ Z_BALL = Z_CAP + P.CAP_H - DROP + RC
 Z_SCREW_END = Z_BALL + RC - DROP         # screw end face at the stop (90 deg seat dia 9 in the screw end)
 
 
+def rod():
+    return cyl(0, 0, P.ROD_D, 0, P.ROD_L)
+
+
+def dowel(d):
+    return cyl(0, 0, d, 0, P.DOWEL_L)
+
+
+def dowel_loc(k):
+    return Location((*P.DOWEL[k][1], P.DOWEL_UP - P.DOWEL_L))
+
+
 def nest_loc(t):
     pt, qt = P.term_pq(t); return Location((-pt, -qt, 0))
 
@@ -117,17 +131,45 @@ PARTS = [  # pn, name, material, process, mass density g/cm3, shape fn, placemen
     dict(pn="CPDM-JIG-105", name="Nest / support plate A + B", mat="PETG (4 walls, 30 % infill)", proc="3D printed (FDM)", rho=1.27, fn=nest, locs=[nest_loc("J1")]),
     dict(pn="CPDM-JIG-106", name="Support block (support matrix, 8 holes 1.75)", mat="6061-T6 aluminium bar 3/4 in sq.", proc="machined", rho=2.70, fn=block,
          locs=[Location((0, 0, 0)), Location((P.term_pq("J2")[0] - P.term_pq("J1")[0], P.term_pq("J2")[1] - P.term_pq("J1")[1], 0))]),
+    dict(pn="DIN976-1-M12x145-A2", name="Threaded rod M12 x 1.75 x 145 (tie rod)", mat="stainless steel A2 (18-8)", proc="bought, cut to length", rho=7.93, fn=rod,
+         locs=[Location((x, 0, -P.BASE_T)) for x in P.ROD_X], note="screwed through the base taps; anti-seize on the threads"),
+    dict(pn="ISO8734-6x16-A", name="Dowel pin dia 6 m6 x 16", mat="steel, hardened", proc="bought", rho=7.85, fn=lambda: dowel(6.0), locs=[dowel_loc(0)], note="pressed into the base, 5.5 mm proud"),
+    dict(pn="ISO8734-8x16-A", name="Dowel pin dia 8 m6 x 16", mat="steel, hardened", proc="bought", rho=7.85, fn=lambda: dowel(8.0), locs=[dowel_loc(1)], note="pressed into the base, 5.5 mm proud"),
     dict(pn="ISO3290-G25-D10", name="Steel ball dia 10, 52100 / 100Cr6, G25", mat="52100 steel, 60 HRC", proc="bought", rho=7.81, fn=ball, locs=[Location((0, 0, Z_BALL))]),
 ]
-FASTENERS = [  # BOM only (rule 22): pn, name, qty, material, note
-    ("DIN976-1-M12-8.8", "Threaded rod M12 x 1.75, cut 2 x 145 mm", 2, "steel class 8.8, zinc", "tie rods; screwed through the base taps"),
-    ("ISO4032-M12-8", "Hex nut M12", 6, "steel class 8, zinc", "1 jam nut on the base + 2 at the crosshead per rod"),
-    ("ISO7089-12-200HV", "Washer 12 (13 x 24 x 2.5)", 4, "steel 200 HV, zinc", "both sides of the crosshead"),
-    ("ISO4017-M16x100-8.8", "Hex screw M16 x 2 x 100, full thread (press screw)", 1, "steel class 8.8, zinc", "lathe: 90 deg seat dia 9 in the end face for the ball"),
-    ("ISO4032-M16-8", "Hex nut M16 (stop + jam nut)", 2, "steel class 8, zinc", "on the press screw above the crosshead"),
-    ("ISO8734-6x16-A", "Dowel pin dia 6 m6 x 16, hardened", 1, "steel, hardened", "pressed into the base, 5.5 mm proud"),
-    ("ISO8734-8x16-A", "Dowel pin dia 8 m6 x 16, hardened", 1, "steel, hardened", "pressed into the base, 5.5 mm proud"),
-]
+
+
+# ---------- screw, nuts, washers (SR Fasteners numbers and sizes; 18-8 stainless, Dan 2026-12-23) ----------
+def sr_row(fam, size, L=None):
+    """SR Fasteners' own BOM fields and catalog sizes (mm) for one fastener, 18-8 stainless."""
+    sys.path.insert(0, os.path.join(REPO, "enclosure", "v2c", "src"))
+    import sr_fasteners as SR
+    f = SR.fc.family(SR.CAT, fam); row = SR.fc.size_row(f, size)
+    if L is not None and SR.fc.length_key(row, L) is None: raise ValueError(f"SR Fasteners {fam} {size} has no {L:g} mm length")
+    return SR.fc.bom_fields(SR.CAT, f, row, L, "SS"), dict(row["dims"], d=row["d"])
+
+
+def hexagon(s, h):
+    return extrude(RegularPolygon(s / math.sqrt(3), 6), h)
+
+
+def screw_body(g, L):          # local: z = 0 at the ball end, head on top; 90 deg seat for the ball turned in the end face
+    r = P.CSK_D / 2
+    return cyl(0, 0, g["d"], 0, L) + hexagon(g["s"], g["k"]).moved(Location((0, 0, L))) - Cone(r + 1, 0, r + 1, align=CXY).moved(Location((0, 0, -1)))
+
+
+def fasteners():
+    """[dict(pn, name, mat, note, shape, locs)]: every screw, nut and washer at the stop position (jig frame)."""
+    zt = P.CROSS_Z0 + P.CROSS_H; out = []
+    b, g = sr_row("HHB-M", "M16", P.SCREW_L)
+    out.append(dict(b=b, shape=screw_body(g, P.SCREW_L), locs=[Location((0, 0, Z_SCREW_END))], note="press screw; lathe: 90 deg seat dia 9 in the end face for the ball; grease"))
+    b, g = sr_row("NHX-M", "M16")
+    out.append(dict(b=b, shape=hexagon(g["s"], g["m"]) - cyl(0, 0, g["d"], -1, g["m"] + 1), locs=[Location((0, 0, zt + k * g["m"])) for k in (0, 1)], note="stop nut + jam nut on the press screw"))
+    bw, w = sr_row("WGP-M", "M12"); bn, n = sr_row("NHX-M", "M12"); t, m = w["t"], n["m"]
+    zn = (0.0, P.CROSS_Z0 - t - m, zt + t)
+    out.append(dict(b=bn, shape=hexagon(n["s"], m) - cyl(0, 0, n["d"], -1, m + 1), locs=[Location((x, 0, z)) for x in P.ROD_X for z in zn], note="1 jam nut on the base + 2 at the crosshead per rod; anti-seize"))
+    out.append(dict(b=bw, shape=cyl(0, 0, w["d2"], 0, t) - cyl(0, 0, w["d1"], -1, t + 1), locs=[Location((x, 0, z)) for x in P.ROD_X for z in (P.CROSS_Z0 - t, zt)], note="both sides of the crosshead"))
+    return [dict(pn=o["b"]["part_number"], name=o["b"]["description"], mat=o["b"]["finish"], note=o["note"], shape=o["shape"], locs=o["locs"]) for o in out]
 
 
 def write_bom(rows_extra):
@@ -137,8 +179,8 @@ def write_bom(rows_extra):
         n = 0
         for p in PARTS:
             n += 1; w.writerow([n, p["pn"], p["name"], len(p["locs"]), p["mat"], p["proc"], p.get("mass_g", ""), p.get("note", "")])
-        for pn, nm, q, m, note in rows_extra:
-            n += 1; w.writerow([n, pn, nm, q, m, "bought (fastener, add with SR Fasteners in Fusion)", "", note])
+        for f_ in rows_extra:
+            n += 1; w.writerow([n, f_["pn"], f_["name"], len(f_["locs"]), f_["mat"], "bought (SR Fasteners)", "", f_["note"]])
     return path
 
 
@@ -155,7 +197,13 @@ def main():
         meta["parts"][p["pn"]] = dict(name=p["name"], mat=p["mat"], proc=p["proc"], mass_g=p["mass_g"], volume=sh.volume,
                                       bbox_local=[list(bb.min), list(bb.max)], locs=[list(l.position) for l in p["locs"]])
         local.append((p["pn"], sh, p["locs"]))
-    bom = write_bom(FASTENERS)
+    fast = fasteners(); hd = os.path.join(RUN, "hardware"); os.makedirs(hd, exist_ok=True)
+    meta["fasteners"] = {}
+    for k, f_ in enumerate(fast):
+        assert len(f_["shape"].solids()) == 1 and f_["shape"].is_valid, f_["pn"]
+        fn = f"hw{k + 1}.stp"; export_step(f_["shape"], os.path.join(hd, fn))
+        meta["fasteners"][f_["pn"]] = dict(file=fn, name=f_["name"], locs=[list(l.position) for l in f_["locs"]])
+    bom = write_bom(fast)
     json.dump(meta, open(os.path.join(RUN, "meta.json"), "w"), indent=1)
     asm_path = Path(RUN) / "CPDM-JIG-100.step"
     written = write_release(asm_path, local)

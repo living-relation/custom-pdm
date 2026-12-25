@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 75ecd1b
-Updated: 2026-12-24 -- claude (pop-up thread): no phone layout; the ST185 example has the pop-up end switches wrong (BACKLOG popups); question V1 open
+Last_Verified_SHA: 9f0108b
+Updated: 2026-12-24 -- claude (design leftovers thread): press jig rev B drawn, board heat re-run on a 0.2 mm grid (same verdicts), order remark printed; wrong pop-up end switches in the ST185 example and question V1 stay open (BACKLOG)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -13,11 +13,11 @@ Updated: 2026-12-24 -- claude (pop-up thread): no phone layout; the ST185 exampl
 - Detail: none
 
 ## Next Single Step
-- [NEXT] Order track has no open step: one-board order files (hardware/fab/one-board, rebuilt 2026-12-24) and docs/order-checklist.md are final design output; at the next fab regeneration add the T1-T8 soldering remark to tools/gen_fab_jlcpcb.py (BACKLOG 2026-12-24)
+- [NEXT] File press jig CPDM-JIG-100 rev B in the models folder on DansPC (publish-to-models, beside rev A; build with tooling/press-fit-jig/src/run_all.sh). The order track has no open step.
 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-no-phone-layout, ADR-2026-12-24-backlog-archive, ADR-2026-12-24-buying-out-of-scope
+- Latest_ADR: ADR-2026-12-24-heat-grid-02, ADR-2026-12-24-jig-rev-b-stainless, ADR-2026-12-24-no-phone-layout
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N6

@@ -311,7 +311,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D5, R3, U1, 
 - The **press-fit holes**: finished 1.475 mm +-0.05 mm, and how thick the copper on the hole wall is. The terminal maker (Wurth) wants 25-60 um; JLCPCB publishes an 18 um average. If they answer "under 25 um", do not approve: tell Claude.
 - Board thickness not below 1.6 mm.
 - Vias tented, not filled (no POFV charge). 1 oz inner copper as selected.
-- T1-T8 (Wurth 74650074R): reflow (pin in paste) or hand soldering with an iron only, never wave (maker's data sheet rev 002.002 p. 4); paste the PCBA remark of the one-board section 4 with T1-T8 in place of T3001-T3008.
+- T1-T8 (Wurth 74650074R): reflow (pin in paste) or hand soldering with an iron only, never wave (maker's data sheet rev 002.002 p. 4); paste the PCBA remark printed in `hardware/fab/board-b/fab-notes.md`.
 - Ask at quote time: T1-T4 sit close to the U8-U11 chips (their outlines overlap on the drawing); can they place both? (BACKLOG 2026-11-19 "PCB order blockers".)
 
 ### 8. What arrives NOT fitted, and how to fit it
