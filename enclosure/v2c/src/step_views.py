@@ -168,37 +168,12 @@ def _runs(poly, tree, step=0.4):
     return out
 
 
-def _skip_damaged_faces(dwg):
-    """the maker's USB socket (LP-16-C05SX-02-101) has a face no ray can be cast on: the engine then drops its covered-line check for the
-    whole view. Here only the points over such a face stay unchecked (their lines are kept)."""
-    NF = dwg._NearestFace; hit0 = NF.hit
-    if getattr(NF, "damaged_ok", False): return
-    def hit(s, a, b):
-        bad = s.__dict__.setdefault("bad", set())
-        if bad and s.tree is not None:
-            from shapely.geometry import Point
-            if bad & {int(k) for k in s.tree.query(Point(a, b))}: return None, None
-        try: return hit0(s, a, b)
-        except Exception:                                    # OCP raises Standard_NullObject outside the Standard_Failure tree
-            from shapely.geometry import Point
-            from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
-            line = gp_Lin(gp_Pnt(*map(float, a * s.r + b * s.u + s.top * s.c)), gp_Dir(*map(float, -s.c)))
-            n = len(bad)
-            for k in {int(k) for k in s.tree.query(Point(a, b))} & set(s.ix):
-                try: s.ix[k].Perform(line, -1e-9, 1e12)
-                except Exception: bad.add(k)
-            if len(bad) == n: raise
-            return None, None
-    NF.hit = hit; NF.damaged_ok = True
-
-
 def install(asm, cache=None):
     """teach this process's asm module the two things the step sheets need: `fitted` parts (thin lines) and dotted lines that
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
     if cache: os.makedirs(cache, exist_ok=True)
     Base, shapes0, sheets0, cur = asm.View, asm.exploded_shapes, asm.add_stage_sheets, {}
     import dwg
-    _skip_damaged_faces(dwg)
     dwg.STY.setdefault(MED, (0.30, None)); dwg.DXF_LAYER.setdefault(MED, ("VISIBLE", "CONTINUOUS", 7))
     (x, y, z), up = dwg.VIEWDIR["iso"]; dwg.VIEWDIR["under"] = ((x, y, -z), up)      # the engine's trimetric, seen from below
 
@@ -206,7 +181,7 @@ def install(asm, cache=None):
         def __init__(s, shape, view, scale, **k):
             own = [m for _, m in cur["moving"]]; f = cur["file"]
             if f and os.path.exists(f):
-                d = pickle.load(open(f, "rb")); super().__init__(None, view, scale, polys=(d["vis"], [], d["basis"], d["tan"])); s.parts, s.dots = d["parts"], d["dots"]; return
+                d = pickle.load(open(f, "rb")); super().__init__(None, view, scale, polys=(d["vis"], [], d["basis"], d["tan"])); s.parts, s.dots, s.stats = d["parts"], d["dots"], d.get("stats", {}); return
             super().__init__(shape, view, scale, **k)
             vis, hid, _, tan = asm.project(Compound(own), view, True, 0.01 / max(scale, 0.2), return_tangent=True)
             pts = [q for p in vis + hid + tan for q in (np.linspace(a, b, max(2, int(np.linalg.norm(b - a) / 0.05) + 1)) for a, b in zip(p[:-1], p[1:]))]
@@ -221,9 +196,10 @@ def install(asm, cache=None):
                     if not v and i is not None:
                         if j - i > 3: s.dots.append(np.array([s.uv(x) for x in q[i:j]]))
                         i = None
-            if f: pickle.dump(dict(vis=s.vis, tan=s.tan, basis=(s.c, s.r, s.u), parts=s.parts, dots=s.dots), open(f, "wb"))
+            if f: pickle.dump(dict(vis=s.vis, tan=s.tan, basis=(s.c, s.r, s.u), parts=s.parts, dots=s.dots, stats=s.stats), open(f, "wb"))
 
         def draw(s, sh, *a, **k):
+            if s.stats.get("covered_unchecked"): sh.covered_unchecked.append(dict(view=str(s.view), **s.stats["covered_unchecked"]))      # the engine's own report of lines it could not check
             for mine, p in sorted(s.parts, key=lambda q: q[0]): sh.pl([s.uv2pg(q) for q in p], (MED if cur["fine"] else "vis") if mine else THIN)
             for p in s.tan: sh.pl([s.uv2pg(q) for q in p], "tan")
             for p in s.dots: sh.pl([s.uv2pg(q) for q in p], "expl")
