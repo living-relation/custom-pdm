@@ -342,6 +342,7 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 | 150 A over the full length | 7.775 mV / 1.166 W / 0.37 K | 8.244 mV / 1.237 W / 0.41 K |
 | 100 A car | 3.386 mV / 0.240 W | 3.585 mV / 0.254 W |
 | narrowest section | 42 mm2 | 42 mm2 (same place) |
+| CNC check: setups / thinnest wall / flags | 2 / 3.1 mm / none | 2 / 3.1 mm / none |
 
 **The build order is now checked.** `order_check_v2c.py` moves every part in along its path, in the order of `storyboard_v2c.py`, with everything earlier in place, and tries a driver on every screw. Result on rev B: 22 steps, 204 rigid parts, 71 tools, no hit and no blocked tool. The same check on rev A stops at the lid. It lets pass: contacts of 0.5 mm3 or less, parts turning on their own thread, inserts pressed into the lid, and X2 rubbing 0.05 mm in its hole (BACKLOG). Wires that bend are held aside where a step says so. The order as a page: `enclosure/one-board/BUILD-ORDER.md`.
 
