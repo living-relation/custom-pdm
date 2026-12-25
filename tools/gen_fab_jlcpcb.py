@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import copper_order  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CLI = os.path.expandvars(r"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe")
+CLI = os.environ.get("KICAD_CLI10") or os.path.expandvars(r"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe")
 BOARDS = {"A": ("board-a", "DingoPDM", "board-a"), "B": ("board-b-max", "dingoPDM-Max", "board-b"),
           "IN": ("input-board", "input-board", "input-board")}
 GERBER_OPTS = ["--precision", "6"]                 # defaults kept: Protel extensions, X2, netlist attributes
