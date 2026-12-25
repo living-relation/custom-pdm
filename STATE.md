@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: cb0bf07
-Updated: 2026-12-24 -- claude-project-thread-50twhj: Dan's rule logged: buying is out of scope, the project designs (ADR-2026-12-24-buying-out-of-scope); purchase-waiting items closed
+Last_Verified_SHA: 68b9fde
+Updated: 2026-12-24 -- claude (cleanup thread): repo cleanup: BACKLOG.md holds open work only, finished lines in archives/BACKLOG-20261224.md (ADR-2026-12-24-backlog-archive)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -18,6 +18,6 @@ Updated: 2026-12-24 -- claude-project-thread-50twhj: Dan's rule logged: buying i
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-buying-out-of-scope, ADR-2026-12-24-dan-always-rules, ADR-2026-12-24-plugin-setup-out-of-scope
-- Last_Cleanup: 2026-11-30 @ c6a78c9
+- Latest_ADR: ADR-2026-12-24-backlog-archive, ADR-2026-12-24-buying-out-of-scope, ADR-2026-12-24-dan-always-rules
+- Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N6
