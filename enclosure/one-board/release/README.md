@@ -1,10 +1,12 @@
 # one-board enclosure CPDM-ENC-200-F1: release records
 
+> **DO NOT BUILD rev A (found 2026-12-24).** The lid cannot be fitted: four screw posts inside the lid's back wall hit the edge of the ground copper bar (CPDM-ENC-105) by 2.0 mm on the way down, and the two copper terminal posts, already in their lid holes with 0.49 mm play, stop it from being shifted past the bar. It only shows while the lid is lowered (about 8 to 24 mm above its seat), so the overlap checks of the finished box passed. Rev B will replace it.
+
 **Rev A ("Initial", first release of a new part number) is released: 2026-12-24.** It is in the OneDrive models folder, `custom-pdm-enclosure-one-board-revA\revA\` (52 files). The drawing is not locked.
 
 | Rev | Date | Manifest copy (sha256 of every released file) | BOM |
 |---|---|---|---|
-| A | 2026-12-24 | `MANIFEST-revA.sha256` (assembly drawing PDF sha256 `75b23b85de01afb45a8e77aecda58316006eed1cb8c0c00b058be0f9e18ebacd`) | `BOM-one-board-F1.csv` (55 part numbers, 171 components) |
+| A (**do not build**) | 2026-12-24 | `MANIFEST-revA.sha256` (assembly drawing PDF sha256 `75b23b85de01afb45a8e77aecda58316006eed1cb8c0c00b058be0f9e18ebacd`) | `BOM-one-board-F1.csv` (55 part numbers, 171 components) |
 
 Made from review package 20261224-1251 through Fusion (`custom-pdm-enclosure-one-board-F1` v7). Known items, printed on the drawing and in SUMMARY.md: live 12 V copper 0.55-0.6 mm from the heat sink's 14 board posts (note 8), and the standoff foot 0.74-0.93 mm from the +12 V terminals at A1 H1 and A2 H1 (note 9). Keep the box clean and dry inside.
 
