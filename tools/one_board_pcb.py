@@ -31,6 +31,7 @@ import xml.etree.ElementTree as ET
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import h1_ring  # noqa: E402
 from one_board_sch import BOARDS, NS, PROJECT, REF_RE, UUID_RE, blocks, ref_offset, sheet_uuid, map_key  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,9 +45,8 @@ BOSS_Y, BOSS_R = -38.274, 5.0
 SRC_RECT = {"hardware/board-a": (-38.096, -34.824, 34.544, 61.976), "hardware/board-b-max": (-38.096, -34.824, 73.544, 61.976)}
 # Screw-hole rings beside a +12 V M6 terminal (2026-12-24): the bare ring sits at heat-sink potential (standoff / screw / boss)
 # and at 5.7 mm it is 0.583 mm from the terminal's bare 10 x 10 body (Wuerth 7461084). 4.6 mm gives 1.13 mm, which meets the
-# enclosure's damp-dirt target (docs/enclosure-v2c.md 7e: 0.8 mm in air, 1.10 mm along the surface). Hole and position unchanged.
+# enclosure's damp-dirt target (docs/enclosure-v2c.md 7e: 0.8 mm in air, 1.10 mm along the surface). tools/h1_ring.py does it.
 H1_RING = {"H1001": "J1001", "H2001": "J2001", "H3001": "J3001"}   # hole -> the terminal beside it
-H1_RING_D, H1_GAP_MIN, TERM_BODY = 4.6, 1.10, 10.0                  # mm
 MIN_TEXT = (1.0, 0.15)   # board A's minimum text height / thickness (B: 1.016 / 0.1524, all of B's text passes 1.0 / 0.15)
 
 
@@ -337,35 +337,6 @@ def hide_clashing_refs(target, kcli):
     print("one_board_pcb: silk references hidden (still on Fab): %s" % (", ".join(hidden) or "none"))
 
 
-def shrink_h1_rings(target):
-    """Smaller copper ring (all layers) at the three screw holes beside a +12 V terminal; stops if the gap is still short.
-    Text edit before the board is loaded (hole and position stay as they are)."""
-    with open(target, encoding="utf-8") as fh:
-        t = fh.read()
-
-    def fp_at(ref):
-        i = t.index('(property "Reference" "%s"' % ref)
-        s0 = t.rindex("\n\t(footprint ", 0, i)
-        m = re.search(r"\n\t\t\(at ([-\d.]+) ([-\d.]+)", t[s0:i])
-        return i, float(m.group(1)), float(m.group(2))
-
-    for h, j in H1_RING.items():
-        i, hx, hy = fp_at(h)
-        _, jx, jy = fp_at(j)
-        m = re.compile(r"\(pad \"1\" thru_hole circle\n\t\t\t\(at 0 0\)\n\t\t\t\(size 5\.7 5\.7\)\n\t\t\t\(drill 3\.2\)").search(t, i)
-        if not m or "\n\t(footprint " in t[i:m.start()]:
-            sys.exit("one_board_pcb: %s: the 5.7 mm ring on a 3.2 mm hole was not found" % h)
-        t = t[:m.start()] + m.group(0).replace("(size 5.7 5.7)", "(size %s %s)" % (H1_RING_D, H1_RING_D)) + t[m.end():]
-        dx = max(abs(hx - jx) - TERM_BODY / 2, 0.0)
-        dy = max(abs(hy - jy) - TERM_BODY / 2, 0.0)
-        gap = (dx * dx + dy * dy) ** 0.5 - H1_RING_D / 2
-        print("one_board_pcb: %s ring %.1f mm, %.3f mm to the body of %s" % (h, H1_RING_D, gap, j))
-        if gap < H1_GAP_MIN:
-            sys.exit("one_board_pcb: %s ring is %.3f mm from %s (need %.2f)" % (h, gap, j, H1_GAP_MIN))
-    with open(target, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(t)
-
-
 def main():
     args = sys.argv[1:]
     kcli = None
@@ -382,7 +353,7 @@ def main():
             files[prefix], _ = prep_copy(prefix, src, newnets, td)
         target = os.path.join(out, PROJECT + ".kicad_pcb")
         text_merge(files, target)
-    shrink_h1_rings(target)
+    h1_ring.shrink(target, H1_RING)
     board = pcbnew.LoadBoard(target)
     outline(board)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
