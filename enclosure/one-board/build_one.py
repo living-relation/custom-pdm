@@ -126,7 +126,6 @@ swap('"screws_ISO7380-M3x6_tie", "standoff-studs-")', '"screws_ISO7380-M3x6_tie"
 # 1.4 longer towards x+: the lid comes down shifted that way (storyboard_v2c.py step 19), so the 1.0 holds on the whole way down
 swap("    gnd_relief=0.0, ", "    gnd_relief=5.5, ")
 swap("    gnd_relief_x=0.0, ", "    gnd_relief_x=1.4, ")
-swap("import harness_paths_v2c as HP\n", "import harness_paths_v2c as HP; HP.USE_NEXT = True   # rev B: W039 no longer runs through itself\n")
 
 if __name__ == "__main__":
     if "--check" in sys.argv:          # only prove the swaps still apply to the current build_v2c.py

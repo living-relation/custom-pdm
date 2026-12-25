@@ -223,15 +223,7 @@ def initial(G):
     assert sorted(x for d in R.values() for x in d["rows"]) == sorted(r["Wire ID"] for r in rows), "wire list rows without a route"
     return R
 
-# W039's stored route came down on its own first leg near x 211, y -92.8, z 45.1. The new one is as long and clears itself by 4.17 (skin to skin). The released
-# 3-board enclosure keeps the old route until rev G: build_one.py switches ROUTES_NEXT on (rev G: move it into harness_routes_v2c.json)
-USE_NEXT = False
-ROUTES_NEXT = {"W039": [[211.0, -88.5, 45.0999], [211.0, -101.949, 45.0999], [211.0, -101.949, 55.34], [177.034, -101.949, 55.34], [177.034, -92.829, 55.34],
-                        [177.034, -92.829, 42.779], [177.034, -113.96, 42.779]]}
-SELF_CROSS_KNOWN = {"W039"}                                                        # only while USE_NEXT is off
-def routes():
-    r = json.load(open(ROUTEF)).get("routes", {}) if os.path.exists(ROUTEF) else {}
-    return {**r, **ROUTES_NEXT} if USE_NEXT else r
+def routes(): return json.load(open(ROUTEF)).get("routes", {}) if os.path.exists(ROUTEF) else {}
 def self_gap(d, step=0.25):
     """smallest gap between a wire's skin and itself, for points more than 4 OD apart along it (a 3 x OD bend keeps those 3.7 OD apart)"""
     import numpy as np
@@ -269,7 +261,7 @@ def table(G, strict=True, use_routes=True):
         assert not stale, ("a stored route no longer fits these wires' ends: run harness_comb_v2c.py (enclosure/v2c/src) and commit harness_routes_v2c.json", stale[:12], len(stale))
         assert not tight, ("bend radius below the wire's minimum", tight)
         cross = {w: self_gap(d) for w, d in R.items()}; cross = {w: g for w, g in cross.items() if g < 0}
-        assert set(cross) <= (set() if USE_NEXT else SELF_CROSS_KNOWN), ("a wire runs through itself", cross)
+        assert not cross, ("a wire runs through itself", cross)
     return R
 
 def G_from_meta(m):

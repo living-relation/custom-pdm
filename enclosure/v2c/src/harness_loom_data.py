@@ -31,6 +31,9 @@ def hand(G):
         H[w] = [s0, s1, (xo, s1[1], s1[2]), (xo, yo, s1[2]), (pad[0], yo, 17.2), (pad[0], pad[1], 17.2), pad]
     p = T["W053"]["pts"]; s0, s1, pad = p[0], p[1], p[-1]         # CAN_H splice -> board B J6.2: west along the front strip beside W054, north in the J6 lane (x 38.1, between the OUT risers)
     H["W053"] = [s0, s1, (38.1, s1[1], 12.75), (38.1, -40.0, 12.75), (pad[0], pad[1], 12.75), pad]
+    # IN2-J2.10 -> X2.36: up, across and down again behind X2. The builder's own shape came down on its first leg (0.98 mm into itself, found 2026-12-24)
+    a, b = T["W039"]["pts"][0], T["W039"]["pts"][-1]; f, r, top = -101.949, -92.829, 55.34
+    H["W039"] = [a, (a[0], f, a[2]), (a[0], f, top), (b[0], f, top), (b[0], r, top), (b[0], r, b[2]), b]
     return H
 
 def order(G):
