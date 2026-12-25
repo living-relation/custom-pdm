@@ -1,15 +1,16 @@
 # one-board enclosure CPDM-ENC-200-F1: release records
 
-**Current: rev B (2026-12-25).** The lid can now be fitted: the ground copper bar has four notches for the lid's screw posts, and every build step was checked by moving the parts in. It goes in the OneDrive models folder, `custom-pdm-enclosure-one-board-revA\revB\`, beside rev A (the job folder keeps its name). The drawing is a review copy, not locked: APPROVED BY and DATE stay blank until Dan approves, then the drawing gets the stamp as B.01 and the date goes in `CPDM-ENC-200-F1.RELEASES.json`.
+**Current: rev C (2026-12-25).** On the way down the lid now keeps 1.0 mm to the ground bar, the input deck and the riser carrier (rev B: 0.07 mm at the tightest place). Outside, lid and boards are unchanged, and each build step has its own full sheet. It goes in the OneDrive models folder, `custom-pdm-enclosure-one-board-revA\revC\`, beside rev B and rev A (the job folder keeps its name; rev A stays until Dan says yes to removing it by name). The drawing is a review copy, not locked: APPROVED BY and DATE stay blank until Dan approves, then the drawing gets the stamp as C.01 and the date goes in `CPDM-ENC-200-F1.RELEASES.json`.
 
 > **DO NOT BUILD rev A (found 2026-12-24).** Its lid cannot be fitted: four screw posts inside the lid's back wall hit the edge of the ground copper bar (CPDM-ENC-105) by 2.0 mm on the way down, and the two copper terminal posts, already in their lid holes with 0.49 mm play, stop it from being shifted past the bar. It only shows while the lid is lowered (about 8 to 24 mm above its seat), so the overlap checks of the finished box passed.
 
 | Rev | Date | Manifest copy (sha256 of every filed file) | BOM |
 |---|---|---|---|
-| **B** | 2026-12-25 | `MANIFEST-revB.sha256` (assembly drawing PDF sha256 `2e3bac7c8355d6f5dc9130d33aed5e6ccbacfb0311720a604468cdc892efead6`) | `BOM-one-board-F1.csv` (55 part numbers, 171 components) |
+| **C** | 2026-12-25 | `MANIFEST-revC.sha256` (assembly drawing PDF sha256 `bd7641188b163e5a8eaa9f219dd8e6b3fee1c1ec596dcf1d5f392be4a91add7c`) | `BOM-one-board-F1.csv` (55 part numbers; same parts and numbers as rev B, shapes of 103, 105 and 109 changed) |
+| B (can be built, tight lid; use C) | 2026-12-25 | `MANIFEST-revB.sha256` (assembly drawing PDF sha256 `2e3bac7c8355d6f5dc9130d33aed5e6ccbacfb0311720a604468cdc892efead6`) | `BOM-one-board-F1.csv` (55 part numbers, 171 components) |
 | A (**do not build**) | 2026-12-24 | `MANIFEST-revA.sha256` (assembly drawing PDF sha256 `75b23b85de01afb45a8e77aecda58316006eed1cb8c0c00b058be0f9e18ebacd`) | same numbers; only the text of CPDM-ENC-105 differs |
 
-Rev B was made with Fusion `custom-pdm-enclosure-one-board-F1` v10, rev A with v7 (from review package 20261224-1251). Known items, both revs, printed on the drawing and in SUMMARY.md: live 12 V copper 0.55-0.6 mm from the heat sink's 14 board posts (note 8), and the standoff foot 0.74-0.93 mm from the +12 V terminals at A1 H1 and A2 H1 (note 9). Keep the box clean and dry inside.
+Rev C was made with Fusion `custom-pdm-enclosure-one-board-F1` v13, rev B with v10, rev A with v7 (from review package 20261224-1251). Known items, all revs, printed on the drawing and in SUMMARY.md: live 12 V copper 0.55-0.6 mm from the heat sink's 14 board posts (note 8), and the standoff foot 0.74-0.93 mm from the +12 V terminals at A1 H1 and A2 H1 (note 9). Keep the box clean and dry inside.
 
 ## Older review copies (not releases)
 

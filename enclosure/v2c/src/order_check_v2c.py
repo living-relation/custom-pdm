@@ -5,9 +5,11 @@ posts and nothing noticed, because every other check looks at the finished box o
   2) wires bend, so meeting one is not a hit where the step has somebody holding the wires aside (hold); the lid goes on blind (strict),
      so there a wire in the way is a hit too, except in the connector it plugs into.
   3) a driver as wide as the screw head, 120 long (the 13 mm socket for the copper posts), reaches every screw past all that is fitted by then.
-FAILS (exit 1) on any hit or blocked tool. Also prints the smallest gap between the lid and the copper on the way down.
-Known answer: the one-board enclosure built with gnd_relief 0 (= released rev A) must FAIL at step 19, lid against copper-bar-GND, 24 to 9 mm
-above the seat; run that after any change here. Run it on a build, not on run_from_release.py's folder: the SR Fasteners bodies in a
+  4) on its way down the lid keeps P["lid_gap"] (1.0) to the ground bar, the input deck and the riser carrier (LID_FREE: parts we can shape
+     inside the box; the copper posts and the board edges come closer, docs/enclosure-v2c.md 7g).
+FAILS (exit 1) on any hit, blocked tool or too small lid gap. Also prints the smallest gap between the lid and the copper on the way down.
+Known answers: a build with gnd_relief 0 (= released one-board rev A, 3-board rev F) must FAIL at the lid step, lid against copper-bar-GND, 24 to
+9 mm above the seat; a build with deck_x0 / deck_x1 62 / 262 and carrier_trim 0 (= one-board rev B) must FAIL on the lid gap to all three; run them after any change here. Run it on a build, not on run_from_release.py's folder: the SR Fasteners bodies in a
 release have modelled threads, which "hit" their nut when they are slid in instead of turned.
 usage: $CAD_PY order_check_v2c.py F1 [RUN_DIR] [--steps 9,19]   -> <run>/<VAR>/order_check.json"""
 import json, os, sys, time
@@ -24,6 +26,7 @@ VAR = sys.argv[1]; args = [a for a in sys.argv[2:] if not a.startswith("--")]
 only = {int(x) for x in sys.argv[sys.argv.index("--steps") + 1].split(",")} if "--steps" in sys.argv else None
 if only: args = [a for a in args if a != sys.argv[sys.argv.index("--steps") + 1]]
 OUT = os.path.join(args[0] if args else os.environ["RUN_DIR"], VAR)
+LID_FREE = ("copper-bar-GND", "input-deck", "carrier-")   # the lid gap is a limit for these
 VOL, STEP, SOCKET = 0.5, 1.0, 16.5                        # mm3; mm; outside diameter of a thin-wall 13 mm socket
 
 
@@ -122,9 +125,9 @@ def main():
                     row = dict(step=st["no"], part=p.key, meets=q.key, first_at=first, last_at=[round(float(x), 2) for x in last], places=count, over_mm3=round(worst, 2))
                     if flex and st.get("hold") and not st.get("strict"): res["aside"].append(row)
                     else: res["hits"].append(row); print("HIT", row, flush=True)
-            if st.get("strict") and again:                                        # how close the lid comes to live copper on its way
+            if st.get("strict") and again:                                        # how close the lid comes to the copper, the deck and the carrier on its way
                 for q in rest:
-                    if not q.nm.startswith("copper-"): continue
+                    if not q.nm.startswith(("copper-",) + LID_FREE): continue
                     best = (9e9, None); lid = next(p for p in ps if p.nm == "lid")
                     for v in pts:
                         if (q.lo > lid.hi + v + 5).any() or (q.hi < lid.lo + v - 5).any(): continue
@@ -146,8 +149,11 @@ def main():
         if SB.flexible(P[q]) and st.get("hold"): res["aside"].append(row)
         else: res["blocked_tools"].append(row); print("TOOL", row, flush=True)
     json.dump(res, open(os.path.join(OUT, "order_check.json"), "w"), indent=1)
-    print("lid to copper:", json.dumps(res["lid_gap"])); print("wires held aside:", len(res["aside"]), sorted({(r["step"], r.get("meets") or r.get("blocked_by")) for r in res["aside"]}))
-    bad = len(res["hits"]) + len(res["blocked_tools"]); print(f"assembly order: {sum(s['moved'] for s in res['steps'])} rigid pieces moved in {len(res['steps'])} steps, {len(tools)} tools; hits {len(res['hits'])}, blocked tools {len(res['blocked_tools'])}; {time.time() - t0:.0f} s"); print("fails:", bad)
+    print("lid to copper, deck, carrier:", json.dumps(res["lid_gap"])); print("wires held aside:", len(res["aside"]), sorted({(r["step"], r.get("meets") or r.get("blocked_by")) for r in res["aside"]}))
+    want = meta["P"].get("lid_gap", 1.0); tight = {k: g for k, g in res["lid_gap"].items() if k.startswith(LID_FREE) and g["way_down"] < want - 0.005}
+    for k, g in tight.items(): print("LID GAP", k, g, "under", want, flush=True)
+    res["lid_gap_under"] = sorted(tight); json.dump(res, open(os.path.join(OUT, "order_check.json"), "w"), indent=1)
+    bad = len(res["hits"]) + len(res["blocked_tools"]) + len(tight); print(f"assembly order: {sum(s['moved'] for s in res['steps'])} rigid pieces moved in {len(res['steps'])} steps, {len(tools)} tools; hits {len(res['hits'])}, blocked tools {len(res['blocked_tools'])}; {time.time() - t0:.0f} s"); print("fails:", bad)
     return 1 if bad else 0
 
 

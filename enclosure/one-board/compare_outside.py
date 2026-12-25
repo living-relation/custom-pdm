@@ -19,9 +19,10 @@ BOARDS_A |= {o for v in STAND.values() for o in v[:2]}
 SLEEVE = ("standoff-sleeves-M3x25", "standoffs-M3x25-MF")      # N4 default: insulating sleeve on the 6 long standoffs, one-board only
 SMALL, M3B = "screws_SNSS-M3x8_board", "screws_ISO4762-M3x8_board"      # board B H1: small-head screw in place of one M3 x 8 board screw
 BOARDS_B |= set(STAND) | {SLEEVE[0], SMALL}
-# rev B: these parts inside the box are meant to differ (same part number, place and colour); one that does NOT differ is a failure too.
-# The re-routed wire W039 does not show here (same volume, area and box): compare_release.py sees it.
-CHANGED = {"copper-bar-GND"}
+# parts inside the box that are meant to differ (same part number, place and colour); one that does NOT differ is a failure too. None since the
+# lid fix went into both enclosures (rev G / rev C): deck, GND bar and carrier are the same parts in both. A lid that changed in BOTH is not seen
+# here: compare the 3-board run with the released one (compare_release.py).
+CHANGED = set()
 # what can be seen or touched from outside (the rest is inside the lid; it is compared too)
 OUTSIDE = ("lid", "heat-sink", "fans-", "vendor-X", "vendor-plug", "usb", "panel-", "fan-lead-gland", "copper-boss", "screws_ISO4762-M3x12_feet",
            "screws_ISO4762-M4x12_lid", "screws_ISO4762-M6x10")

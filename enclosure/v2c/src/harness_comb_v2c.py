@@ -95,12 +95,15 @@ class Loom:
         if s.F is not None and mid.any():
             dd = s.F.dist(P[mid])
             if (dd < r + part).any(): return "part" + (" at %.0f %.0f %.0f gap %.2f" % (*P[mid][int(dd.argmin())], dd.min() - r) if who else "")
-        if not wires: return None
-        if wires == "pile": return "pile" if s.pile(w, P, S, L, r) > 8.0 else None   # only a gross pile-up counts
+        if not wires: return s.own(P, S, od)
+        if wires == "pile": return "pile" if s.pile(w, P, S, L, r) > 8.0 else s.own(P, S, od)   # only a gross pile-up counts
         t, Rr, own, ks = s.tree(w); d, i = t.query(P, k=8, distance_upper_bound=r + 2.3 + GAP); ok = np.isfinite(d); i = np.minimum(i, len(Rr) - 1)
         bad = ok & (d < r + Rr[i] + GAP - soft * 2.0 * np.minimum(r, Rr[i]))
         if bad.any(): return "wire " + ",".join(sorted({ks[j] for j in own[i[bad]]})[:4]) if who else "wire"
-        return None
+        return s.own(P, S, od)
+    def own(s, P, S, od):
+        """does the wire run into itself? Asked last (only of a shape that passed the rest). Points more than 4 OD apart along it, as HP.self_gap"""
+        i, j = cKDTree(P).query_pairs(od, output_type="ndarray").reshape(-1, 2).T; return "itself" if (np.abs(S[i] - S[j]) > 4 * od).any() else None
     def pile(s, w, P, S, L, r):
         """mm of this path that lies deeper than (nearly) half the smaller diameter in a placed wire, away from this wire's ends"""
         t, Rr, own, ks = s.tree(w); d, i = t.query(P, k=8, distance_upper_bound=r + 2.3 + GAP); ok = np.isfinite(d); i = np.minimum(i, len(Rr) - 1)

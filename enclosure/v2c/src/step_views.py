@@ -119,6 +119,7 @@ class Storyboard:
         for ln in {id(l): l for _, _, l in st["new"] + again if isinstance(l, list)}.values(): lines += [[np.array(q, float) for q in pl] for pl in ln]
         text = st["text"] + ("" if not words else " (NOT SHOWN: " + ", ".join(words) + ")") + (f" ({st['clipped']})" if st.get("clip") else "")
         st["_book"] = dict(fitted=sorted({p.nm for p in fitted}), hidden=words, new=sorted({p.nm for p, _, _ in st["new"]}), again=sorted({p.nm for p, _, _ in again}))
+        st["_in"] = {p.no for p in fitted} | {p.no for p, _, _ in again}; st["_out"] = {p.no for p in earlier} - st["_in"] - {p.no for p, _, _ in st["new"]}
         return shapes, [(p.no, p.shape, tuple(v)) for p, v, _ in st["new"]], [(p.no, p.shape, tuple(v)) for p, v, _ in again], lines, text
 
     def engine_steps(s):
@@ -126,7 +127,9 @@ class Storyboard:
         sheets = {}
         for st in s.steps:
             fitted, new, again, lines, text = s.view_of(st)
-            e = dict(no=st["no"], title=st["title"], subtitle=text, base=[], balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
+            e = dict(no=st["no"], title=st["title"], subtitle=text, base=sorted(st["_in"]), balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
+            if st.get("only"): e["hide"] = "rest"                              # the engine's own step check (DRAWING-RULES 31a) works on item numbers; view_of has checked every piece
+            elif st["_out"]: e["hide"] = sorted(st["_out"])
             if st.get("fine"): e["fine"] = True
             if st.get("balloon"): e["balloon_base"] = sorted({p.no for p in s.before(st) if st["balloon"](p) and any(g[0](p) for g in st["again"])})
             if st.get("view"): e["view"] = st["view"]
@@ -171,6 +174,7 @@ def _runs(poly, tree, step=0.4):
 def install(asm, cache=None):
     """teach this process's asm module the two things the step sheets need: `fitted` parts (thin lines) and dotted lines that
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
+    if cache: os.makedirs(cache, exist_ok=True)
     Base, shapes0, sheets0, cur = asm.View, asm.exploded_shapes, asm.add_stage_sheets, {}
     import dwg
     dwg.STY.setdefault(MED, (0.30, None)); dwg.DXF_LAYER.setdefault(MED, ("VISIBLE", "CONTINUOUS", 7))
@@ -180,7 +184,7 @@ def install(asm, cache=None):
         def __init__(s, shape, view, scale, **k):
             own = [m for _, m in cur["moving"]]; f = cur["file"]
             if f and os.path.exists(f):
-                d = pickle.load(open(f, "rb")); super().__init__(None, view, scale, polys=(d["vis"], [], d["basis"], d["tan"])); s.parts, s.dots = d["parts"], d["dots"]; return
+                d = pickle.load(open(f, "rb")); super().__init__(None, view, scale, polys=(d["vis"], [], d["basis"], d["tan"])); s.parts, s.dots, s.stats = d["parts"], d["dots"], d.get("stats", {}); return
             super().__init__(shape, view, scale, **k)
             vis, hid, _, tan = asm.project(Compound(own), view, True, 0.01 / max(scale, 0.2), return_tangent=True)
             pts = [q for p in vis + hid + tan for q in (np.linspace(a, b, max(2, int(np.linalg.norm(b - a) / 0.05) + 1)) for a, b in zip(p[:-1], p[1:]))]
@@ -195,19 +199,20 @@ def install(asm, cache=None):
                     if not v and i is not None:
                         if j - i > 3: s.dots.append(np.array([s.uv(x) for x in q[i:j]]))
                         i = None
-            if f: pickle.dump(dict(vis=s.vis, tan=s.tan, basis=(s.c, s.r, s.u), parts=s.parts, dots=s.dots), open(f, "wb"))
+            if f: pickle.dump(dict(vis=s.vis, tan=s.tan, basis=(s.c, s.r, s.u), parts=s.parts, dots=s.dots, stats=s.stats), open(f, "wb"))
 
         def draw(s, sh, *a, **k):
+            if s.stats.get("covered_unchecked"): sh.covered_unchecked.append(dict(view=str(s.view), **s.stats["covered_unchecked"]))      # the engine's own report of lines it could not check
             for mine, p in sorted(s.parts, key=lambda q: q[0]): sh.pl([s.uv2pg(q) for q in p], (MED if cur["fine"] else "vis") if mine else THIN)
             for p in s.tan: sh.pl([s.uv2pg(q) for q in p], "tan")
             for p in s.dots: sh.pl([s.uv2pg(q) for q in p], "expl")
 
     def exploded_shapes(items, st, ctx=()):
-        shs, moving, _ = shapes0(items, st, ctx)
+        shs, moving, _ = shapes0(items, dict(st, base=[]), ctx)                 # the fitted parts are drawn from `fitted`, piece by piece
         _, group, _ = shapes0(items, dict(custom=st.get("again", [])), ())
         shs = st.get("fitted", []) + [m for _, m in group] + shs
         key = hashlib.sha256(repr((st["no"], st.get("view"), [(i, v) for i, _, v in st["custom"] + st.get("again", [])], [[tuple(map(float, q)) for q in l] for l in st["lines"]],
-                                   [tuple(round(x, 3) for x in (*s.bounding_box().min, *s.bounding_box().max)) for s in shs])).encode()).hexdigest()[:20]
+                                   [tuple(round(x, 3) for x in (*s.bounding_box().min, *s.bounding_box().max, s.volume, len(s.faces()))) for s in shs])).encode()).hexdigest()[:20]
         cur.update(fine=bool(st.get("fine")), moving=moving + group, lines=st["lines"], drawn=shs, file=os.path.join(cache, f"step-{st['no']}-{key}.pkl") if cache else None)
         return shs, moving + [g for g in group if g[0] in st.get("balloon_base", ())], []                       # no centre-to-centre lines: StepView draws the checked ones
 
