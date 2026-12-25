@@ -1,5 +1,7 @@
 # Simulation and check index
 
+> Start here for the plain-words result: `docs/board-proof-2026-12.md` (every function and its proof, 2026-12-24).
+
 Every simulation and check of the custom PDM in one list: what it simulates, how, when it last ran, what it found and
 where it lives. Job drivecycle, 2026-11-23, branch `test/drive-cycle` on `main` 19479b5. Every row marked 2026-11-23
 was run in this job on DansPC from own scratch copies (WSL `/home/daniel/scratch/drivecycle`, `%TEMP%\drivecycle`).
