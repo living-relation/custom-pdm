@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: claude/one-board-drawing-order
-Last_Verified_SHA: ca0493f
+Last_Verified_SHA: 10c68cb
 Updated: 2026-12-25 -- Claude Code
 
 ## Current Goal
@@ -13,7 +13,7 @@ Updated: 2026-12-25 -- Claude Code
 - Detail: none. CAD jobs run on Windows under a memory limit (never touch the shared WSL)
 
 ## Next Single Step
-- [NEXT] TASK.md steps 4 and 5: read the rev B check logs and the 3-board proof, fix what fails, then Fusion (step 9, take the lock first) and the drawing (step 10)
+- [NEXT] Rev B: Fusion done (v10, lock released). When the redraw in $J/revB2 passes: put its PDF, printed-parts list and MANIFEST in the staged folder $J/release, open the PR, merge when green, then copy revB beside revA in the models folder (TASK.md steps 10-13)
 
 ## Pointers
 - Branch_States: none
