@@ -58,6 +58,7 @@ def joint(dwg, sh, letter, parts, screw, at, half, z, scale, x, ytop, labels, ca
     for words, pt, side, yp in labels:
         dwg.leader(sh, sec.P(pt), ((sec.bbox()[2] + 9) if side > 0 else (sec.bbox()[0] - 9), yp + sec.bbox()[1]), words, h=2.2, side=side)
     sh.txt(x, sec.bbox()[1] - 3, f"SECTION {letter}-{letter}: {caption}   SCALE {scale:g}:1", h=2.6, bold=True, va="top")
+    assert sec.bbox()[1] - 7 > 24, f"section {letter}: no room left above the title strip"
     return top, sec
 
 
@@ -67,14 +68,15 @@ def draw(dwg, sh, inst, no, j6, j4):
     term = [s for n, q in boards for s in q if s is not pcbs[n]]
     def board_at(x, y): return next((n, s) for n, s in pcbs.items() for b in [s.bounding_box()] if b.min.X < x < b.max.X and b.min.Y < y < b.max.Y)      # the board a joint stands on
     S6, S4 = "screws_ISO4762-M6x14", "screws_ISO4762-M4x6"
+    top = min([138.0] + [t[1] - 4 for t in sh.tables])                        # 4 under the parts list, however long it is; the engine's layout check does not look at views over a table
     x, y = 200.9, -60.5; scr = near(inst[S6], x, y, 1.5)[0]; c = scr.bounding_box().center(); t = near([Compound(term)], c.X, c.Y, 1.0)[0]
     bar = inst["copper-bar-BATT"][0]; bz = bar.bounding_box(); tz = t.bounding_box(); bn, pcb = board_at(c.X, c.Y)
-    joint(dwg, sh, "A", [(bar, 45, 1.5), (t, -45, 1.1), (pcb, 45, 0.7)], scr, (c.X, c.Y), (14, 7.0), (2.0, 32), 2.0, 112, 138,
+    joint(dwg, sh, "A", [(bar, 45, 1.5), (t, -45, 1.1), (pcb, 45, 0.7)], scr, (c.X, c.Y), (14, 7.0), (2.0, 32), 2.0, 112, top,
           [(f"M6 x 14 SCREW ({no(S6)})", (c.X - 4, c.Y - 3, bz.max.Z + 4), -1, 54), (f"COPPER BAR BATT+ ({no('copper-bar-BATT')})", (c.X - 9, c.Y, bz.center().Z), -1, 43),
            (f"THREADED M6 POWER TERMINAL\nWURTH 7461084, PRESS-FIT IN\nTHE BOARD: {j6:.1f} OF THREAD IN USE", (c.X - 4.2, c.Y, tz.max.Z - 7), -1, 26), (f"BOARD ({no(bn)})", (c.X - 12, c.Y, pcb.bounding_box().center().Z), -1, 8)], "M6 JOINT")
     scr = near(inst[S4], 106.2, -33.0, 1.5)[0]; c = scr.bounding_box().center(); t = near([Compound(term)], c.X, c.Y, 1.0)[0]; tz = t.bounding_box(); bn, pcb = board_at(c.X, c.Y)
     lug = [s for s in inst["ring-lugs-T5-8"] if abs(s.bounding_box().center().Y - c.Y) < 6][0]; lz = lug.bounding_box()
-    joint(dwg, sh, "B", [(lug, 45, 0.9), (t, -45, 1.1), (pcb, 45, 0.9)], scr, (c.X, c.Y), (9, 6.0), (2.0, 16), 3.0, 187, 138,
+    joint(dwg, sh, "B", [(lug, 45, 0.9), (t, -45, 1.1), (pcb, 45, 0.9)], scr, (c.X, c.Y), (9, 6.0), (2.0, 16), 3.0, 187, top,
           [(f"M4 x 6 SCREW ({no(S4)})", (c.X + 2, c.Y - 2.5, lz.min.Z + 4), 1, 36), (f"RING LUG ({no('ring-lugs-T5-8')})", (c.X + 3.4, c.Y, lz.min.Z + 0.5), 1, 26),
            (f"THREADED M4 POWER TERMINAL\nWURTH 74650074R, ON THE BOARD:\n{j4:.1f} OF THREAD IN USE", (c.X + 3.0, c.Y, tz.max.Z - 1.2), 1, 15), (f"BOARD ({no(bn)})", (c.X + 8, c.Y, pcb.bounding_box().center().Z), 1, 4)], "M4 JOINT")
 

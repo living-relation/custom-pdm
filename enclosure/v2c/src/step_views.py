@@ -119,6 +119,7 @@ class Storyboard:
         for ln in {id(l): l for _, _, l in st["new"] + again if isinstance(l, list)}.values(): lines += [[np.array(q, float) for q in pl] for pl in ln]
         text = st["text"] + ("" if not words else " (NOT SHOWN: " + ", ".join(words) + ")") + (f" ({st['clipped']})" if st.get("clip") else "")
         st["_book"] = dict(fitted=sorted({p.nm for p in fitted}), hidden=words, new=sorted({p.nm for p, _, _ in st["new"]}), again=sorted({p.nm for p, _, _ in again}))
+        st["_in"] = {p.no for p in fitted} | {p.no for p, _, _ in again}; st["_out"] = {p.no for p in earlier} - st["_in"] - {p.no for p, _, _ in st["new"]}
         return shapes, [(p.no, p.shape, tuple(v)) for p, v, _ in st["new"]], [(p.no, p.shape, tuple(v)) for p, v, _ in again], lines, text
 
     def engine_steps(s):
@@ -126,7 +127,9 @@ class Storyboard:
         sheets = {}
         for st in s.steps:
             fitted, new, again, lines, text = s.view_of(st)
-            e = dict(no=st["no"], title=st["title"], subtitle=text, base=[], balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
+            e = dict(no=st["no"], title=st["title"], subtitle=text, base=sorted(st["_in"]), balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
+            if st.get("only"): e["hide"] = "rest"                              # the engine's own step check (DRAWING-RULES 31a) works on item numbers; view_of has checked every piece
+            elif st["_out"]: e["hide"] = sorted(st["_out"])
             if st.get("fine"): e["fine"] = True
             if st.get("balloon"): e["balloon_base"] = sorted({p.no for p in s.before(st) if st["balloon"](p) and any(g[0](p) for g in st["again"])})
             if st.get("view"): e["view"] = st["view"]
@@ -205,7 +208,7 @@ def install(asm, cache=None):
             for p in s.dots: sh.pl([s.uv2pg(q) for q in p], "expl")
 
     def exploded_shapes(items, st, ctx=()):
-        shs, moving, _ = shapes0(items, st, ctx)
+        shs, moving, _ = shapes0(items, dict(st, base=[]), ctx)                 # the fitted parts are drawn from `fitted`, piece by piece
         _, group, _ = shapes0(items, dict(custom=st.get("again", [])), ())
         shs = st.get("fitted", []) + [m for _, m in group] + shs
         key = hashlib.sha256(repr((st["no"], st.get("view"), [(i, v) for i, _, v in st["custom"] + st.get("again", [])], [[tuple(map(float, q)) for q in l] for l in st["lines"]],
