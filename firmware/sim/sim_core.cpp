@@ -10,6 +10,7 @@
 #include "hardware/mb85rc.h"
 #include "usb.h"
 #include "safety.h"
+#include "sleep.h"
 #include <ucontext.h>
 #include <vector>
 #include <algorithm>
@@ -173,12 +174,19 @@ void McuSystemReset() { restartFlag = 1; haltAt = nowUs; park(); }
 // watchdog timeout shorter than the RTC period resets the MCU in STOP (sim_run_until).
 void McuEnterStopWithWdg(uint32_t wut) { rtcWut = wut; stopWithWdg = 1; asleepFlag = 1; park(); }
 static bool stopRefreshed() { return stopWithWdg && (uint64_t)(rtcWut + 1U) * 16U < wdgTicks(wdgPr, wdgRlr); }
-// MCU reset by the watchdog: every pin back to its reset state (input, so every PROFET IN is low)
+// MCU reset by the watchdog: every pin back to its reset state. Inputs, so the PROFET INs are low, except the JTAG pins
+// PA13 / PA15 / PB4 with their pull-up: board B OUT7 (PA15) is on for the 3 ms reset (docs/board-faults-2026-12.md)
 static void pinsToReset();
 static void wdgFire() { wdgResetFlag = 1; haltAt = nowUs; pinsToReset(); }
 
 //================================================================== GPIO
-struct Pin { uint8_t mode; uint8_t pupd; uint8_t odr; uint8_t ext; uint8_t af; uint8_t event; };
+// ext (what the wire side drives): 0 = ground, 1 = battery level through the input's 4.7k, 2 = open, 3 = the input
+// board's 10k pull-up to +3V3 (through the 4.7k). relAt: when an output pin was last released to input (its 10 nF
+// starts at 0 V there), used for the RC of the sleep input test (core/sleep.cpp InputFedAboveRail).
+struct Pin { uint8_t mode; uint8_t pupd; uint8_t odr; uint8_t ext; uint8_t af; uint8_t event; uint64_t relAt; };
+static float vbat = 13.8f;
+static uint64_t polledUs = 0; static uint32_t polledClk = STM32_HCLK;   // busy waits: no scheduler time passes
+void chSysPolledDelayX(rtcnt_t cycles) { polledUs += (uint64_t)cycles * 1000000ULL / polledClk; }
 static Pin *pins()
 {
     static Pin p[8][16]; static bool init = false;
@@ -200,7 +208,8 @@ static Pin *pins()
     return &p[0][0];
 }
 static Pin &pin(ioline_t l) { return pins()[((l >> 4) & 7) * 16 + (l & 15)]; }
-static void pinsToReset() { for (int i = 0; i < 8 * 16; i++) { pins()[i].mode = 0; pins()[i].odr = 0; pins()[i].pupd = 0; } }
+static void pinsToReset() { for (int i = 0; i < 8 * 16; i++) { pins()[i].mode = 0; pins()[i].odr = 0; pins()[i].pupd = 0; }
+    pins()[13].pupd = pins()[15].pupd = pins()[16 + 4].pupd = 1; }
 static uint32_t badWrites = 0, floatReads = 0; static ioline_t lastBadWrite = 0, lastFloatRead = 0;
 // Edge log for pin-level timing (sim_watch_pins / sim_edges): every change of a watched output line, in us
 struct EdgeRec { uint64_t t; int idx; int level; };
@@ -220,7 +229,16 @@ static int level(ioline_t l, bool count)
 {
     Pin &p = pin(l);
     if (p.mode == 1) return p.odr;
-    if (p.ext != 2) return p.ext;
+    if (p.relAt)                                            // released from output low: 10 nF charging from 0 V
+    {
+        const double us = (double)(nowUs + polledUs - p.relAt);
+        const double vsrc = p.ext == 1 ? vbat : p.ext == 3 ? 3.3 : 0.0, rs = p.ext == 1 ? 4.7 : p.ext == 3 ? 14.7 : 1e6;
+        const double rp = 40.0, vp = p.pupd == 1 ? 3.3 : 0.0, gp = p.pupd ? 1.0 / rp : 1e-6;   // DS Table 56: RPU / RPD 40k typ
+        const double g = 1.0 / rs + gp, vend = (vsrc / rs + vp * gp) / g;
+        if (us < 5.0 * 10.0 / g) return vend * (1.0 - exp(-us / (10.0 / g))) > 1.65;           // kOhm x 10 nF = 10 us
+        p.relAt = 0;
+    }
+    if (p.ext != 2) return p.ext != 0;
     if (p.pupd == 1) return 1;
     if (p.pupd == 2) return 0;
     if (count) { floatReads++; lastFloatRead = l; }
@@ -231,6 +249,7 @@ void palSetLineMode(ioline_t l, uint32_t mode)
 {
     Pin &p = pin(l);
     if (mode == PAL_MODE_OUTPUT_PUSHPULL) { p.mode = 1; p.pupd = 0; return; } // sleep entry: CAN TX as GPIO, recessive
+    if (p.mode == 1 && p.odr == 0) p.relAt = nowUs + polledUs;
     p.mode = 0; p.pupd = mode == PAL_MODE_INPUT_PULLUP ? 1 : mode == PAL_MODE_INPUT_PULLDOWN ? 2 : 0;
 }
 // Line callbacks (digital input PWM meter): called on every edge of an armed line, as the EXTI interrupt would
@@ -409,7 +428,7 @@ static uint64_t pwmNextEvent(PWMDriver *p, uint64_t from, int *kind)
 //================================================================== ADC + plant
 ADCDriver ADCD1; I2CDriver I2CD1;
 static const ADCConversionGroup *adcGrp = nullptr; static adcsample_t *adcBuf = nullptr;
-static float pinVolts[8][16]; static float vdda = 3.3f, vbat = 13.8f, dieTempC = 30.0f;
+static float pinVolts[8][16]; static float vdda = 3.3f, dieTempC = 30.0f;
 struct PlantCh { ioline_t in, den, dsel, is; int hasDsel, dselLevel; float kilis, rsense, loadOhms, vclamp; int fault; };
 static std::vector<PlantCh> plant;
 msg_t adcStart(ADCDriver *, void *) { return MSG_OK; }
@@ -529,6 +548,7 @@ API void sim_run_until(uint64_t target)
         {
             uint64_t per = (uint64_t)(rtcWut + 1U) * 16U * 1000000ULL / lsiHz;
             uint64_t n = (target - wdgLast) / per; rtcWakes += (uint32_t)n; wdgLast += n * per; wdgRefreshes += (uint32_t)n;
+            if (n) { nowUs = target; polledClk = 16000000U; SleepInputsRtc(); polledClk = STM32_HCLK; }   // after STOP the core runs on the 16 MHz HSI
         }
         if (halted()) { nowUs = target; return; }
         uint64_t t = nextEvent();
@@ -579,6 +599,10 @@ API void sim_set_ext(int port, int pad, int state)
 {
     ioline_t l = PAL_LINE(port, pad); int before = level(l, false);
     pins()[port * 16 + pad].ext = state;
+    if (asleepFlag && stopWithWdg && pins()[port * 16 + pad].event && level(l, false) != before)
+    {   // an armed EXTI edge ends STOP: the MCU resets (mcu_safety.cpp McuEnterStopWithWdg)
+        asleepFlag = 0; restartFlag = 1; haltAt = nowUs; return;
+    }
     if (pins()[port * 16 + pad].event && lineCb[port][pad] && level(l, false) != before) lineCb[port][pad](lineCbArg[port][pad]);
 }
 API int sim_get_level(int port, int pad) { return level(PAL_LINE(port, pad), false); }

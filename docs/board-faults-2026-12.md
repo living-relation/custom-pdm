@@ -2,6 +2,7 @@
 
 Found while proving the boards by simulation and data-sheet checks. Boards A, B and the one-board use the same circuits,
 so each fault is in both designs. No board has been built. Status is kept here until the boards are changed.
+Every number below comes from `tools/verify_fault_states.py` (run it again after a board change).
 
 ## Fault 1: outputs that switch on while the control chip is in reset or in its bootloader
 
@@ -37,7 +38,8 @@ uses 40-60 mA, so it does no harm. Asleep it uses about 1 mA and the regulator c
 4.0 V is the STM32F446 absolute maximum (DS10693 Table 13); the memory and the temperature sensor sit on the same supply.
 It was listed since 2026-11-20 as a mild warning without numbers. Sleep is off by default; a car setup turns it on.
 
-Fix: firmware holds every input pin low while asleep, so the input current goes to ground through the chip pin (about 3 mA,
-limit 25 mA). In work. **Not covered by firmware:** a chip without firmware or held in reset, with several inputs at 12 V.
+Fix (done in the firmware, ADR-2026-12-24-sleep-input-hold): it holds every input pin low while asleep, so the input current goes
+to ground through the chip pin (about 3 mA, limit 25 mA) and +3V3 stays at 3.30 V. An input that may wake the board stays an
+input unless it is already on when the board falls asleep; then it is held low too and checked every 2 s. **Not covered by firmware:** a chip without firmware or held in reset, with several inputs at 12 V.
 Rule until then: flash each board on the bench before its inputs are wired to 12 V. A clamp on +3V3 would cover that case too;
 it is a board change and goes with fault 1 if it is wanted.

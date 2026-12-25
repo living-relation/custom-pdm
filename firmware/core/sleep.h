@@ -17,3 +17,9 @@ uint16_t WakeInputMaskBadBits(uint32_t mask);
 // true = mask can be used; false = refused, and a CAN warning (type Warning, src Config) has been sent
 bool CheckWakeInputMask(uint32_t mask);
 #endif
+
+#if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+// custom-pdm (ADR-2026-12-24-sleep-input-hold): called on every RTC wake-up in STOP (interrupts masked, core on the
+// 16 MHz HSI): wake inputs held low because battery level was on them go back to work once that is gone
+void SleepInputsRtc();
+#endif

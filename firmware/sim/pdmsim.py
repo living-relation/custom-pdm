@@ -134,8 +134,12 @@ class Board:
         mcu, kind = s.model['inputs'][i]
         if dip is not None: s.dip[i] = dip
         s.wire[i] = wire; d = s.dip.get(i, 'off') if kind != 'direct' else 'off'
-        ext = 0 if wire == 'gnd' else 1 if wire == '12v' else (1 if d == 'up' else 0 if d == 'down' else 2)
+        ext = 0 if wire == 'gnd' else 1 if wire == '12v' else (3 if d == 'up' else 0 if d == 'down' else 2)   # 3 = 10k to +3V3 (sim_core.cpp Pin)
         a, b = pin(mcu); s.L.sim_set_ext(a, b, ext)
+    def inputs_into_3v3(s):
+        """Inputs that push current into +3V3 now: wire at battery level and the MCU pin not driven low. The 4.7k and
+        the BAT54S to +3V3 then carry (vbat - 3.6 V) / 4.7k = about 2.2 mA each (tools/verify_fault_states.py)."""
+        return [i + 1 for i, (m, _) in enumerate(s.model['inputs']) if s.wire.get(i) == '12v' and not (s.pin_info(m)['mode'] == 'output' and s.level(m) == 0)]
     def set_analog(s, wire_volts):
         a, b = pin(s.model['analog']); v = min(wire_volts * 20.0 / 30.0, 3.3); s.analog_pins[(a, b)] = v; s.L.sim_set_pin_volts(a, b, v)   # 10k / 20k divider + clamp
     # --- pins

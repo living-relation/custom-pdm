@@ -512,6 +512,16 @@ automations:
     enabled: true
     run_cmd: python3 tools/verify_spice.py   # needs ngspice on PATH (Linux / cloud session) or --ngspice; DansPC WSL: user-level ~/.local/opt/ngspice (Ubuntu deb, dpkg -x; spinit paths edited, hw5v 2026-11-21)
     owner: claude
+  - id: pcb-verify-fault-states
+    script: tools/verify_fault_states.py
+    trigger: manual                 # after any board change on a control-chip pin or an input, and after a sleep change in the firmware
+    reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb, hardware/one-board/one-board.kicad_pcb]
+    writes: []                      # decks in %TEMP%/verify-fault-states
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: /usr/bin/python3 tools/verify_fault_states.py   # KiCad 9 python (pcbnew) + ngspice on PATH (cloud / WSL)
+    owner: claude
   - id: pcb-verify-layout
     script: tools/verify_layout.py
     helpers: [tools/verify_copper.py]

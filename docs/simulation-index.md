@@ -9,8 +9,8 @@ Nothing on the boards was changed. Counts are PASS / WARN / FAIL (INFO not count
 
 | Tool | What it simulates / checks | Method | Last run | Result | File |
 |---|---|---|---|---|---|
-| s0 board audit | each board alone: reset states, every output and input, current reading, temperatures, BOR, watchdog, sleep | real dingoFW logic built as a host shared object (`sim_core.cpp`), hardware modelled from the pin map | 2026-11-23 | 76 of 76 | `firmware/sim/s0_board_audit.py` |
-| s1 system | the three boards as one PDM: commissioning, link loss, thermal and fans, sensor failures, wake set, per-output link loss | same host sim, three boards + ECU + PC tool on one CAN bus | 2026-11-23 | 91 of 91 | `firmware/sim/s1_system.py` |
+| s0 board audit | each board alone: reset states, every output and input, current reading, temperatures, BOR, watchdog, sleep | real dingoFW logic built as a host shared object (`sim_core.cpp`), hardware modelled from the pin map | 2026-12-24 | 90 of 90 | `firmware/sim/s0_board_audit.py` |
+| s1 system | the three boards as one PDM: commissioning, link loss, thermal and fans, sensor failures, wake set, per-output link loss | same host sim, three boards + ECU + PC tool on one CAN bus | 2026-12-24 | 92 of 92 | `firmware/sim/s1_system.py` |
 | s2 boot blip | a "default ON at loss" output pulses at power-up | host sim | 2026-11-14 (finding kept) | 1 finding | `firmware/sim/s2_boot_blip.py` |
 | s3 features | pro-PDM feature parity (logic, timers, flashers, wipers, PWM, keypads, protection, tables) | host sim, one board A per scenario | 2026-11-23 | 111 of 111, 0 XFAIL | `firmware/sim/s3_features.py` |
 | s4 CAN system | whole car bus: response-time analysis and the real boards with the dummy car traffic, unplug / replug | Davis et al. 2007 RTA + host sim | 2026-11-23 | 10 of 10 | `firmware/sim/s4_can_system.py` |
