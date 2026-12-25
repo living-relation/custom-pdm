@@ -103,7 +103,17 @@ def steps(items):
     return S
 
 
+def plain(s):
+    """capitals of the drawing -> sentence case; names (USB, X1, T5, M3, BATT+), units and single letters stay as written"""
+    import re
+    keep = lambda w: any(c.isdigit() for c in w) or w.strip("().,:;") in ("USB", "CAN", "GND", "BATT+") or (len(w.strip("().,:;")) == 1 and w.strip("().,:;") != "A")
+    s = " ".join(w if keep(w) or not w.isupper() else w.lower() for w in s.replace("({note:pads})", "(see the drawing notes)").split(" "))
+    return re.sub(r"(^|\. )([a-z])", lambda m: m[1] + m[2].upper(), s)
+
+
 if __name__ == "__main__":
     import json, sys
-    m = json.load(open(sys.argv[-1])); print("| Step | Fits | How |\n|---|---|---|")
-    for s in steps(m["placements"]): print(f"| {s['no']} | {s['title'].capitalize()} | {s['text'].capitalize()} |")
+    m = json.load(open(sys.argv[-1])); sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    print("# Build order of the one-board enclosure\n\nMade by `python enclosure/v2c/src/storyboard_v2c.py <run>/F1/meta.json`: change the steps there, never here. `order_check_v2c.py` moves"
+          "\nevery part in along its path with everything earlier in place; the drawing's step sheets come from the same list.\n\n| Step | Fits | How |\n|---|---|---|")
+    for s in steps(m["placements"]): print(f"| {s['no']} | {plain(s['title'])} | {plain(s['text'])} |")
