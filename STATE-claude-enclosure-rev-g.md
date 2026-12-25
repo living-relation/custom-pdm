@@ -10,10 +10,10 @@ Updated: 2026-12-25 -- Claude Code
 
 ## Active Blocker
 - Status: NONE
-- Detail: Fusion steps wait for the fusion-desktop lock (another job)
+- Detail: only the Fusion steps wait for the fusion-desktop lock (another job)
 
 ## Next Single Step
-- [NEXT] Measure what sets the lid's gap on the way down on both builds, then set the inside-only fix in enclosure/v2c/src/build_v2c.py
+- [NEXT] Read the lid gap logs of both base builds (TASK.md step 1), then make the inside-only lid fix in enclosure/v2c/src/build_v2c.py (TASK.md step 2)
 
 ## Pointers
 - Branch_States: none
