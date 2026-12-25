@@ -6,6 +6,8 @@ sink, y - towards the connector wall, x to the fan side.
 
 A step: key, title, text, and fit = [(selector, vec, line)]: selector(Piece) -> bool, vec = how far it is lifted off in the view, line = 'axis'
 draws the dotted line along the way in. path (optional 4th entry) = the way in for the check, far to near, when it is not simply vec.
+Most lifts are just short enough for the view to fit its sheet at 1:1 (DRAWING-RULES 44a: standard scales only, the next one down is 1:1.5); their
+path keeps the longer way in for the check.
 base = the part the build starts from. again = pieces fitted earlier that move in this step as one group (the board with its wires, the
 lid with its connectors); a path of [] means the group is held where it is drawn.
 fine = True: many wires side by side, drawn in medium lines so they stay readable. balloon = selector: a moved group part that gets its number.
@@ -69,7 +71,7 @@ def steps(items):
              only=both(nm("board-"), wire(X1_WIRES | X2_WIRES)), where="HEAT SINK", fine=True, fit=[(both(wire(CAN_FAN_WIRES), nm("splices-CAN")), (0, 0, 28), None)]),
         dict(key="board", title="MAIN BOARD" + ("" if one else "S") + " ON THE GAP PADS", text="BOARD SCREWS M3 x 8 INTO THE HEAT SINK POSTS, MAX 0.3 N·m" +
              (". THE ONE WITH THE SMALL HEAD (4.5) GOES BESIDE THE +12 V TERMINAL OF BOARD SECTION B, NOWHERE ELSE" if one else ""),
-             hold=True, hide=dict(SOLDERED), again=[(nm("board-"), (0, 0, 40), None)], balloon=nm("board-"), fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 62), "axis")]),
+             hold=True, hide=dict(SOLDERED), again=[(nm("board-"), (0, 0, 26), None, [(0, 0, 40)])], balloon=nm("board-"), fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 46), "axis", [(0, 0, 62)])]),
         dict(key="hub", title="USB HUB AND ITS THREE CABLES", text="CABLES U2 TO U4 (P/N TBD) ARE SOLDERED TO THE HUB ON THE BENCH; HUB ON ITS SPACERS WITH M2.5 x 12, THEN PLUG THE CABLES INTO THE BOARD" + ("" if one else "S"),
              hold=True, hide=dict(SOLDERED), fit=[(nm("hub-standoffs"), (0, 0, 18), None), (both(nm("vendor-hub"), wire(HUB_CABLES)), (0, 0, 36), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 60), "axis")]),
         dict(key="t5-t8", title="LUGS AND WIRES ON TERMINALS T5 TO T8", text="BEFORE THE COPPER BARS: THE BARS COVER TWO OF THE SCREWS. M4 x 6, NOT LONGER (HEAT SINK BELOW): LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER",
@@ -80,14 +82,14 @@ def steps(items):
         dict(key="ribbons", title="RIBBON CABLES INTO THE MAIN BOARD" + ("" if one else "S"), text="BEFORE THE COPPER BARS: ONE BAR COVERS HALF OF ONE PLUG. ONE CABLE PER BOARD" + (" SECTION" if one else "") + ", LOWER PLUG NOW; THE TOP ENDS HANG FREE UNTIL STEP {step:plugs-IN3}",
              fine=True, hold=True, hide=dict(SOLDERED), fit=[(both(GH_UP, wire(RIBBONS)), (0, 0, 25), None), (GH_FLAT, (-3, 0, 25), None, [(-3, 0, 0)])]),
         dict(key="risers", title="OUT1-4 RISERS", text="BEFORE THE COPPER BARS: THE BARS COVER THE ENDS OF THE CARRIER THAT HOLDS THE RISERS. M4 x 8 INTO TERMINALS T1 TO T4: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER",
-             hold=True, hide=dict(SOLDERED), fit=[(nm("copper-risers"), (0, 0, 32), None), (HEAD_M4X8_FOOT, (0, 0, 55), "axis")]),
+             hold=True, hide=dict(SOLDERED), fit=[(nm("copper-risers"), (0, 0, 28), None, [(0, 0, 32)]), (HEAD_M4X8_FOOT, (0, 0, 50), "axis", [(0, 0, 55)])]),
         dict(key="carrier", title="CARRIER", text="OVER THE FOUR RISERS, M3 x 6 INTO THE SHORT STANDOFFS", hold=True, hide=dict(SOLDERED), fit=[(nm("carrier-"), (0, 0, 30), None), (nm("screws_ISO4762-M3x6"), (0, 0, 45), "axis")]),
         dict(key="bars", title="M6 STUDS AND COPPER BARS", text="STUDS 9.0 INTO THE BATT+ AND GND TERMINALS, 11.0 PROUD; THEN THE TWO BARS OVER THEM, DOWN ONTO THE TERMINALS",
-             hold=True, hide=dict(SOLDERED), fit=[(nm("screws_M6_stud"), (0, 0, 30), "axis"), (nm("copper-bar"), (0, 0, 55), None)]),
+             hold=True, hide=dict(SOLDERED), fit=[(nm("screws_M6_stud"), (0, 0, 12), "axis", [(0, 0, 30)]), (nm("copper-bar"), (0, 0, 25), None, [(0, 0, 55)])]),
         dict(key="posts", title="COPPER POSTS AND M6 SCREWS", text="TIGHTEN THE POSTS NOW, BY THE 13 mm HEX: NO TOOL REACHES THEM ONCE THE LID IS ON. M6 x 14: LUBRICATE, MAX 3.9 N·m, NO IMPACT DRIVER",
-             hold=True, hide=dict(SOLDERED), fit=[(nm("copper-boss"), (0, 0, 32), "axis"), (nm("screws_ISO4762-M6x14"), (0, 0, 32), "axis")]),
+             hold=True, hide=dict(SOLDERED), fit=[(nm("copper-boss"), (0, 0, 12.5), "axis", [(0, 0, 32)]), (nm("screws_ISO4762-M6x14"), (0, 0, 32), "axis")]),
         dict(key="deck", title="INPUT DECK", text="M3 x 8 INTO THE TALL STANDOFFS. RIBBON CABLES UP THROUGH THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-deck"), (0, 0, 35), None), (DECK_SCREW, (0, 0, 55), "axis")]),
-        dict(key="inputs", title="THREE INPUT BOARDS", text="M3 x 8 INTO THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-board", "vendor-J2"), (0, 0, 30), None), (IN_SCREW, (0, 0, 50), "axis")]),
+        dict(key="inputs", title="THREE INPUT BOARDS", text="M3 x 8 INTO THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-board", "vendor-J2"), (0, 0, 20), None, [(0, 0, 30)]), (IN_SCREW, (0, 0, 39), "axis", [(0, 0, 50)])]),
         *[dict(key=f"plugs-{k}", title=f"PLUGS OF THE {w} INPUT BOARD" + (", FAN SPLICES" if k == "IN2" else ""),
                text=f"{ids}: MICRO-FIT PLUG IN FROM THE CONNECTOR SIDE, RIBBON PLUG IN FROM THE OTHER SIDE" + (". THEN SPLICE THE FAN LEADS" if k == "IN2" else ""), fine=True, hold=True, hide=dict(SOLDERED),
                fit=[(lambda p, k=k: p.key in INPUT_WIRES[k] or (p.nm.startswith("microfit-housings") and at_input(k)(p)), (0, -14, 0), None, [(0, -28, 0)]), (lambda p, k=k: GH_TOP(p) and at_input(k)(p), (0, 3, 22), None, [(0, 3, 0)])]
@@ -95,13 +97,13 @@ def steps(items):
           for k, w, ids in (("IN3", "LEFT", "W040 TO W050"), ("IN1", "MIDDLE", "W026 TO W032"), ("IN2", "RIGHT", "W033 TO W039, W060"))],
         dict(key="inserts", title="THREAD INSERTS INTO THE LID (ON THE BENCH)", text="TWELVE M4 INSERTS PRESSED IN HOT FROM BELOW", only=lambda p: False, where="THE BOX BUILT SO FAR", view="under",
              allow=[("heat-set-inserts", "lid", 5.0, "pressed in hot: the plastic flows around the knurl")],
-             fit=[(nm("lid"), (0, 0, 0), None), (nm("heat-set-inserts"), (0, 0, -30), "axis")]),
+             fit=[(nm("lid"), (0, 0, 0), None), (nm("heat-set-inserts"), (0, 0, -20), "axis", [(0, 0, -30)])]),
         dict(key="panel", title="X1, X2 AND THE USB SOCKET INTO THE LID (ON THE BENCH)", text="X1 AND X2 FROM INSIDE, FLANGE AGAINST THE WALL, LOCK WASHERS AND PANEL NUTS OUTSIDE. USB SOCKET FROM OUTSIDE, ITS NUT INSIDE",
              only=both(nm("lid"), nm("heat-set-inserts")), where="THE BOX BUILT SO FAR", view="under",
              allow=[("usbc-", "lid", 1e9, "the maker model has the socket and its inside nut as one part; its 17.8 x 16.1 body clears the 18.5 x 16.5 hole"),
                     ("vendor-X2", "lid", 5.0, "its three coupling ramps are dia 43.18 in the maker model, the hole 43.08: a 0.05 rub in a 3 mm printed wall"),
                     ("panel-nuts", "vendor-X", 30.0, "the panel nut on its own thread")],
-             fit=[(nm("vendor-X"), (0, 60, 0), "axis"), (nm("usbc-"), (0, -70, 0), "axis"), (nm("panel-washers"), (0, -30, 0), None), (nm("panel-nuts"), (0, -50, 0), None)]),
+             fit=[(nm("vendor-X"), (0, 60, 0), "axis"), (nm("usbc-"), (0, -46, 0), "axis", [(0, -70, 0)]), (nm("panel-washers"), (0, -20, 0), None, [(0, -30, 0)]), (nm("panel-nuts"), (0, -38, 0), None, [(0, -50, 0)])]),
         dict(key="contacts", title="CONTACTS INTO X1 AND X2, USB CABLE U1", text="HOLD THE LID 45 TO 50 mm ABOVE ITS PLACE: THE WIRES REACH, NO FARTHER. ALL CONTACTS IN FROM INSIDE, PLUG IN CABLE U1 (P/N TBD)",
              hold=True, again=[(LID, (0, 0, 48), None, [])], fit=[(wire(PANEL_CABLE), (0, 0, 0), None)]),
         dict(key="lid", title="LID", text="HOLD IT 1.4 mm TOWARDS THE FAN SIDE UNTIL 15 mm UP, SLIDE IT BACK, THEN STRAIGHT DOWN. TWELVE M4 x 12 FROM BELOW, BEFORE THE FEET: THE FEET COVER THE CORNER SCREWS",
