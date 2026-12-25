@@ -171,6 +171,7 @@ def _runs(poly, tree, step=0.4):
 def install(asm, cache=None):
     """teach this process's asm module the two things the step sheets need: `fitted` parts (thin lines) and dotted lines that
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
+    if cache: os.makedirs(cache, exist_ok=True)
     Base, shapes0, sheets0, cur = asm.View, asm.exploded_shapes, asm.add_stage_sheets, {}
     import dwg
     dwg.STY.setdefault(MED, (0.30, None)); dwg.DXF_LAYER.setdefault(MED, ("VISIBLE", "CONTINUOUS", 7))
@@ -207,7 +208,7 @@ def install(asm, cache=None):
         _, group, _ = shapes0(items, dict(custom=st.get("again", [])), ())
         shs = st.get("fitted", []) + [m for _, m in group] + shs
         key = hashlib.sha256(repr((st["no"], st.get("view"), [(i, v) for i, _, v in st["custom"] + st.get("again", [])], [[tuple(map(float, q)) for q in l] for l in st["lines"]],
-                                   [tuple(round(x, 3) for x in (*s.bounding_box().min, *s.bounding_box().max)) for s in shs])).encode()).hexdigest()[:20]
+                                   [tuple(round(x, 3) for x in (*s.bounding_box().min, *s.bounding_box().max, s.volume, len(s.faces()))) for s in shs])).encode()).hexdigest()[:20]
         cur.update(fine=bool(st.get("fine")), moving=moving + group, lines=st["lines"], drawn=shs, file=os.path.join(cache, f"step-{st['no']}-{key}.pkl") if cache else None)
         return shs, moving + [g for g in group if g[0] in st.get("balloon_base", ())], []                       # no centre-to-centre lines: StepView draws the checked ones
 
