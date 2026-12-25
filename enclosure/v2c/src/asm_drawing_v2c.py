@@ -105,7 +105,7 @@ assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOARD POSTS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
 # note 9: the bare ring (dia 5.7) at hole H1 of each board and the 5.5 screw head at board B's, beside the +12 V terminal (measured on the rev G model; docs/enclosure-v2c.md 7g)
 A270_NOTES += ["KNOWN ITEM: AT HOLE H1 OF BOARDS A1, A2 AND B THE BARE RING IS 0.58 (B: SCREW HEAD 0.68) FROM LIVE +12 V. SAME LIMITS AS NOTE 8."]
-NOTES_UP = 10   # note 9 needs 2 more lines: the notes start higher, in the free space under the lid-off view
+NOTES_UP = 19   # note 9 needs 2 more lines: the notes start higher, in the free space under the lid-off view
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source=os.path.basename(meta["assembly"]["file"]),   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)

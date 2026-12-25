@@ -37,7 +37,6 @@ swap('MODEL: build_v2c.py; STEP', 'MODEL: build_one.py; STEP')
 # notes 9 and 10, only on the one-board copy: the standoff foot beside live +12 V (ADR-2026-12-24-n4-standoff-sleeve; docs/enclosure-v2c.md 7e)
 # and the bought parts with no maker model. 3 more lines: the notes start 19 mm higher, in the free space under the lid-off view.
 swap('# note 9: the bare ring', '', end='NOTES_UP = ')   # the 3-board's own note 9
-swap('NOTES_UP = 10 ', 'NOTES_UP = 19 ')
 swap('KEEP THE BOX CLEAN AND DRY INSIDE."]',
      'KEEP THE BOX CLEAN AND DRY INSIDE.",\n'
      '               "KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. SLEEVE MUST SIT DOWN ON THE BOARD.",\n'

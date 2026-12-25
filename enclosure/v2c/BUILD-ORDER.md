@@ -7,14 +7,14 @@ every part in along its path with everything earlier in place; the drawing's ste
 |---|---|---|
 | 1 | Gap pads, tie mounts, set screws | Gap pads centered on the raised blocks within 0.4, tackier side down, clear of the posts; edges hang over on purpose, do not trim or fold (see the drawing notes). Tie mounts on M3 x 6 button screws |
 | 2 | Cord grip, fans | Cord grip into the plate, fans on the fan wall with M3 x 16, then the fan leads up through the sleeve and the grip |
-| 3 | X1 wires into the main boards (on the bench) | W001 to W015, the 7.5 a outputs. Solder these and the wires of the next two steps in now: the back cannot be reached once the board is in. The threaded power terminals are already in the board |
+| 3 | X1 wires into the main boards (on the bench) | W001 to W015, the 7.5 a outputs. Solder these and the wires of the next two steps in now: the back cannot be reached once the boards are in. The threaded power terminals are already in the boards |
 | 4 | X2 input wires into the main boards (on the bench) | W020 to W025, two inputs per board |
 | 5 | CAN and fan supply wires into the main boards (on the bench) | CAN pairs W051 to W058 with their two splices, fan supply W059 |
 | 6 | Main boards on the gap pads | Board screws M3 x 8 into the heat sink posts, max 0.3 N·m |
-| 7 | USB hub and its three cables | Cables U2 to U4 (P/N TBD) are soldered to the hub on the bench; hub on its spacers with M2.5 x 12, then plug the cables into the board |
+| 7 | USB hub and its three cables | Cables U2 to U4 (P/N TBD) are soldered to the hub on the bench; hub on its spacers with M2.5 x 12, then plug the cables into the boards |
 | 8 | Lugs and wires on terminals T5 to T8 | Before the copper bars: the bars cover two of the screws. M4 x 6, not longer (heat sink below): lubricate, max 1.2 N·m, no impact driver |
 | 9 | Standoffs | Standoffs spun down onto the set screws to clamp the boards |
-| 10 | Ribbon cables into the main boards | Before the copper bars: one bar covers half of one plug. One cable per board section, lower plug now; the top ends hang free until step 17 |
+| 10 | Ribbon cables into the main boards | Before the copper bars: one bar covers half of one plug. One cable per board, lower plug now; the top ends hang free until step 17 |
 | 11 | OUT1-4 risers | Before the copper bars: the bars cover the ends of the carrier that holds the risers. M4 x 8 into terminals T1 to T4: lubricate, max 1.2 N·m, no impact driver |
 | 12 | Carrier | Over the four risers, M3 x 6 into the short standoffs |
 | 13 | M6 studs and copper bars | Studs 9.0 into the BATT+ and GND terminals, 11.0 proud; then the two bars over them, down onto the terminals |
