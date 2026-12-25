@@ -1,6 +1,6 @@
 """Install-step views for the enclosure drawings, on top of handbuilt-cad's drawing/asm.py (the plugin is never edited).
 
-A storyboard (one-board: enclosure/one-board/storyboard.py) lists the build steps in the order the box really goes together. Each
+A storyboard (storyboard_v2c.py) lists the build steps in the order the box really goes together. Each
 step names only the pieces it fits, the straight line each one goes in along, and what is left out of the view. This module turns
 that into the engine's step views and holds the storyboard to the rules (cad-drawing skill steps 1 and 3, DRAWING-RULES 24, 25):
   - every instance (each screw, each wire) is fitted in exactly one step;
@@ -58,27 +58,30 @@ def _axis_line(p, vec):
 
 
 class Storyboard:
-    """steps = list of dicts: no, title, text, fit = [(selector, vec, line)], again = [(selector, vec, line)] (parts fitted earlier that
-    this step moves as a group), hide = {words: selector}, only = selector (bench step: shows nothing else) with `where` words,
+    """steps = list of dicts (storyboard_v2c.py): no, title, text, base, fit = [(selector, vec, line, path)], again = [the same] (parts fitted
+    earlier that this step moves as a group), hide = {words: selector}, only = selector (bench step: shows nothing else) with `where` words,
     clip = ((x0, y0, z0), (x1, y1, z1)) with `clipped` words, view, sheet. selector: Piece -> bool. line: 'axis', None or 3-D polylines."""
 
     def __init__(s, pcs, steps):
         s.P = pcs; s.steps = steps; done = {}
         for st in steps:
             st["new"] = []
-            for sel, vec, line in st.get("fit", []):
+            if "base" in st:
+                for p in pcs.values():
+                    if st["base"](p): done[p.key] = 0
+            for sel, vec, line, *_ in st.get("fit", []):
                 got = [p for p in pcs.values() if sel(p)]; assert got, f"step {st['no']}: a group matches no part"
                 for p in got:
                     assert p.key not in done, f"{p.key} is fitted twice: steps {done[p.key]} and {st['no']}"
                     done[p.key] = st["no"]; st["new"].append((p, vec, line))
         left = [k for k in pcs if k not in done]; assert not left, f"never fitted: {left}"
-        s.at = done; s.order = {st["no"]: i for i, st in enumerate(steps)}
+        s.at = done; s.order = {0: -1, **{st["no"]: i for i, st in enumerate(steps)}}
 
     def before(s, st): return [p for p in s.P.values() if s.order[s.at[p.key]] < s.order[st["no"]]]
 
     def view_of(s, st):
         """(fitted shapes, [(item, shape, vec)] of the step, lines, words) of one step"""
-        earlier = s.before(st); again = [(p, v, ln) for sel, v, ln in st.get("again", []) for p in earlier if sel(p)]
+        earlier = s.before(st); again = [(p, v, ln) for sel, v, ln, *_ in st.get("again", []) for p in earlier if sel(p)]
         moved = {p.key for p, _, _ in again}; hidden, words = set(), []
         if st.get("only"):
             hidden = {p.key for p in earlier if not st["only"](p) and p.key not in moved}; words.append(st["where"])
@@ -116,17 +119,22 @@ class Storyboard:
             sheets.setdefault(st["sheet"], []).append(e)
         return [sheets[k] for k in sorted(sheets)]
 
-    def tool_access(s, screws, head, reach=120.0):
-        """[(screw key, step, blocking part)]: the driver path (a cylinder as wide as the head, `reach` long, off the head along the screw)
-        against every part fitted before or in the same step. screws: {key: axis from tip to head}; head: nm -> (dk, k)"""
+    def tool_access(s, tools, reach=120.0):
+        """[(screw key, step, blocking part, its step)]: the tool path (a cylinder `reach` long, off the head along the screw) against every
+        part in place when that screw goes in. tools: {key: (axis from tip to head, tool diameter)}"""
         from OCP.BRepExtrema import BRepExtrema_DistShapeShape as D
         bad = []
-        for key, ax in screws.items():
-            p = s.P[key]; ax = np.array(ax, float); k = int(np.argmax(np.abs(ax))); o = p.c.copy(); o[k] = p.hi[k] if ax[k] > 0 else p.lo[k]
-            cyl = Solid.make_cylinder(head(p.nm) / 2, reach, Plane(origin=tuple(o + ax * 0.05), z_dir=tuple(ax))); b = cyl.bounding_box()
-            lo, hi = np.array(tuple(b.min)), np.array(tuple(b.max))
+        for key, (ax, dia) in tools.items():
+            p = s.P[key]; st = s.steps[s.order[s.at[key]]]; k = int(np.argmax(np.abs(ax))); o = p.c.copy(); o[k] = p.hi[k] if ax[k] > 0 else p.lo[k]
+            cyl = Solid.make_cylinder(dia / 2, reach, Plane(origin=tuple(o + ax * 0.05), z_dir=tuple(ax))); b = cyl.bounding_box()
+            lo, hi = np.array(tuple(b.min)), np.array(tuple(b.max)); place = {}
+            for i, g in enumerate(st.get("fit", [])):
+                for q in s.P.values():
+                    if g[0](q): place[q.key] = i                          # order inside the step: the groups of `fit`, first to last
             for q in s.P.values():
-                if q is p or s.order[s.at[q.key]] > s.order[s.at[key]] or (q.lo > hi).any() or (q.hi < lo).any(): continue
+                a, b_ = s.order[s.at[q.key]], s.order[s.at[key]]
+                if q is p or a > b_ or (a == b_ and place[q.key] > place[key]) or (a < b_ and st.get("only") and not st["only"](q)): continue
+                if (q.lo > hi).any() or (q.hi < lo).any(): continue
                 d = D(cyl.wrapped, q.shape.wrapped); d.Perform()
                 if d.Value() < 1e-3: bad.append((key, s.at[key], q.key, s.at[q.key]))
         return bad
