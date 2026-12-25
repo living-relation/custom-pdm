@@ -185,7 +185,7 @@ F1 a, F2 a (2026-11-30). Board changes by `tools/pcb_dfm_spark.py` (branch `fix/
 
 Spark has no arbor press, so Spark builds a small screw press. Model, checks and sources:
 `tooling/press-fit-jig/` (`MADE-WITH.md` has every number with its Wurth source); STEP files and the assembly drawing:
-`models\custom-pdm-press-jig-revA\revB\` (rev B: nest for the larger board outline, stainless screw, nuts, washers and rods).
+`models\custom-pdm-press-jig-revA\revB\` (rev B: nest for the larger board outline, stainless screw, nuts, washers and rods; drawings B.01 with the build and press steps, plus one drawing per made part, in `revB.01\`).
 
 - **Force.** Wurth's design guide: 140-250 N per pin on a 1.6 mm ENIG board at the smallest hole of our +-0.05 range
   (1.425 mm), so up to 2000 N for one 8-pin terminal. Every part is checked at 2500 N.

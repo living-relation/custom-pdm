@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: c553480
-Updated: 2026-12-24 -- claude (board-proof thread): two circuit faults found in both board designs; order files marked NOT READY (docs/board-faults-2026-12.md)
+Last_Verified_SHA: 5b72592
+Updated: 2026-12-24 -- claude (design leftovers thread): press jig drawing B.01 and six part drawings made; order files still NOT READY (docs/board-faults-2026-12.md)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -19,6 +19,6 @@ Updated: 2026-12-24 -- claude (board-proof thread): two circuit faults found in 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-heat-grid-02, ADR-2026-12-24-jig-rev-b-stainless, ADR-2026-12-24-no-phone-layout
+- Latest_ADR: ADR-2026-12-24-jig-part-drawings, ADR-2026-12-24-heat-grid-02, ADR-2026-12-24-no-phone-layout
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N6
