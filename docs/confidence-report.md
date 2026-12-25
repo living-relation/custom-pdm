@@ -1,5 +1,7 @@
 # Confidence report - are the boards worth ordering?
 
+> **2026-12-24: two circuit faults were found after this report, in both designs: `docs/board-faults-2026-12.md`. Not ready to build.**
+
 Job confidence, 2026-11-23, on `main` a422adf. Written for Dan's go / no-go (c7 = a, ADR-2026-11-23-order-gates).
 Question (Dan, 2026-11-23 09:01): "I'm not satisfied yet that we've proven it will work beyond reasonable doubt. How do
 I know these boards are worth ordering at the cost and minimum order quantities required?"
