@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 34da042
-Updated: 2026-12-25 -- Claude Code (3-board rev G thread): 3-board enclosure rev G and one-board enclosure rev C made and checked, both drawings are review copies; order files NOT READY until U1
+Updated: 2026-12-25 -- Claude (enclosure thread): both enclosure drawings (3-board rev G, one-board rev C) sent to Dan as review copies; question N6 (old release folders) asked; order files NOT READY until U1
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -21,4 +21,4 @@ Updated: 2026-12-25 -- Claude Code (3-board rev G thread): 3-board enclosure rev
 - Backlog: BACKLOG.md
 - Latest_ADR: ADR-2026-12-25-lid-gap-1mm, ADR-2026-12-25-3board-h1-known-gap, ADR-2026-12-24-3-board-enclosure-too
 - Last_Cleanup: 2026-12-24 @ 68b9fde
-- Question_Counter: N6
+- Question_Counter: N7
