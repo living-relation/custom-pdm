@@ -1,6 +1,6 @@
 # dingoConfig route B plan: one combined PDM page
 
-Status: B1-B5 done (PRs #71-#84), editor phases in progress (memory-store STATE, AGENTS.md role table); what is built: `ui/README.md`. Decisions behind it: `DECISIONS.md` K1a (2026-11-14) and k2b, k3a, k4a (2026-11-15).
+Status: done. B1-B5 (PRs #71-#84) and the editor phases are built; open UI items: `BACKLOG.md`; what is built: `ui/README.md`. Decisions behind it: `DECISIONS.md` K1a (2026-11-14) and k2b, k3a, k4a (2026-11-15).
 
 Goal: the three boards (A1, A2, B) look like one PDM in `ui/dingoConfig/`: 24 outputs in one grid, all inputs in one grid, one set of buttons.
 

@@ -2,7 +2,7 @@
 
 Written 2026-11-11 on branch `feat/parts-audit` (from main d319ad3). Stock and prices were checked 2026-11-10 to 2026-11-11.
 This file lists what the design really needs and where each rating came from. It makes no choices: the choices it offered are in section 3, each now marked with its decision (`DECISIONS.md` 2026-11-11 to 2026-11-14).
-Progress and open items are not repeated here: see the memory-store `BACKLOG.md` (AGENTS.md role table) and `DECISIONS.md`.
+Progress and open items are not repeated here: see `BACKLOG.md` at the repo root (AGENTS.md role table) and `DECISIONS.md`.
 Machine-readable copy of the board tables, one row per part group with maker / MPN, LCSC, Mouser and Digi-Key part numbers, stock and price breaks (re-read 2026-11-30, section 19; first read 2026-11-24, section 18): `docs/parts-audit.csv`.
 
 Marks: **TBD** = could not be confirmed from a primary source. **Proposal** = a part number I suggest, not one the design names.
@@ -109,7 +109,7 @@ Rec.: **a** now (it exists), and look at b only if the enclosure heat check show
 
 ### C5. Harness-side parts still to buy
 
-Decided 2026-11-11: studs **a** for BATT and GND (C5, `DECISIONS.md`); the studs were then replaced by copper bosses and OUT1-4 offset risers (v3b, b4a, d1a; `docs/enclosure-v2b.md`), so the stud table below is superseded. The harness-part list is the list as it was offered; what is still to buy: `STATE.md`, Open items (hardware).
+Decided 2026-11-11: studs **a** for BATT and GND (C5, `DECISIONS.md`); the studs were then replaced by copper bosses and OUT1-4 offset risers (v3b, b4a, d1a; `docs/enclosure-v2c.md`), so the stud table below is superseded. The harness-part list is the list as it was offered; open technical items: `BACKLOG.md`.
 
 Checked against TE product pages (contacts, plugs, shells), JST's GH data sheet and Molex part pages. Quantities are for one PDM, no spares.
 
@@ -125,7 +125,7 @@ Checked against TE product pages (contacts, plugs, shells), JST's GH data sheet 
 | Mate for board B J6 (**not needed since PR #41: wire pads**) | Molex 43025-0400 (Micro-Fit receptacle, 4-way). Proposal: not verified | 1 | TBD | Same terminal as above. |
 | Screws and ring lugs for T1-T8 (M4) and the M6 feed terminals | generic | 8 x M4, 6 x M6 | - | Torque: 1.2 Nm (M4, 74650074R), 3.9 Nm (M6, 7461084), Wuerth data sheets. Wire size for 31 A: TBD. |
 
-Studs (6: BATT 150 A, GND, OUT1-4 at 31 A each). **Superseded: no studs; copper bosses (BATT, GND) and offset risers (OUT1-4) instead (b4a, d1a, `docs/enclosure-v2b.md`).** The options as offered:
+Studs (6: BATT 150 A, GND, OUT1-4 at 31 A each). **Superseded: no studs; copper bosses (BATT, GND) and offset risers (OUT1-4) instead (b4a, d1a, `docs/enclosure-v2c.md`).** The options as offered:
 
 | | Option | Trade-off |
 |---|---|---|
@@ -257,7 +257,7 @@ To buy: section 3, C5. Already on hand: 4.3. Wire sizes and the cavity maps: `do
 | Passives and misc | **guess**, 10 USD per board | 4.1 | - |
 | Universal input front end | **guess**, 21 inputs | 3 input boards with 9 channels each (27 built), plus 2 inputs on each main board | different |
 | Connectors, 16 x 8 A | **guess**: 2 Deutsch DT sets | wires soldered to board A J3 wire pads (PR #41; no header or plug), X1 HD30 on the wall (on hand) | different |
-| Screw terminals / studs | **guess** | 8 x 74650074R on board B; BATT / GND copper bosses and OUT1-4 copper offset risers through the lid (b4a, d1a; `docs/enclosure-v2b.md`) | different |
+| Screw terminals / studs | **guess** | 8 x 74650074R on board B; BATT / GND copper bosses and OUT1-4 copper offset risers through the lid (b4a, d1a; `docs/enclosure-v2c.md`) | different |
 | Heat plate, feed stud / busbar, enclosure | **guess** x 3 | not designed yet | - |
 
 Guessed lines in v4: 11 of 20 (10 marked "Guess", 1 "Estimate"); 2 more are "Marketplace" prices.

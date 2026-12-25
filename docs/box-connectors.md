@@ -14,7 +14,7 @@ Inside the box, wires solder straight to the boards (Dan 2026-11-12, e6a / a1a /
 DT15-12PA holes (1.77 mm drill: 16 AWG outputs, 20 AWG IN / CAN), silkscreen CL CH O1-O8 I1 I2 between the pad rows;
 board B J6 = wire pads in the old Micro-Fit 2x2 holes (1.02 mm drill, 20 AWG), silkscreen CL CH I1 I2. Footprints:
 `tools/wirepads.py`. "J3 pad 8" below = the J3 hole numbered 8. Board B J6 wires run flat on the top surface under the
-OUT1-4 copper risers on T1-T4 (REDCUBE 74650074R body is 3.0 mm tall; layout in `docs/enclosure-v2b.md` section 5b).
+OUT1-4 copper risers on T1-T4 (REDCUBE 74650074R body is 3.0 mm tall; layout in `docs/enclosure-v2c.md` section 5b).
 
 ## Overview
 
@@ -22,7 +22,7 @@ OUT1-4 copper risers on T1-T4 (REDCUBE 74650074R body is 3.0 mm tall; layout in 
 |---|---|---|---|---|
 | X1 | HD34-24-21SN (aluminum, flange, sockets) | HD36-24-21PN (pins) | 24-21: 17 x size 16, 4 x size 12 | 15 x 7.5 A outputs (boards A1, A2; A2 OUT2 feeds the fans inside) + 4 x 15 A outputs (board B OUT5-8) |
 | X2 | HDP24-24-47SE-L017 (sockets) | HDP26-24-47PE-L015 (pins) | 24-47: 42 x size 20, 5 x size 16 | inputs, analog, CAN, signal GND |
-| - | copper bosses / risers through the lid | ring terminals | - | 150 A battery feed (+12 V) and chassis ground on M6 copper bosses; board B OUT1-4 (31 A each) on M4 copper offset risers on T1-T4 (b4a, d1a; parts in `docs/enclosure-v2b.md`) |
+| - | copper bosses / risers through the lid | ring terminals | - | 150 A battery feed (+12 V) and chassis ground on M6 copper bosses; board B OUT1-4 (31 A each) on M4 copper offset risers on T1-T4 (b4a, d1a; parts in `docs/enclosure-v2c.md`) |
 
 ## X1 - outputs: boards A1 and A2 (size 16, 16 AWG) and board B OUT5-8 (size 12, 12 AWG GXL inside the box: ADR-2026-11-21-boutwire)
 
@@ -74,7 +74,7 @@ The drawing labels only some numbers (1, 2, 20, 30, 40, 47); the rest come from 
 ## Power terminals (bosses and risers)
 
 Dan, 2026-11-09: no X3 connector. One pin per output on enclosure connectors (no ganged pins), and no HD30/HDP shell-24 insert has four cavities above 25 A.
-The separate studs planned on 2026-11-09 are replaced by copper bosses and offset risers that show through the lid (b4a, d1a); design and parts: `docs/enclosure-v2b.md`.
+The separate studs planned on 2026-11-09 are replaced by copper bosses and offset risers that show through the lid (b4a, d1a); design and parts: `docs/enclosure-v2c.md`.
 
 | Terminal | Signal | Current |
 |---|---|---|

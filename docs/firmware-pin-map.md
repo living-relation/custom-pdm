@@ -184,7 +184,7 @@ Stock `core/sleep.cpp` arms every digital input pin (both edges), CAN RX (PB8), 
 
 The old board B clash on line 2 (PB2 B_IN5 / PD2 B_IN6) is gone: B_IN5 is on PC13 (line 13) and PB2 is not a wake-up source.
 
-No clash: PC9 (9), PB8 (8, CAN RX), PA12 (12), PD2 (2, board B), PB3, PB4, PB5, PC13, PC14, PC15 (3, 4, 5, 13, 14, 15). Line 13 was checked for board B: the other pins numbered 13 are PA13 (SWDIO) and PB13 (PF_DEN1, an output), and `core/sleep.cpp` arms only the digital inputs, CAN RX and USB D- / D+, so neither. What ChibiOS does when a second pin is armed on the same line: `STATE.md`, B2 note.
+No clash: PC9 (9), PB8 (8, CAN RX), PA12 (12), PD2 (2, board B), PB3, PB4, PB5, PC13, PC14, PC15 (3, 4, 5, 13, 14, 15). Line 13 was checked for board B: the other pins numbered 13 are PA13 (SWDIO) and PB13 (PF_DEN1, an output), and `core/sleep.cpp` arms only the digital inputs, CAN RX and USB D- / D+, so neither. When a second pin is armed on the same line, it replaces the first one (ChibiOS `hal_pal_lld.c` @ 879cf757), so only one of the two can wake the chip.
 
 How the custom firmware handles it (B2, built 2026-11-14, `WAKE_INPUT_PARAM`):
 - Wake-input mask = param `0x7F00` sub 5 (UInt16, bit i = digital input i may wake the PDM; range 0 .. 2^inputs - 1). Factory default 0: no input wakes it, CAN and USB do. It replaces the old build-time `WAKE_DIG_INPUT_MASK` (A 0x73, B 0x0FF).
@@ -266,4 +266,4 @@ Five quick checks:
 | B | PC13 (2) | B_IN5 | J7 pin 3 (PB2, pin 28: 10k to GND only) |
 | B | PC4 (24) | PF_IS8 | R53 -> U22A buffer <- CH8 (U26 sense) |
 
-Checked since: ChibiOS behaviour for a repeated EXTI line (PR #64; wake-line facts queued for section 6 in the memory-store `BACKLOG.md`); BTS7004-1EPP kILIS (section 7). Not yet checked (TBD): RM0390 reset states of PA15 / PB3 / PB4 and drive limits of PC13-PC15; whether `NUM_DIG_INPUTS` / `NUM_ANALOG_INPUTS` can be raised in dingoFW without changes to the CAN message layout.
+Checked since: ChibiOS behaviour for a repeated EXTI line (PR #64; section 6); BTS7004-1EPP kILIS (section 7). Not yet checked (TBD): RM0390 reset states of PA15 / PB3 / PB4 and drive limits of PC13-PC15; whether `NUM_DIG_INPUTS` / `NUM_ANALOG_INPUTS` can be raised in dingoFW without changes to the CAN message layout.

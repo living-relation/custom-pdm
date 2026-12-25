@@ -60,7 +60,7 @@ def audit(model, label):
     check(f'{label} each output reads its own current (IS pin, DSEL, ADC slot, kILIS)', ok_cur, det)
     # CAN current scaling as sent on the bus
     tool.write(BASE, 0x1000, 1, 1); b.set_load(0, b.vbat / 5.0); bus.run_for(300)
-    print(f'   info: 5.0 A load on output 1 -> CAN OutputCurrent raw = {st.current(0)}, TotalCurrent raw = {st.total()} (DBC says 0.1 A per count)')
+    print(f'   info: 5.0 A load on output 1 -> CAN OutputCurrent raw = {st.current(0)}, TotalCurrent raw = {st.total()} (DBC: 1 A per count)')
     tool.write(BASE, 0x1000, 1, 0); bus.run_for(100)
     # --- overcurrent: reset mode None latches Fault at once; the factory default (Count) retries first
     lim = model['limit'] or 15.0; o = n - 1; IN = model['outputs'][o][0]

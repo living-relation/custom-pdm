@@ -1,5 +1,7 @@
 # Building the boards at Spark (hand place + reflow oven)
 
+> **Superseded 2026-12-23** (ADR-2026-12-23-assembled-order): the boards are designed for a fully assembled order, not for a hand build at Spark. Kept as a record; current route: `docs/assembled-order-plan.md`, `docs/order-checklist.md`.
+
 Written 2026-11-30 by worker sparkbuild (branch `docs/spark-build`, from main c6a78c9), for Wesley (Spark Robotic) and
 Dan. Question (Dan 2026-11-30 09:28): Wesley says the boards could be hand-placed on Spark's SMT line and run through
 the reflow oven, with some hand soldering; is the part density OK for that? One PDM set = 2 x board A, 1 x board B,
