@@ -7,7 +7,7 @@ every part in along its path with everything earlier in place; the drawing's ste
 |---|---|---|
 | 1 | Gap pads, tie mounts | Gap pads centered on the raised blocks within 0.4, tackier side down, clear of the posts; edges hang over on purpose, do not trim or fold (see the drawing notes). Tie mounts on M3 x 6 button screws |
 | 2 | Cord grip, fans | Cord grip into the plate, fans on the fan wall with M3 x 16, then the fan leads up through the sleeve and the grip |
-| 3 | Wires into the main board (on the bench) | Solder the X1, X2, CAN and fan wires into the plated holes before the board goes in: the back cannot be reached later. The threaded power terminals are already in the board |
+| 3 | Wires into the main board (on the bench) | Solder the X1, X2, CAN and fan wires in now: the back cannot be reached once the board is in. The threaded power terminals are already in the board |
 | 4 | Main board on the gap pads | Board screws M3 x 8 into the heat sink posts, max 0.3 N·m. The one with the small head (4.5) goes beside the +12 V terminal of board section B, nowhere else |
 | 5 | USB hub and its three cables | Cables U2 to U4 are soldered to the hub on the bench; hub on its spacers with M2.5 x 12, then plug the cables into the board |
 | 6 | Lugs and wires on terminals T5 to T8 | Before the copper bars: the bars cover two of the screws. M4 x 6, not longer (heat sink below): lubricate, max 1.2 N·m, no impact driver |
@@ -17,7 +17,7 @@ every part in along its path with everything earlier in place; the drawing's ste
 | 10 | Carrier | Over the four risers, M3 x 6 into the short standoffs |
 | 11 | M6 studs and copper bars | Studs 9.0 into the BATT+ and GND terminals, 11.0 proud; then the two bars over them, down onto the terminals |
 | 12 | Copper posts and M6 screws | Tighten the posts now, by the 13 mm hex: no tool reaches them once the lid is on. M6 x 14: lubricate, max 3.9 N·m, no impact driver |
-| 13 | Input deck | M3 x 8 into the tall standoffs. Pass the ribbon cables up through the deck |
+| 13 | Input deck | M3 x 8 into the tall standoffs. Ribbon cables up through the deck |
 | 14 | Three input boards | M3 x 8 into the deck |
 | 15 | Input board plugs, fan splices | Micro-fit plugs in from the connector side, ribbon plugs in from the other side, then splice the fan leads |
 | 16 | Thread inserts into the lid (on the bench) | Twelve M4 inserts pressed in hot from below |

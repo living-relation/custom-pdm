@@ -329,6 +329,18 @@ def harness_table():
     f = os.path.join(REL, "check", "harness_paths.json"); raw = open(f, "rb").read()
     import hashlib
     return json.loads(raw), hashlib.sha256(raw).hexdigest()
+def _wire_numbers(rc, tab):
+    """every wire's part number (= its wire ID) and description, then read back: set right after addNewComponent the number does not
+    stick (2026-12-25: 98 wires kept Fusion's automatic number), and setting it can empty the description. Returns the misses."""
+    cs = [rc.occurrences.item(i).component for i in range(rc.occurrences.count)]
+    for c in cs:
+        if c.partNumber != c.name: c.partNumber = c.name
+    adsk.doEvents()
+    for c in cs:
+        if c.description != tab[c.name]["desc"][:1000]: c.description = tab[c.name]["desc"][:1000]
+    adsk.doEvents()
+    return [f"{c.name}: number {c.partNumber}, description {c.description[:40]!r}" for c in cs
+            if c.partNumber != c.name or c.description != tab[c.name]["desc"][:1000]]
 def build_harness(st, clear=False, budget_s=40.0):
     """the harness design (Parts/CPDM-HAR-200): one component per wire ID of the path table, one body each. Resumable; a changed
     path table (hash kept on the root component) clears the design first. Saved as a new version when complete and when the
@@ -345,7 +357,7 @@ def build_harness(st, clear=False, budget_s=40.0):
         if w in have: continue
         if time.time() - t0 > budget_s: break
         d = tab[w]; occ = rc.occurrences.addNewComponent(adsk.core.Matrix3D.create()); c = occ.component
-        c.name = w; c.partNumber = w; c.description = d["desc"][:1000]
+        c.name = w
         b = c.bRepBodies.add(_wire_body(d)); b.name = w
         b.appearance = _tint(des, "Wire " + (d["color"] if d["kind"] == "wire" else "cable jacket"), d["rgb"]); have.add(w)
     left = len(tab) - len(have)
@@ -362,6 +374,7 @@ def build_harness(st, clear=False, budget_s=40.0):
             if d.get("chain") or d.get("plugs"): continue
             v = c.bRepBodies.item(0).volume * 1000.0; w_ = math.pi * d["od"] ** 2 / 4 * d["length"]
             if abs(v - w_) > 0.02 * w_ + 0.5: bad.append(f"{c.name}: volume {v:.1f} vs path {w_:.1f}")
+        bad += _wire_numbers(rc, tab)
         st["harness_built"] = "native build ok" if not bad else f"MISMATCH: {bad}"
         if not bad and doc.isModified: doc.save(f"release {st['rev']}: {len(tab)} round wires from the path table {sha[:12]}")
     return left
@@ -463,7 +476,10 @@ def sr_place(st, sub, budget_s=40.0):
         fam = fc.family(cat, code); row = fc.size_row(fam, size)
         fin = next(s["finish"] for s in SR_PN.values() if (s["family"], s["size"], s["L"]) == (code, size, L))   # the finish the BOM names
         it = fc.item(cat, code, size, fin, L); notes = []
-        occ = fp._place_one(app, des, cat, it, hole, (off + depth) / 10.0, True, notes)
+        # offset from the point the tool reads to the seat we want, along the head direction: since 2026-12-24 sr-tools reads the whole hole
+        # and gives its mouth, not the picked edge (a foot's counterbored hole: 32.5 mm away)
+        c = hole.centre; lift = sum((at[i] / 10.0 + ax[i] * off / 10.0 - (c.x, c.y, c.z)[i]) * ax[i] for i in range(3))
+        occ = fp._place_one(app, des, cat, it, hole, lift, True, notes)
         o = occ.transform2.translation; want = [at[i] / 10.0 + ax[i] * off / 10.0 for i in range(3)]
         err = max(abs(o.x - want[0]), abs(o.y - want[1]), abs(o.z - want[2])) * 10.0
         z = occ.transform2.getAsCoordinateSystem()[3]

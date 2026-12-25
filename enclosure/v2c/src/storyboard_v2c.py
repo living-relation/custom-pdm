@@ -55,7 +55,7 @@ def steps(items):
         dict(no=2, sheet=1, title="CORD GRIP, FANS", text="CORD GRIP INTO THE PLATE, FANS ON THE FAN WALL WITH M3 x 16, THEN THE FAN LEADS UP THROUGH THE SLEEVE AND THE GRIP",
              fit=[(nm("fan-lead-gland"), (0, 0, 35), "axis"), (both(nm("fans-", "fan-lead-sleeve"), wire(FAN_WIRES)), (45, 0, 0), None), (nm("screws_ISO4762-M3x16_fan"), (75, 0, 0), "axis")]),
         dict(no=3, sheet=2, title="WIRES INTO THE MAIN BOARD" + ("" if one else "S") + " (ON THE BENCH)",
-             text="SOLDER THE X1, X2, CAN AND FAN WIRES INTO THE PLATED HOLES BEFORE THE BOARD GOES IN: THE BACK CANNOT BE REACHED LATER. THE THREADED POWER TERMINALS ARE ALREADY IN THE BOARD",
+             text="SOLDER THE X1, X2, CAN AND FAN WIRES IN NOW: THE BACK CANNOT BE REACHED ONCE THE BOARD IS IN. THE THREADED POWER TERMINALS ARE ALREADY IN THE BOARD",
              only=lambda p: False, where="HEAT SINK", fine=True, fit=[(nm("board-"), (0, 0, 0), None), (LOOSE, (0, 0, 28), None)]),
         dict(no=4, sheet=2, title="MAIN BOARD" + ("" if one else "S") + " ON THE GAP PADS", text="BOARD SCREWS M3 x 8 INTO THE HEAT SINK POSTS, MAX 0.3 N·m" +
              (". THE ONE WITH THE SMALL HEAD (4.5) GOES BESIDE THE +12 V TERMINAL OF BOARD SECTION B, NOWHERE ELSE" if one else ""),
@@ -76,7 +76,7 @@ def steps(items):
              hold=True, hide=dict(SOLDERED), fit=[(nm("screws_M6_stud"), (0, 0, 30), "axis"), (nm("copper-bar"), (0, 0, 55), None)]),
         dict(no=12, sheet=6, title="COPPER POSTS AND M6 SCREWS", text="TIGHTEN THE POSTS NOW, BY THE 13 mm HEX: NO TOOL REACHES THEM ONCE THE LID IS ON. M6 x 14: LUBRICATE, MAX 3.9 N·m, NO IMPACT DRIVER",
              hold=True, hide=dict(SOLDERED), fit=[(nm("copper-boss"), (0, 0, 32), "axis"), (nm("screws_ISO4762-M6x14"), (0, 0, 32), "axis")]),
-        dict(no=13, sheet=7, title="INPUT DECK", text="M3 x 8 INTO THE TALL STANDOFFS. PASS THE RIBBON CABLES UP THROUGH THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-deck"), (0, 0, 35), None), (DECK_SCREW, (0, 0, 55), "axis")]),
+        dict(no=13, sheet=7, title="INPUT DECK", text="M3 x 8 INTO THE TALL STANDOFFS. RIBBON CABLES UP THROUGH THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-deck"), (0, 0, 35), None), (DECK_SCREW, (0, 0, 55), "axis")]),
         dict(no=14, sheet=7, title="THREE INPUT BOARDS", text="M3 x 8 INTO THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-board", "vendor-J2"), (0, 0, 30), None), (IN_SCREW, (0, 0, 50), "axis")]),
         dict(no=15, sheet=8, title="INPUT BOARD PLUGS, FAN SPLICES", text="MICRO-FIT PLUGS IN FROM THE CONNECTOR SIDE, RIBBON PLUGS IN FROM THE OTHER SIDE, THEN SPLICE THE FAN LEADS",
              fine=True, hold=True, hide=dict(SOLDERED), fit=[(both(nm("microfit-housings"), wire(MF_WIRES)), (0, -14, 0), None, [(0, -28, 0)]), (GH_TOP, (0, 3, 22), None, [(0, 3, 0)]), (nm("splices-fan"), (0, 0, 0), None)]),

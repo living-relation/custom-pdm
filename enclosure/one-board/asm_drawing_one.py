@@ -52,7 +52,7 @@ items_of = lambda *pre: list(dict.fromkeys(no(nm) for nm in pick(*pre)))
 swap('stage_sheets=[steps[:4], steps[4:8], steps[8:12], steps[12:]]', 'stage_sheets=STEPS')
 swap('INSTALL PER {sheets:step:1..step:15}. HARNESS BEFORE LID, LID SCREWS BEFORE FEET.', 'BUILD IN THE ORDER OF THE STEPS, {sheets:step:1..step:22}.')
 swap('"BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP."',
-     '"LUGS, RISERS AND BARS BOLT TO THE THREADED POWER TERMINALS FITTED TO THE BOARD (WURTH 7461084 M6 PRESS-FIT, 74650074R M4), NEVER TO THE BARE BOARD: SEE {sheet:bom}. OTHER BOARD PARTS ARE NOT SHOWN, EXCEPT PLUG SOCKETS."')
+     '"LUGS, RISERS, BARS BOLT TO THREADED TERMINALS IN THE BOARD (WURTH 7461084 M6, 74650074R M4), NEVER TO THE BARE BOARD: SEE {sheet:bom}. OF THE OTHER BOARD PARTS ONLY PLUG SOCKETS ARE SHOWN."')
 # one line: sheet 1 has no room for more
 swap('"SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES;', '"STANDOFFS AND THE SCREWS IN THEM: MAX 0.3 N·m. STUDS GO 6.2 DEEP."', end=',\n                   "LUGS, RISERS')
 # review copy: said in note 4, one line, so note 8 (3 lines) still ends inside the border and step 1 can point at note 7
@@ -60,7 +60,7 @@ swap('"MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."]',
      '"MODEL: build_one.py (build123d). THE STEP FILES GOVERN." if RELEASED else "REVIEW COPY, NOT RELEASED. MODEL: build_one.py; STEP FILES GOVERN."]')
 
 # notes 9 and 10, only on the one-board copy: the standoff foot beside live +12 V (ADR-2026-12-24-n4-standoff-sleeve; docs/enclosure-v2c.md 7e)
-# and the bought parts with no maker model. 3 more lines: the notes start 16 mm higher, in the free space under the lid-off view.
+# and the bought parts with no maker model. 3 more lines: the notes start 19 mm higher, in the free space under the lid-off view.
 swap('KEEP THE BOX CLEAN AND DRY INSIDE."]',
      'KEEP THE BOX CLEAN AND DRY INSIDE.",\n'
      '               "KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. SLEEVE MUST SIT DOWN ON THE BOARD.",\n'
@@ -70,7 +70,7 @@ swap('A270_NOTES = [f"ITEMS', 'FROM_SHEET = ["24294", "005.13.908", "SNSS-M3-8-S
 swap("def _rows(rev, *pre)", """if not RELEASED:
     _t = open(rl, encoding="utf-8").read(); _d = _t.rstrip().rsplit("|", 2); open(rl, "w", encoding="utf-8").write(_d[0] + "|  |\\n")
 def _rows(rev, *pre)""")
-swap('ck = asm.make_assembly(', '_nb = asm.notes_block\nasm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + 16, notes, **k)\nck = asm.make_assembly(')
+swap('ck = asm.make_assembly(', '_nb = asm.notes_block\nasm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + 19, notes, **k)\nck = asm.make_assembly(')
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
