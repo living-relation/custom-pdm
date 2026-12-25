@@ -15,6 +15,7 @@ from build123d import Compound, Location, Plane, Solid, Vector
 from scipy.spatial import cKDTree
 
 THIN = "thin"          # line style of parts already fitted (0.18; the step's own parts keep 'vis' 0.50)
+MED = "med"            # 0.30: the new parts of a `fine` step (ribbons, many wires), where 0.50 runs together
 TOL = 0.06             # mm: a drawn line this close to a line of the step's own parts is theirs
 
 
@@ -126,6 +127,8 @@ class Storyboard:
         for st in s.steps:
             fitted, new, again, lines, text = s.view_of(st)
             e = dict(no=st["no"], title=st["title"], subtitle=text, base=[], balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
+            if st.get("fine"): e["fine"] = True
+            if st.get("balloon"): e["balloon_base"] = sorted({p.no for p in s.before(st) if st["balloon"](p) and any(g[0](p) for g in st["again"])})
             if st.get("view"): e["view"] = st["view"]
             sheets.setdefault(st["sheet"], []).append(e)
         return [sheets[k] for k in sorted(sheets)]
@@ -170,6 +173,7 @@ def install(asm, cache=None):
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
     Base, shapes0, sheets0, cur = asm.View, asm.exploded_shapes, asm.add_stage_sheets, {}
     import dwg
+    dwg.STY.setdefault(MED, (0.30, None)); dwg.DXF_LAYER.setdefault(MED, ("VISIBLE", "CONTINUOUS", 7))
     (x, y, z), up = dwg.VIEWDIR["iso"]; dwg.VIEWDIR["under"] = ((x, y, -z), up)      # the engine's trimetric, seen from below
 
     class StepView(Base):
@@ -194,7 +198,7 @@ def install(asm, cache=None):
             if f: pickle.dump(dict(vis=s.vis, tan=s.tan, basis=(s.c, s.r, s.u), parts=s.parts, dots=s.dots), open(f, "wb"))
 
         def draw(s, sh, *a, **k):
-            for mine, p in sorted(s.parts, key=lambda q: q[0]): sh.pl([s.uv2pg(q) for q in p], "vis" if mine else THIN)
+            for mine, p in sorted(s.parts, key=lambda q: q[0]): sh.pl([s.uv2pg(q) for q in p], (MED if cur["fine"] else "vis") if mine else THIN)
             for p in s.tan: sh.pl([s.uv2pg(q) for q in p], "tan")
             for p in s.dots: sh.pl([s.uv2pg(q) for q in p], "expl")
 
@@ -204,8 +208,8 @@ def install(asm, cache=None):
         shs = st.get("fitted", []) + [m for _, m in group] + shs
         key = hashlib.sha256(repr((st["no"], st.get("view"), [(i, v) for i, _, v in st["custom"] + st.get("again", [])], [[tuple(map(float, q)) for q in l] for l in st["lines"]],
                                    [tuple(round(x, 3) for x in (*s.bounding_box().min, *s.bounding_box().max)) for s in shs])).encode()).hexdigest()[:20]
-        cur.update(moving=moving + group, lines=st["lines"], drawn=shs, file=os.path.join(cache, f"step-{st['no']}-{key}.pkl") if cache else None)
-        return shs, moving, []                       # no centre-to-centre lines: StepView draws the checked ones
+        cur.update(fine=bool(st.get("fine")), moving=moving + group, lines=st["lines"], drawn=shs, file=os.path.join(cache, f"step-{st['no']}-{key}.pkl") if cache else None)
+        return shs, moving + [g for g in group if g[0] in st.get("balloon_base", ())], []                       # no centre-to-centre lines: StepView draws the checked ones
 
     def add_stage_sheets(*a, **k):
         asm.View, asm.exploded_shapes = StepView, exploded_shapes

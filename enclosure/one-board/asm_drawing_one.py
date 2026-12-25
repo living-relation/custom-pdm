@@ -45,13 +45,14 @@ _book = SB.steps(PL)
 for _s in _book: _s["text"] = _s["text"].replace("{note:pads}", "NOTE 7")
 BOOK = SV.Storyboard(SV.placed(meta, part_shape, no, loc), _book); STEPS = BOOK.engine_steps(); steps = [s for sh in STEPS for s in sh]
 SV.install(asm, os.environ.get("VIEW_CACHE"))
+import joint_views; joint_views.install(asm, INST, no, meta["m6_joint"]["bar_screw_in_terminal"], meta["m4_joint"]["lugs_T5_T8"]["thread_used"])
 json.dump([dict(no=s["no"], title=s["title"], sheet=s["sheet"], **s["_book"]) for s in _book], open(os.path.join(OUT, "storyboard.json"), "w"), indent=1)
 items_of = lambda *pre: list(dict.fromkeys(no(nm) for nm in pick(*pre)))
 ''', end='rl = os.path.join(OUT, APN + ".REVLOG.md")')
 swap('stage_sheets=[steps[:4], steps[4:8], steps[8:12], steps[12:]]', 'stage_sheets=STEPS')
-swap('INSTALL PER {sheets:step:1..step:15}. HARNESS BEFORE LID, LID SCREWS BEFORE FEET.', 'BUILD IN THE ORDER OF THE STEPS, {sheets:step:1..step:22}. COPPER POSTS BEFORE THE LID, LID SCREWS BEFORE THE FEET.')
+swap('INSTALL PER {sheets:step:1..step:15}. HARNESS BEFORE LID, LID SCREWS BEFORE FEET.', 'BUILD IN THE ORDER OF THE STEPS, {sheets:step:1..step:22}.')
 swap('"BOARDS DRAWN AS THE BARE PCB; COMPONENTS PER THE BOARD STEP."',
-     '"LUGS, RISERS AND BARS BOLT TO THE THREADED POWER TERMINALS FITTED TO THE BOARD (WURTH 7461084 M6 PRESS-FIT, 74650074R M4), NEVER TO THE BARE BOARD. BOARDS SHOW THE PCB, THESE TERMINALS AND THE PLUG SOCKETS; ALL OTHER PARTS ON THE BOARDS ARE LEFT OUT."')
+     '"LUGS, RISERS AND BARS BOLT TO THE THREADED POWER TERMINALS FITTED TO THE BOARD (WURTH 7461084 M6 PRESS-FIT, 74650074R M4), NEVER TO THE BARE BOARD: SEE {sheet:bom}. OTHER BOARD PARTS ARE NOT SHOWN, EXCEPT PLUG SOCKETS."')
 # one line: sheet 1 has no room for more
 swap('"SET SCREWS (STUDS) 5.0 INTO THE M3 SINK BOSSES;', '"STANDOFFS AND THE SCREWS IN THEM: MAX 0.3 N·m. STUDS GO 6.2 DEEP."', end=',\n                   "LUGS, RISERS')
 # review copy: said in note 4, one line, so note 8 (3 lines) still ends inside the border and step 1 can point at note 7
@@ -59,13 +60,17 @@ swap('"MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN."]',
      '"MODEL: build_one.py (build123d). THE STEP FILES GOVERN." if RELEASED else "REVIEW COPY, NOT RELEASED. MODEL: build_one.py; STEP FILES GOVERN."]')
 
 # notes 9 and 10, only on the one-board copy: the standoff foot beside live +12 V (ADR-2026-12-24-n4-standoff-sleeve; docs/enclosure-v2c.md 7e)
-# and the bought parts with no maker model. 3 more lines: the notes start 13 mm higher, in the free space under the lid-off view.
+# and the bought parts with no maker model. 3 more lines: the notes start 16 mm higher, in the free space under the lid-off view.
 swap('KEEP THE BOX CLEAN AND DRY INSIDE."]',
      'KEEP THE BOX CLEAN AND DRY INSIDE.",\n'
-     '               "KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. SLEEVE MUST SIT DOWN ON THE BOARD; KEEP THE BOX CLEAN AND DRY.",\n'
+     '               "KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. SLEEVE MUST SIT DOWN ON THE BOARD.",\n'
      '               f"STANDOFFS, SCREW (ITEMS {_items(FROM_SHEET)}): DRAWN FROM MAKER DATA SHEETS."]')
 swap('A270_NOTES = [f"ITEMS', 'FROM_SHEET = ["24294", "005.13.908", "SNSS-M3-8-SD"]\nA270_NOTES = [f"ITEMS')
-swap('ck = asm.make_assembly(', '_nb = asm.notes_block\nasm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + 13, notes, **k)\nck = asm.make_assembly(')
+# DRAWING-RULES 57: the rev log row of a letter that is not approved yet carries no date (its date is the approval's)
+swap("def _rows(rev, *pre)", """if not RELEASED:
+    _t = open(rl, encoding="utf-8").read(); _d = _t.rstrip().rsplit("|", 2); open(rl, "w", encoding="utf-8").write(_d[0] + "|  |\\n")
+def _rows(rev, *pre)""")
+swap('ck = asm.make_assembly(', '_nb = asm.notes_block\nasm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + 16, notes, **k)\nck = asm.make_assembly(')
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
