@@ -168,12 +168,37 @@ def _runs(poly, tree, step=0.4):
     return out
 
 
+def _skip_damaged_faces(dwg):
+    """the maker's USB socket (LP-16-C05SX-02-101) has a face no ray can be cast on: the engine then drops its covered-line check for the
+    whole view. Here only the points over such a face stay unchecked (their lines are kept)."""
+    NF = dwg._NearestFace; hit0 = NF.hit
+    if getattr(NF, "damaged_ok", False): return
+    def hit(s, a, b):
+        bad = s.__dict__.setdefault("bad", set())
+        if bad and s.tree is not None:
+            from shapely.geometry import Point
+            if bad & {int(k) for k in s.tree.query(Point(a, b))}: return None, None
+        try: return hit0(s, a, b)
+        except Exception:                                    # OCP raises Standard_NullObject outside the Standard_Failure tree
+            from shapely.geometry import Point
+            from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
+            line = gp_Lin(gp_Pnt(*map(float, a * s.r + b * s.u + s.top * s.c)), gp_Dir(*map(float, -s.c)))
+            n = len(bad)
+            for k in {int(k) for k in s.tree.query(Point(a, b))} & set(s.ix):
+                try: s.ix[k].Perform(line, -1e-9, 1e12)
+                except Exception: bad.add(k)
+            if len(bad) == n: raise
+            return None, None
+    NF.hit = hit; NF.damaged_ok = True
+
+
 def install(asm, cache=None):
     """teach this process's asm module the two things the step sheets need: `fitted` parts (thin lines) and dotted lines that
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
     if cache: os.makedirs(cache, exist_ok=True)
     Base, shapes0, sheets0, cur = asm.View, asm.exploded_shapes, asm.add_stage_sheets, {}
     import dwg
+    _skip_damaged_faces(dwg)
     dwg.STY.setdefault(MED, (0.30, None)); dwg.DXF_LAYER.setdefault(MED, ("VISIBLE", "CONTINUOUS", 7))
     (x, y, z), up = dwg.VIEWDIR["iso"]; dwg.VIEWDIR["under"] = ((x, y, -z), up)      # the engine's trimetric, seen from below
 
