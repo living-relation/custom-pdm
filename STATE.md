@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 183e35c
-Updated: 2026-12-25 -- claude (board-proof thread): smaller H1 ring tried on copies of boards A and B with the U1 resistors, all checks pass; U1 now covers both; order files NOT READY until U1
+Last_Verified_SHA: a7325b2
+Updated: 2026-12-25 -- claude (board-proof thread): smaller H1 ring tried on copies of A and B with the U1 resistors, all checks pass; U1 covers both. Enclosure drawings (rev G, rev C) are with Dan as review copies, N6 asked; order files NOT READY until U1
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -21,4 +21,4 @@ Updated: 2026-12-25 -- claude (board-proof thread): smaller H1 ring tried on cop
 - Backlog: BACKLOG.md
 - Latest_ADR: ADR-2026-12-25-lid-gap-1mm, ADR-2026-12-25-3board-h1-known-gap, ADR-2026-12-24-3-board-enclosure-too
 - Last_Cleanup: 2026-12-24 @ 68b9fde
-- Question_Counter: N6
+- Question_Counter: N7
