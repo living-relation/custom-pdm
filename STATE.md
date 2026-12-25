@@ -18,6 +18,6 @@ Updated: 2026-12-24 -- one-board thread (cloud), via its PR: Dan's N5 / R1 stand
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-dan-always-rules, ADR-2026-12-24-rev-a-known-gaps, ADR-2026-12-24-plugin-update-switches
+- Latest_ADR: ADR-2026-12-24-dan-always-rules, ADR-2026-12-24-n1-harness-m4x6, ADR-2026-12-24-rev-a-known-gaps
 - Last_Cleanup: 2026-11-30 @ c6a78c9
 - Question_Counter: N6
