@@ -15,7 +15,7 @@
   the two dowel pins (ISO 8734, dia 6 / 8 x 16). Maker part numbers TBD.
 - Bought, modelled from the standard: steel ball ISO 3290-1 G25, dia 10 mm (`ISO3290-G25-D10`, a sphere dia 10.000).
 - Terminal context: Wurth's own STEP `hardware/board-b-max/Models/7461084_Download_STP_7461084_rev1.stp`.
-- Models home: `models\custom-pdm-press-jig-revB\revB\` (publish-to-models; rev A stays as the previous rev).
+- Models home: `models\custom-pdm-press-jig-revA\revB\` (publish-to-models; rev A stays as the previous rev).
 
 ## Spec values and their sources (primary-source-spec-check)
 

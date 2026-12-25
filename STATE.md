@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 9f0108b
-Updated: 2026-12-24 -- claude (design leftovers thread): press jig rev B drawn, board heat re-run on a 0.2 mm grid (same verdicts), order remark printed; wrong pop-up end switches in the ST185 example and question V1 stay open (BACKLOG)
+Last_Verified_SHA: fa9ff1a
+Updated: 2026-12-24 -- claude (design leftovers thread): press jig rev B filed in the models folder; board heat re-run on a 0.2 mm grid (same verdicts); wrong pop-up end switches in the ST185 example and question V1 stay open (BACKLOG)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -13,7 +13,7 @@ Updated: 2026-12-24 -- claude (design leftovers thread): press jig rev B drawn, 
 - Detail: none
 
 ## Next Single Step
-- [NEXT] File press jig CPDM-JIG-100 rev B in the models folder on DansPC (publish-to-models, beside rev A; build with tooling/press-fit-jig/src/run_all.sh). The order track has no open step.
+- [NEXT] No open step in the order track or the design leftovers; the enclosure thread puts the new W039 path and the USB cable fit check into the rev G rebuild (BACKLOG 2026-12-24).
 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
