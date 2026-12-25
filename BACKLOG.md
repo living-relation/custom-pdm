@@ -103,6 +103,7 @@
 
 - [closed 2026-12-24] press jig CPDM-JIG-100: the six made parts had no part drawings (their sizes sat in the assembly notes): CPDM-JIG-101 to -106 drawn from the released models, assembly drawing B.01 with the board, terminals, cap and ball shown going in along their real path (tooling/press-fit-jig/src/draw_parts.py, draw_jig.py). -- design leftovers thread, 2026-12-24
 - 2026-12-24 [BKLG] press jig nest CPDM-JIG-105 (printed): its drawing only carries the general FDM tolerance (16.0 pad height and 101.0 / 5.8 stop faces: 1.5 mm), and its pocket and dowel-hole places have three decimals (from the board's own coordinates), so no tolerance row. It is printed from the STEP; if a print measures off by more than a few tenths, give those sizes their own tolerance at the next model change. -- design leftovers thread, 2026-12-24
+- 2026-12-24 [BKLG] enclosure lid cannot be fitted: four lid screw posts hit the ground copper bar by 2.0 mm on the way down. One-board enclosure rev A is marked do not build and superseded by rev B (in work, branch claude/one-board-drawing-order: clearance scallops in the bar, plus a build-order check in the build). The 3-board enclosure rev F (drawings to F.05) measured the same on 2026-12-24 and is marked too: same fix in rev G. -- Claude Code, 2026-12-24
 
 ## Open questions
 

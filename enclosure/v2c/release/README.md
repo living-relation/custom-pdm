@@ -1,5 +1,7 @@
 # enclosure v2c release records (F1)
 
+> **DO NOT BUILD rev F and its drawings F.01 to F.05 (found 2026-12-24).** The lid cannot be fitted: four screw posts inside the lid's back wall hit the edge of the ground copper bar (CPDM-ENC-105) by 2.0 mm on the way down (measured on the rev F model; lid, bar and posts are the same shapes as in the one-board enclosure rev A). Rev G will fix it.
+
 The releases themselves (STEPs, drawings, checks) are in the OneDrive models folder `custom-pdm-enclosure-rev<current>\rev<letter>\` (now `custom-pdm-enclosure-revF`, holding revF with its clerical revF.01-revF.05 and the previous revE) (see `docs/enclosure-v2c.md`). Kept here, and locked in `VERIFIED.lock`:
 
 | Rev | Date | Manifest copy (sha256 of every released file) | BOM generated from the assembly placements (`build_v2c.py`) |

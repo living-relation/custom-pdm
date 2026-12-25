@@ -1,6 +1,6 @@
 # One-board redesign (parallel track)
 
-Status: this is the design Dan orders (K7 a, ADR-2026-12-23-one-board-order; steps `docs/order-checklist.md`). Board, fab files, heat and enclosure checks done; the enclosure copy CPDM-ENC-200-F1 is built and checked, its rev A is released (2026-12-24, "Enclosure copy rebuilt" below). Nothing ordered yet.
+Status: this is the design Dan orders (K7 a, ADR-2026-12-23-one-board-order; steps `docs/order-checklist.md`). Board, fab files, heat and enclosure checks done; the enclosure copy CPDM-ENC-200-F1 is built and checked, its rev A (do not build: the lid hits the ground bar while it is lowered, `docs/enclosure-v2c.md` section 8; rev B replaces it) is released (2026-12-24, "Enclosure copy rebuilt" below). Nothing ordered yet.
 
 ## Scope (Dan, 2026-12-15)
 - A parallel redesign that does not touch the existing 3-board design and fits the same footprint, so it uses the same enclosure (Dan, 2026-12-15 12:19 UTC).
