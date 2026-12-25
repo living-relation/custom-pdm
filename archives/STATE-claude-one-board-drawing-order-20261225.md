@@ -13,7 +13,7 @@ Updated: 2026-12-25 -- Claude Code
 - Detail: none. CAD jobs run on Windows under a memory limit (never touch the shared WSL)
 
 ## Next Single Step
-- [NEXT] Rev B: Fusion done (v10, lock released). When the redraw in $J/revB2 passes: put its PDF, printed-parts list and MANIFEST in the staged folder $J/release, open the PR, merge when green, then copy revB beside revA in the models folder (TASK.md steps 10-13)
+- [NEXT] Merge PR 245, copy the staged revB folder beside revA in the models folder and check it against MANIFEST-revB.sha256; then rev G when the coordinator says go
 
 ## Pointers
 - Branch_States: none
