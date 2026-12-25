@@ -1,19 +1,19 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 75ecd1b
-Updated: 2026-12-24 -- claude (pop-up thread): no phone layout; the ST185 example has the pop-up end switches wrong (BACKLOG popups); question V1 open
+Last_Verified_SHA: 73c7c38
+Updated: 2026-12-24 -- claude (board-proof thread): two circuit faults found in both board designs; order files marked NOT READY (docs/board-faults-2026-12.md)
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
 - Spec_Ref: none
 
 ## Active Blocker
-- Status: NONE
-- Detail: none
+- Status: BLOCKED (order files only)
+- Detail: both designs have two circuit faults (docs/board-faults-2026-12.md): an output that switches on in reset (board change, question U1 to come) and +3V3 too high in sleep (firmware fix in work)
 
 ## Next Single Step
-- [NEXT] Order track has no open step: one-board order files (hardware/fab/one-board, rebuilt 2026-12-24) and docs/order-checklist.md are final design output; at the next fab regeneration add the T1-T8 soldering remark to tools/gen_fab_jlcpcb.py (BACKLOG 2026-12-24)
+- [NEXT] Firmware: hold the input pins low in sleep, tests first; then draw the pull-down resistors on the layouts and ask Dan U1; collect every board fault so the boards change once
 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
