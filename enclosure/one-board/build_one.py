@@ -122,6 +122,10 @@ swap('dict(name=f"Heat-sink subassembly {VAR}"', 'dict(name=f"Heat-sink subassem
 swap(' + cable-tie anchors + standoff set screws"', ' + cable-tie anchors"')
 swap('"screws_ISO7380-M3x6_tie", "standoff-studs-")', '"screws_ISO7380-M3x6_tie")')
 
+# rev B (2026-12-24, ADR-2026-12-24-lid-post-scallops): the lid could not be lowered past the GND bar. R5.5 about the dia 9 posts = 1.0 gap
+swap("    gnd_relief=0.0, ", "    gnd_relief=5.5, ")
+swap("import harness_paths_v2c as HP\n", "import harness_paths_v2c as HP; HP.USE_NEXT = True   # rev B: W039 no longer runs through itself\n")
+
 if __name__ == "__main__":
     if "--check" in sys.argv:          # only prove the swaps still apply to the current build_v2c.py
         print("one-board enclosure swaps: OK")
