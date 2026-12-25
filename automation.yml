@@ -512,6 +512,47 @@ automations:
     enabled: true
     run_cmd: python3 tools/verify_spice.py   # needs ngspice on PATH (Linux / cloud session) or --ngspice; DansPC WSL: user-level ~/.local/opt/ngspice (Ubuntu deb, dpkg -x; spinit paths edited, hw5v 2026-11-21)
     owner: claude
+  - id: pcb-verify-fault-states
+    script: tools/verify_fault_states.py
+    trigger: manual                 # after any board change on a control-chip pin or an input, and after a sleep change in the firmware
+    reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb, hardware/one-board/one-board.kicad_pcb]
+    writes: []                      # decks in %TEMP%/verify-fault-states
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: /usr/bin/python3 tools/verify_fault_states.py   # KiCad 9 python (pcbnew) + ngspice on PATH (cloud / WSL)
+    owner: claude
+  - id: pcb-verify-gerber-netlist
+    script: tools/verify_gerber_netlist.py
+    trigger: manual                 # after every regeneration of the order files (hardware/fab)
+    reads: [hardware/fab, hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb, hardware/input-board/input-board.kicad_pcb, hardware/one-board/one-board.kicad_pcb]
+    writes: []                      # schematic netlists in %TEMP%
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: /usr/bin/python3 tools/verify_gerber_netlist.py   # KiCad 9 python with shapely + kicad-cli 10
+    owner: claude
+  - id: pcb-verify-load-dump
+    script: tools/verify_load_dump.py
+    trigger: manual                 # after a change of the input TVS D2
+    reads: []
+    writes: []
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: python3 tools/verify_load_dump.py
+    owner: claude
+  - id: board-pf-pulldown
+    script: tools/pf_pulldown.py
+    helpers: [tools/hw_protect.py, tools/board_fix_pcb.py, tools/netlist_pins.py]
+    trigger: manual                 # trial stage: becomes part of build_board_a / build_board_b once the owner says yes to U1
+    reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb]
+    writes: []                      # run on a scratch copy of the board folders until then
+    committed: no
+    auto_commit: false
+    enabled: false
+    run_cmd: python tools/pf_pulldown.py sch A|B   # then: <KiCad 9 python> tools/pf_pulldown.py pcb <board> <netlist> A|B
+    owner: claude
   - id: pcb-verify-layout
     script: tools/verify_layout.py
     helpers: [tools/verify_copper.py]

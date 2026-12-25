@@ -230,10 +230,9 @@ def pin_audit(cache):
         # JTAG reset pull-ups on pins that drive a PROFET IN / DEN
         risky = [f"{p} ({JTAG_PULLUP[p]}) -> {used[p][0]}" for p in JTAG_PULLUP if p in used and re.match(r"LINE_PF\d+(_\d+)?_(IN|DEN)", used[p][0])]
         add("Pins", f"board {brd.upper()}: JTAG pins with a reset pull-up that drive a PROFET", "; ".join(risky) or "none",
-            "none, or a glitch shorter than tON(DELAY)", "WARN" if risky else "PASS",
-            "between reset release and the GPIO set-up in __early_init (a few us at 16 MHz HSI) the 40 kOhm JTAG "
-            "pull-up and the 4.7k / PROFET IN pull-down decide; the output cannot turn on within tON(DELAY) >= 10 us; "
-            "bench: scope that output at power-up" if risky else "")
+            "none (or a pull-down that holds IN below 0.8 V)", "FAIL" if risky else "PASS",
+            "the pull-up also works while reset lasts (about 3 ms with 100 nF on NRST): the output is on that long at every "
+            "start; numbers and pull-down check in tools/verify_fault_states.py, docs/board-faults-2026-12.md" if risky else "")
         # NRST
         caps = [r for r, v in bynet.get(pad.get("7"), []) if r.startswith("C")]
         add("Pins", f"board {brd.upper()}: NRST", f"net {pad.get('7')}: {', '.join(r for r, v in bynet.get(pad.get('7'), []))}",

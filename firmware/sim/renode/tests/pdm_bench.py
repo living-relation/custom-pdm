@@ -443,6 +443,13 @@ class pdm_bench:
         after = (s._pins('A1', den + dsel + ins), s._pins('A1', s.ps.LEDS), s._mcp('A1', 'Shutdown'), s._mcp('A1', 'AlertEnabled'),
                  int(s._mcp('A1', 'ShutdownWrites'), 0), int(s._mcp('A1', 'RejectedShutdowns'), 0))
         s.slept = age1 - age0 >= 450 and halted == 'True'
+        # every digital input pin drives low in sleep, so a 12 V input cannot feed +3V3 (core/sleep.cpp SleepInputs):
+        # GPIO MODER = 01 and ODR = 0, read from the registers of the real binary
+        def out_low(pin):
+            port, pad = 'ABCDEFGH'.index(pin[1]), int(pin[2:]); base = 0x40020000 + 0x400 * port
+            return ((s._n(f'sysbus ReadDoubleWord {base:#x}', 'a1') >> (2 * pad)) & 3, (s._n(f'sysbus ReadDoubleWord {base + 0x14:#x}', 'a1') >> pad) & 1)
+        held = {m: out_low(m) for m, _ in s.model['A1']['inputs']}
+        s._check(all(v == (1, 0) for v in held.values()), f'asleep: digital input pins (mode, level) {held}, want output (1) low (0)')
         s._check(all(v == 1 for v in before[0].values()) and before[1] == [3] and before[2] == {'PC0': 0, 'PC1': 1} and before[3:] == ('False', 'True'),
                  f'before the request: DEN {before[0]}, A1 outputs on {before[1]}, LEDs {before[2]}, sensor shutdown / alert {before[3:]}')
         s._check(s.slept and all(v == 0 for v in after[0].values()) and after[1] == {'PC0': 0, 'PC1': 0} and after[2:] == ('True', 'False', 1, 0),

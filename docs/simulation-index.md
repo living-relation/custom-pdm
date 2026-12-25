@@ -9,8 +9,8 @@ Nothing on the boards was changed. Counts are PASS / WARN / FAIL (INFO not count
 
 | Tool | What it simulates / checks | Method | Last run | Result | File |
 |---|---|---|---|---|---|
-| s0 board audit | each board alone: reset states, every output and input, current reading, temperatures, BOR, watchdog, sleep | real dingoFW logic built as a host shared object (`sim_core.cpp`), hardware modelled from the pin map | 2026-11-23 | 76 of 76 | `firmware/sim/s0_board_audit.py` |
-| s1 system | the three boards as one PDM: commissioning, link loss, thermal and fans, sensor failures, wake set, per-output link loss | same host sim, three boards + ECU + PC tool on one CAN bus | 2026-11-23 | 91 of 91 | `firmware/sim/s1_system.py` |
+| s0 board audit | each board alone: reset states, every output and input, current reading, temperatures, BOR, watchdog, sleep | real dingoFW logic built as a host shared object (`sim_core.cpp`), hardware modelled from the pin map | 2026-12-24 | 90 of 90 | `firmware/sim/s0_board_audit.py` |
+| s1 system | the three boards as one PDM: commissioning, link loss, thermal and fans, sensor failures, wake set, per-output link loss | same host sim, three boards + ECU + PC tool on one CAN bus | 2026-12-24 | 92 of 92 | `firmware/sim/s1_system.py` |
 | s2 boot blip | a "default ON at loss" output pulses at power-up | host sim | 2026-11-14 (finding kept) | 1 finding | `firmware/sim/s2_boot_blip.py` |
 | s3 features | pro-PDM feature parity (logic, timers, flashers, wipers, PWM, keypads, protection, tables) | host sim, one board A per scenario | 2026-11-23 | 111 of 111, 0 XFAIL | `firmware/sim/s3_features.py` |
 | s4 CAN system | whole car bus: response-time analysis and the real boards with the dummy car traffic, unplug / replug | Davis et al. 2007 RTA + host sim | 2026-11-23 | 10 of 10 | `firmware/sim/s4_can_system.py` |
@@ -131,7 +131,9 @@ Each FAIL / WARN, what it means, and what covers it ("NOT COVERED" = no ADR or a
 | switching: 65 W halogen on board A | WARN | its cold start (69 A) is above the PROFET's self-limit (65 A hot): it restarts itself | configfix: /pdm warns under a halogen-lamp preset output (`PdmPresets.Warnings`: above 61 W on board A) |
 | switching: radiator fan inrush | WARN | a hard 5 x start (150 A) is at the BTS70012 limit (146 A hot) | partly: the fan preset soft start (s5 shows the ramp); bench (fan L / inrush) |
 | switching: parallel pair B OUT3 + OUT4 | WARN | a pair trips at 52 A, not 62 A | ADR-2026-11-20-fwsafety (d) |
-| mcu: PA15 JTAG pull-up on B OUT7 | WARN | for a few us after reset the wiper output's IN pin may float high; far shorter than the PROFET turn-on delay | order-readiness section 3 table (known); no ADR |
+| mcu / fault states: PA15 pull-up on B OUT7, PB10 on A OUT1 and B OUT6 | FAIL (2026-12-24) | the output is on for about 3 ms at each power-up / reset (OUT7), and for as long as the chip has no firmware or sits in its bootloader | docs/board-faults-2026-12.md fault 1: resistor to ground, needs a board change |
+| load dump, unsuppressed (battery cut off while an old alternator charges) | PASS / WARN (2026-12-24, `tools/verify_load_dump.py`) | up to a 200 A alternator the three input TVS hold the switches at 31 V; the standard's worst corner (101 V, 0.5 Ohm) overheats one TVS by 7 C if one part clamps 1 V lower | thermal curve past 100 ms is extrapolated |
+| order files: copper + drill vs the circuit | PASS x 4 (2026-12-24, `tools/verify_gerber_netlist.py`) | no short, no open, no pad without copper or mask opening on boards A, B, the input board and the one-board | - |
 | mcu: sleep current | WARN | 3.3 mA (25 C) / 11.2 mA (85 C) for the whole PDM asleep | accept list |
 | si: VDDA decoupling 7.1 nH, A and B | WARN x 2 | the new VDDA caps sit 7 mm from pin 13 | ADR-2026-11-20-hwprotect (b) (bench item) |
 | dfm: via-in-pad A / B / IN | WARN x 3 | vias inside pads | ADR-2026-11-20-presim-findings (5) / hwprotect (c): ordered filled + capped |
