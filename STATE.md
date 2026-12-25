@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 73c7c38
+Last_Verified_SHA: c553480
 Updated: 2026-12-24 -- claude (board-proof thread): two circuit faults found in both board designs; order files marked NOT READY (docs/board-faults-2026-12.md)
 
 ## Current Goal
@@ -14,10 +14,11 @@ Updated: 2026-12-24 -- claude (board-proof thread): two circuit faults found in 
 
 ## Next Single Step
 - [NEXT] Firmware: hold the input pins low in sleep, tests first; then draw the pull-down resistors on the layouts and ask Dan U1; collect every board fault so the boards change once
+- [NEXT] The enclosure thread puts the new W039 path and the USB cable fit check into the rev G rebuild (BACKLOG 2026-12-24)
 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-24-no-phone-layout, ADR-2026-12-24-backlog-archive, ADR-2026-12-24-buying-out-of-scope
+- Latest_ADR: ADR-2026-12-24-heat-grid-02, ADR-2026-12-24-jig-rev-b-stainless, ADR-2026-12-24-no-phone-layout
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N6

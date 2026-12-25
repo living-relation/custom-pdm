@@ -23,6 +23,10 @@ Order remark (paste into the PCB remark field):
 
 Assembly: JLCPCB fits every part in `*-bom-jlcpcb.csv` (SMT + through-hole). The press-fit terminals J1001, J1002, J2001, J2002, J3001, J3003 are left out of the JLCPCB BOM / CPL (not soldered: 'wave and reflow soldering is not applicable', Wurth); press them in after delivery: arbor press, one stroke at a right angle, board supported under every pin by a plate with 1.75 mm (-0 / +0.1) holes, at least 40 N per pin (8 pins per terminal), 3 mm from other parts and the board edge (all Wurth 7461084 data sheet).
 
+PCBA remark (paste into the assembly remark field):
+
+> T3001-T3008 (Wurth 74650074R, REDCUBE THR, M4): the maker's data sheet says "Wave soldering is not applicable. Reflow soldering is recommended." The paste layer has the pin-in-paste openings for them. Please reflow them with the SMT parts (pin in paste); if you cannot, hand solder them with an iron. Do NOT wave solder or selective-wave solder these 8 parts. Please confirm the method you will use before production.
+
 Global sourcing (parts with NO LCSC number: in `*-bom-jlcpcb.csv` their Comment is the maker part number and the LCSC cell is empty; JLCPCB shows them as not matched until they are added through 'Global Sourcing' / 'Parts pre-order' by that part number):
 
 | Parts | Qty per board | Maker | Part number (MPN) | Digi-Key | Approved alternate |
