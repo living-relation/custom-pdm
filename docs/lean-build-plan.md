@@ -1,5 +1,7 @@
 # One 3-board PDM near $500: lean hand build (Dan J3 a, 2026-12-07; read 2026-12-07)
 
+> **Superseded 2026-12-23** (ADR-2026-12-23-assembled-order): the boards are designed for a fully assembled order, not for a hand build at Spark. Kept as a record; current route: `docs/assembled-order-plan.md`, `docs/order-checklist.md`.
+
 One PDM = 2 x board A, 1 x board B, 3 x input board. Prices USD, landed in the US. ASSUMED = no published price.
 
 ## Options by vendor and assembly mode

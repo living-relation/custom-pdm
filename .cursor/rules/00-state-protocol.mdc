@@ -37,7 +37,7 @@ The `pr-closeout` CI check (`pr-closeout-check.py`) fails a PR with no `State:` 
 ## custom-pdm additions (kept from the earlier rule file; the template above governs, ADR-2026-12-15-template-migrate)
 
 - Decisions behind the layout: workstation decision 2026-11-22 (PR #114); ADR-2026-11-23-state-in-repo. `state_paths.py --repo .` prints the state folder and the store notes folder.
-- `STATE-<slug>.md`: slug = branch name, lowercase, other characters as `-`; the post-checkout hook creates it. `BACKLOG.md` is append only: close an item with a new `[closed <date>] <item>` line. The coordinator reads every branch's state with `state_manager.py branches --show`.
+- `STATE-<slug>.md`: slug = branch name, lowercase, other characters as `-`; the post-checkout hook creates it. `BACKLOG.md` is append only: close an item with a new `[closed <date>] <item>` line. A cleanup Dan asked for moves finished lines word for word to `archives/BACKLOG-<date>.md` (ADR-2026-12-24-backlog-archive); nothing is reworded or dropped. The coordinator reads every branch's state with `state_manager.py branches --show`.
 - The memory store (`<Projects>\_claude\Claude Projects\Working Memory\memory\custom-pdm\INDEX.md`) keeps notes only: no progress, open items, handoffs or STATE / BACKLOG there, and none in other repo files or memory notes.
 - The root STATE Pointers may hold `Question_Counter`, `Last_Cleanup`, `Kept_Branches`; `Branch_States` is generated (`state_manager.py branches`), never typed.
 - `[SOT]` before Dan's yes: a BACKLOG line marked `needs owner yes`. A line carried through two closeouts must graduate.

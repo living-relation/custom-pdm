@@ -208,5 +208,5 @@ as before (A: D2, U21, D26, D27; B: T1-T8, D2, U27, D29, D30).
 no file written. Cause seen: Fusion's active team was SparkleBots while the designs live in "Dan Personal", and the
 pre-export save is refused ("Cannot be saved: Cross-Team Design"). Fix for next time: switch Fusion's active team to the
 hub that holds the designs before exporting. Package `custom-pdm-lean-build-package-2026-12-14-ff4268b.zip` (86.1 MB,
-46 files) carries the 3D PCB, EAGLE and brdinfo files without the .f3z; rebuild with `make_lean_package.py --fusion`
-once the .f3z files exist.
+46 files) carries the 3D PCB, EAGLE and brdinfo files without the .f3z; the script that built it went with the dropped Spark build
+(ADR-2026-12-23-assembled-order, removed 2026-12-24, in git history).
