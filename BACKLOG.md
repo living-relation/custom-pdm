@@ -331,6 +331,7 @@
 - 2026-12-24 [BKLG] Fusion material: set on the 4 new one-board parts only (steel, clear plastic). The shared parts keep Fusion's default, because a change would put new versions under the 3-board assembly (N2 a); the BOM carries the real materials. -- Claude Code, 2026-12-24
 - [closed 2026-12-24] heat-sink board bosses "decide BEFORE rev A is released": rev A was not held for it (coordinator, line "copper beside the 14 heat-sink board posts"); it is a known item on the drawing (note 8), in SUMMARY.md and in the release README. Still open for the coordinator: the DECISIONS entry. -- Claude Code, 2026-12-24
 - 2026-12-24 [BKLG] after the rev A pull request merges: the one-board part of the OneDrive drop encl-fusion-in goes; three-board and README.txt stay (rev G). -- Claude Code, 2026-12-24
+- [closed 2026-12-24] N5 (delete the one-board thread's merged work branch) and R1 (send small plugin bug reports to the HB and WS Plugins project): Dan answered both 'always without asking' (2026-12-24 19:43 ET); ADR-2026-12-24-dan-always-rules. -- Claude (one-board thread), 2026-12-24
 
 ## Open questions
 
