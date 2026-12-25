@@ -61,9 +61,12 @@ DOWEL_BASE_DEPTH = 12.0
 BASE_X, BASE_Y, BASE_T = (-55.0, 145.0), (-100.0, 80.0), 19.05      # 6061-T6 plate 3/4 in
 ROD_X = (-35.0, 125.0)                                               # M12 rods on Y = 0
 ROD_D, ROD_TAP = 12.0, 10.2
+ROD_L = 145.0          # base bottom to 3 mm above the top nut
+DOWEL_L, DOWEL_UP = 16.0, 5.5                                        # dowel length, height above the base top
 CROSS_Z0, CROSS_H, CROSS_W = 85.0, 25.4, 50.8                        # 1018 flat bar 1 x 2 in
 SCREW_D, SCREW_TAP, SCREW_P = 16.0, 14.0, 2.0                        # M16 x 2 press screw, tapped through the crosshead
 ROD_CLEAR = 13.0
+SCREW_L = 100.0        # press screw length under the head, thread to the head
 NUT_R_M12 = 12.0       # washer OD 24 / 2 on the base top (largest round thing at each rod foot)
 
 # --- cap (stamp) and gauge ---

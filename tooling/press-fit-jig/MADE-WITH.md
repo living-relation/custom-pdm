@@ -7,11 +7,15 @@
   assembly is rebuilt only with this script (handbuilt-cad rule 28).
 - Board STEPs for the fit check: `enclosure/v2c/src/export_boards.ps1 -Out <folder>` (KiCad 10 kicad-cli), read by
   `src/check_jig.py` through `BOARD_STEPS`.
-- Fasteners (M12 rods, nuts, washers, M16 screw, dowel pins) are not modelled: handbuilt-cad rule 22 (they are added
-  with SR Fasteners once the assembly is in Fusion). They are BOM lines from `FASTENERS` in `build_jig.py`.
+- Screw, nuts, washers (rev B): number, description and body sizes come from SR Fasteners' own code (`sr_row` in
+  `build_jig.py`, through `enclosure/v2c/src/sr_fasteners.py`; `SR_TOOLS` = the sr-tools checkout), 18-8 stainless (Dan's
+  default, 2026-12-23). Their bodies (`<RUN_DIR>/hardware`) are for the drawing and the fit check only; the release STEP
+  leaves them out until SR Fasteners inserts the real ones in Fusion (handbuilt-cad rule 22).
+- Not in SR Fasteners, modelled from the standard's sizes: M12 threaded rod (DIN 976-1, A2, drawn at dia 12.0 x 145) and
+  the two dowel pins (ISO 8734, dia 6 / 8 x 16). Maker part numbers TBD.
 - Bought, modelled from the standard: steel ball ISO 3290-1 G25, dia 10 mm (`ISO3290-G25-D10`, a sphere dia 10.000).
 - Terminal context: Wurth's own STEP `hardware/board-b-max/Models/7461084_Download_STP_7461084_rev1.stp`.
-- Models home: `models\custom-pdm-press-jig-revA\revA\` (publish-to-models).
+- Models home: `models\custom-pdm-press-jig-revB\revB\` (publish-to-models; rev A stays as the previous rev).
 
 ## Spec values and their sources (primary-source-spec-check)
 
@@ -31,4 +35,22 @@
 | Clearance holes to parts / edge | press-fit holes 3 mm from other parts and the board edge ("The press-fit plated through-holes must be at least 3 mm away from the other components or the edge of the PCB"; no figure: read as the hole wall). Edge: met since presfit-edge 2026-12-01 (hole wall at drill dia 1.60 to the Edge.Cuts line >= 3.0: left 3.006, top 3.036; the lid-screw notches in the top edge keep >= 3.0 too; `tools/pcb_presfit_edge.py`; the notches leave the top stop a shorter contact, `check_jig.py` check 7); other parts near J1: not met (BACKLOG) | data sheet; design guide (Processing) |
 | PETG (rejected for the load path) | yield 39 +-2 MPa, E 1.7 GPa (printed, horizontal) | Prusament PETG V0 TDS v1.0, 2023-08-17; https://cdn.shopify.com/s/files/1/1745/6181/files/prusament-petg-v0-technical-data-sheet.pdf |
 | 6061-T6 | yield 276 MPa, E 68.9 GPa, nu 0.33, 2.7 g/cc | Aerospace Specification Metals, "Aluminum 6061-T6; 6061-T651"; https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6061-T6-6061-T651.pdf |
-| M12 8.8 / M16 8.8 / ISO 8734 / ISO 3290 hardware | standard designations; supplier part numbers TBD at order (McMaster pages are not machine-readable here) | ISO 4017, ISO 4032, ISO 7089, DIN 976-1, ISO 8734, ISO 3290-1 |
+| 18-8 screw, nuts, washers | HHB-M16-2 x 100, NHX-M16-2, NHX-M12-1.75, WGP-M12 x 24 (all 18-8 SS) | SR Fasteners catalog (living-relation/sr-tools) |
+| M12 rod, dowels, ball | standard designations; maker part numbers TBD | DIN 976-1, ISO 8734, ISO 3290-1 |
+
+## Rev B, 2026-12-24: checks
+
+- Fit on the real boards (KiCad 10.0.9 STEP exports of A and B with all parts, `check_jig.py`): no fails; top stop contact
+  52.8 mm (A) / 97.3 mm (B), left stop 95.9 / 96.8 mm; nest to rod foot >= 3.5 mm. No body overlaps in the press except
+  the three threads (rods in the base, screw in the crosshead), as drawn plain.
+- `cnc_check.py`: nothing flagged on 101, 102, 103, 104, 106. FEA of the block and the cap: not repeated, neither part
+  changed since rev A.
+- Stainless instead of class 8.8, at 2500 N (hand calculation; yield 210 MPa = annealed 18-8, the weakest it can be):
+
+| Part | Load | Stress | SF |
+|---|---|---|---|
+| M12 rod nearest the screw (X -35) | 2500 x 125 / 160 = 1953 N on 84.3 mm2, plus bending from the crosshead slope (2.3e-4 rad, 957 N mm) | 23 + 10 = 33 MPa | 6 |
+| M16 screw | 2500 N on 157 mm2 | 16 MPa | 13 |
+| Ball seat in the screw end (90 deg, contact circle dia 7.07) | 159 N per mm of circle | the first edge contact yields and beds in to a land of about 0.4 mm (mean pressure 2 x yield), 0.004 mm deep | does not move the 0.2 mm stop; the 6061 cap seat beds in the same way |
+
+- Stainless on stainless can seize: anti-seize on the rods, grease on the M16 screw (on the drawing).

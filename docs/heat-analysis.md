@@ -1,6 +1,6 @@
 # Heat analysis - the current design (enclosure revF, boards with the 5 V module, 1 oz inner copper)
 
-Status: re-run 2026-11-23 (job thermal3, branch `feat/thermal-current`) on the current geometry; fixes and re-run the
+Status: board models re-run 2026-12-24 on today's boards (section 0b). Whole report re-run 2026-11-23 (job thermal3, branch `feat/thermal-current`) on the current geometry; fixes and re-run the
 same day (job hwtemp, branch `fix/thermal-revF`: section 0; sections 1-6 show the numbers after the fixes, the PR #139
 numbers are in the "before" column of section 0). Results, not decisions.
 The 2026-11-11 / 11-12 results (older v2b sink, fans pulling, no copper heat) are kept at the end as history (section 8).
@@ -25,7 +25,59 @@ Coordinator defaults a-e (technical, test-first; DECISIONS proposal in the PR). 
 | - | Board B limits (98 / 104 C) | WARN (FRAM 2.3 K, module about 1 K over) | (a) + (b) | part map allows critical 106.7 C (5 V module), MCU 107.1 C; 104 C kept (fwsafety MCU rule) | PASS |
 | - | s5 drive cycle as a load case (`drive`, PR #140 `firmware/sim/data/s5_board_power.csv`) | - | RMS current per output over the coolant / fan phase (B 62.9 A, A1 5.8 A), held steady | B: Tj 80.9 C, laminate 89.8 C (U27), U6 75.1 C; A1: Tj 65.7 C, laminate 86.8 C (U21), U6 70.7 C; box 6.5 W, sink 63.8 C, lid air 69.8 C | PASS |
 
+## 0b. Board models re-run on today's boards, 0.2 mm grid (2026-12-24)
+
+Why: both boards grew on 2026-12-01 (A 72.64, B 111.64 x 96.80 mm, lid-screw notches) and the board models had not been
+run since. Same cases, losses and pedestal inputs as section 0; KiCad 9.0.9 python, cloud session. These two tables replace
+the numbers in sections 1, 3 and 4 (kept there as the 2026-11-23 run on the 0.3 mm grid); the heat maps in `docs/diagrams/`
+are from this run.
+
+- **Verdict unchanged.** Fans on: every load the firmware allows is inside 150 C (chip) and 130 C (laminate). Fans failed:
+  car loads pass; 60 A on an A board and 150 A on B go over the laminate limit, and the 104 C cut protects them, as before.
+- **The larger outline changes nothing that can be measured.** The board files from before and after the growth differ by
+  less than the grid scatter below.
+- **Grid finding: use 0.2 mm, not 0.3 mm.** On the 0.3 mm grid the same board gives Tj 119.6 to 124.8 C (A, `feed150a`,
+  fans on) only from where the grid starts, because the 0.2 mm copper gaps open or close with it. At 0.2 mm the spread
+  is 121.3 to 122.4 C; 0.15 mm gives 122.6 and 123.2 C.
+- **Laminate offset over the sensor (U6).** Board A: up to +22.7 K (0.15 mm: +22.9 and +23.5 K), not the +19.8 K of the 0.3 mm map;
+  board B: up to +16.3 K, not +20.0 K. At the 104 C cut + 1 C sensor error board A's laminate reaches 127.7 C (0.15 mm:
+  128.5 C), under 130 C, so warn 98 / critical 104 C stay on both boards (every part on them allows 105.5 C or more). The PC tool
+  still converts with 19.8 / 20.0 K: board A's shown hot spot can read about 4 K low at full load, board B's about 4 K high.
+  `tools/verify_thermal_box.py` shows FAIL on those two rows until the constants move (BACKLOG 2026-12-24).
+
+### Board A
+
+| Case | Sink | Tj max (chip) | Laminate max (where) | MCU U4 / FRAM U5 / 5 V module U21 board | U6 sensor | Laminate - U6 |
+|---|---|---|---|---|---|---|
+| rating, fans on (INFO) | 88.6 | 140.5 (U11) | 138.0 (at U11) | 107.3 / 111.7 / 119.1 | 115.8 | +22.2 K |
+| feed150a, fans on | 70.8 | 122.4 (U11) | 119.9 (at U11) | 89.1 / 93.3 / 101.0 | 97.2 | +22.7 K |
+| car, fans on | 68.8 | 89.8 (U13) | 91.8 (U21) | 75.7 / 79.7 / 91.8 | 79.1 | +12.7 K |
+| drive, fans on | 62.6 | 65.9 (U13) | 84.8 (U21) | 68.4 / 72.3 / 84.8 | 70.6 | +14.2 K |
+| rating, fans off (wall) (INFO) | 137.3 | 190.0 (U11) | 187.5 (at U11) | 157.2 / 161.9 / 168.6 | 166.7 | +20.8 K |
+| feed150a, fans off (wall) | 89.2 | 141.1 (U11) | 138.6 (at U11) | 107.9 / 112.3 / 119.7 | 116.4 | +22.2 K |
+| car, fans off (wall) | 83.5 | 104.6 (U13) | 106.5 (U21) | 90.4 / 94.4 / 106.5 | 93.9 | +12.6 K |
+| drive, fans off (wall) | 67.0 | 70.3 (U13) | 89.1 (U21) | 72.8 / 76.6 / 89.1 | 75.0 | +14.1 K |
+
+### Board B
+
+| Case | Sink | Tj max (chip) | Laminate max (where) | MCU U4 / FRAM U5 / 5 V module U27 board | U6 sensor | Laminate - U6 |
+|---|---|---|---|---|---|---|
+| feed150, fans on | 74.1 | 110.5 (U9) | 116.1 (feed corner, B.Cu) | 96.6 / 107.8 / 110.0 | 108.1 | +8.0 K |
+| feed150hi, fans on | 73.3 | 121.2 (U9) | 119.5 (at U9) | 94.8 / 107.1 / 109.2 | 108.8 | +10.7 K |
+| feed150lo, fans on | 75.1 | 120.6 (U26) | 116.7 (feed corner, B.Cu) | 98.7 / 109.1 / 111.3 | 108.8 | +7.9 K |
+| car, fans on | 71.0 | 113.2 (U25) | 110.8 (at U9) | 87.7 / 96.5 / 102.2 | 94.7 | +16.1 K |
+| drive, fans on | 63.3 | 81.8 (U8) | 88.0 (U27) | 71.9 / 76.6 / 88.0 | 75.4 | +12.6 K |
+| rating, fans on (INFO) | 81.6 | 136.7 (U9) | 146.0 (feed corner, B.Cu) | 114.5 / 130.7 / 125.5 | 131.1 | +14.9 K |
+| feed150, fans off (wall) | 93.3 | 130.6 (U9) | 137.3 (feed corner, B.Cu) | 116.8 / 128.4 / 130.0 | 128.7 | +8.6 K |
+| feed150hi, fans off (wall) | 91.5 | 140.0 (U9) | 138.3 (at U9) | 113.7 / 126.5 / 128.0 | 128.2 | +10.1 K |
+| feed150lo, fans off (wall) | 96.0 | 141.6 (U26) | 139.6 (feed corner, B.Cu) | 120.5 / 131.4 / 132.9 | 131.1 | +8.5 K |
+| car, fans off (wall) | 85.9 | 128.1 (U25) | 126.0 (at U9) | 103.0 / 112.0 / 117.3 | 110.1 | +15.9 K |
+| drive, fans off (wall) | 67.6 | 86.1 (U8) | 92.4 (U27) | 76.3 / 81.0 / 92.4 | 79.7 | +12.7 K |
+| rating, fans off (wall) (INFO) | 111.8 | 168.8 (U9) | 180.9 (feed corner, B.Cu) | 146.8 / 164.1 / 157.3 | 164.6 | +16.3 K |
+
 ## 1. Answer in short
+
+Board rows: 2026-11-23 run, 0.3 mm grid; today's board numbers are in section 0b (same verdicts).
 
 | Board / item | Worst case the firmware allows (fans on) | Limit | Verdict |
 |---|---|---|---|
@@ -109,9 +161,8 @@ the r 5.0 lid-screw notches in the north edge (B 2, A1 2, A2 2); `sim/heat/geome
 
 Lid air and input-board temperatures move 0.1 K at most; energy balance within 0.002 W. `R_SYS` 0.54 / 1.25 and
 `R_SYS_A` 0.41 / 1.09 still hold, so the board models' pedestal inputs do not change. The board models
-(`tools/thermal_a.py`, `tools/thermal_board_b.py`) read copper and outline from the KiCad files themselves; they were not
-re-run here (KiCad 9 python, DansPC). The extra 0.25 / 1.55 mm strips carry no parts, so their results can only move a
-few tenths of a kelvin cooler.
+(`tools/thermal_a.py`, `tools/thermal_board_b.py`) read copper and outline from the KiCad files themselves; they were
+re-run on 2026-12-24 (section 0b): no measurable change from the outline.
 
 What changed against the 11-12 model (`HEAT_GEOM=revF`, `sim/heat/geometry.py`, from `enclosure/v2c/src/build_v2c.py`
 and the revF release in the models folder):
@@ -142,7 +193,7 @@ was 0.2 W ASSUMED). The pedestals sit at
 the hottest A pedestal of the box model (0.41 K/W fans on, 1.09 K/W fans off on a wall). Tests: `tools/test_thermal_models.py`
 (EP = the footprint's pad 15, chips over the pedestals, ordered copper, isothermal with no heat, energy balance; 13 tests).
 
-After hwtemp (5 V module 0.131 W; case `drive` = the s5 drive cycle; FRAM CY15B064J 125 C):
+2026-11-23 run on the 0.3 mm grid; today's numbers: section 0b. After hwtemp (5 V module 0.131 W; case `drive` = the s5 drive cycle; FRAM CY15B064J 125 C):
 
 | Case | A1 (A) | Sink | Tj max (chip) | Laminate max (where) | MCU U4 / FRAM U5 / 5 V module U21 board | U6 sensor | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -164,7 +215,8 @@ feed150a, car, drive).
 ## 4. Board B (`tools/thermal_board_b.py`, re-run on the current files)
 
 Changes in the model: gap pad 0.86 mm (was 1.0 mm), 5 V module U27 0.131 W (TI data, hwtemp; PR #139: 0.2 W), pedestals at 0.54 K/W fans on / 1.25 K/W
-fans off (revF box, was 0.47 / 0.98), logic parts reported (MCU, FRAM, 5 V module, crystal). Grid 0.3 mm.
+fans off (revF box, was 0.47 / 0.98), logic parts reported (MCU, FRAM, 5 V module, crystal). Grid 0.3 mm
+(2026-11-23; today's numbers on the 0.2 mm grid: section 0b).
 
 After hwtemp:
 
@@ -230,11 +282,11 @@ via plating 20 um, FR-4 k 0.3, aluminium 6061 k 167, fan straight-line curve, 50
 
 ## 7. Re-run
 
-Board models (Windows, KiCad 9 python; about 4 min A, 8 min B):
+Board models (KiCad 9 python on Windows or Linux; `--res 0.2`, one run at a time: three at once ran out of 16 GB):
 ```
 python tools/test_thermal_models.py
-python tools/thermal_a.py --air fans --plots docs/diagrams --json a_fans.json     (and --air nofan)
-python tools/thermal_board_b.py --res 0.3 --air fans --plots docs/diagrams --json b_fans.json   (all 6 cases incl. drive; and --air nofan)
+python tools/thermal_a.py --res 0.2 --air fans --plots docs/diagrams --json a_fans.json     (and --air nofan)
+python tools/thermal_board_b.py --res 0.2 --air fans --plots docs/diagrams --json b_fans.json   (all 6 cases incl. drive; and --air nofan)
 python tools/thermal_input.py --plots docs/diagrams
 python tools/verify_thermal_box.py --fans b_fans.json --nofan b_nofan.json --afans a_fans.json --anofan a_nofan.json
 python sim/heat/make_loads.py a_fans.json b_fans.json      (writes sim/heat/loads_revF.json)

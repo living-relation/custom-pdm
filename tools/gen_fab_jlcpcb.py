@@ -64,6 +64,8 @@ OFFSETS = [(r"^USB_C_Receptacle_GCT_USB4085", (2.973, 2.18)), (r"^Converter_DCDC
            (r"^Molex_Micro-Fit_3\.0_43045-1200", (7.5, 1.5)), (r"^D_DO-218AB_Vishay_SM8S", (1.912, 0.0))]
 NOT_PARTS = re.compile(r"MountingHole|DingoFace|SolderJumper|WirePads|Tag-Connect")
 PRESS_FIT = {"7461084"}                            # MPNs JLCPCB does not fit (press-fit, see fab-notes)
+REFLOW_THT = {"74650074R"}                         # through-hole MPNs JLCPCB fits by reflow or iron, never wave (Wurth data
+#                                                    sheet rev 002.002 p. 4, ADR-2026-12-24-thr-terminals): remark in fab-notes
 # Parts with thin stock (MPN -> what was seen, where, when). Sources: docs/order-readiness.md section 4 (live look-ups
 # 2026-11-22) and docs/parts-audit.md section 13; the approved alternate comes from the part's own Alternates field.
 THIN_STOCK = {
@@ -334,6 +336,12 @@ def vias_in_pads(b):
     return {r: len(s) for r, s in out.items()}
 
 
+def span(refs):
+    """'T1-T8' for sorted references of one run, else 'T1, T3'."""
+    n = [int(re.search(r"\d+$", r).group()) for r in refs]
+    return f"{refs[0]}-{refs[-1]}" if len(refs) > 2 and n == list(range(n[0], n[0] + len(n))) else ", ".join(refs)
+
+
 def notes(tag, layers, b, size, press, gsrc=()):
     vip = vias_in_pads(b)
     nv = sum(vip.values())
@@ -383,6 +391,13 @@ def notes(tag, layers, b, size, press, gsrc=()):
         a += ["Assembly: JLCPCB fits every part in `*-bom-jlcpcb.csv`.", ""]
     else:
         a += ["Order remark: none needed.", "", "Assembly: JLCPCB fits every part in `*-bom-jlcpcb.csv`.", ""]
+    thr = sorted((fp.GetReference() for fp, _ in parts(b) if field(fp, "MPN") in REFLOW_THT), key=nat)
+    if thr:
+        a += ["PCBA remark (paste into the assembly remark field):", "",
+              f"> {span(thr)} (Wurth 74650074R, REDCUBE THR, M4): the maker's data sheet says \"Wave soldering is not "
+              "applicable. Reflow soldering is recommended.\" The paste layer has the pin-in-paste openings for them. Please "
+              "reflow them with the SMT parts (pin in paste); if you cannot, hand solder them with an iron. Do NOT wave solder "
+              f"or selective-wave solder these {len(thr)} parts. Please confirm the method you will use before production.", ""]
     if gsrc:
         a += ["Global sourcing (parts with NO LCSC number: in `*-bom-jlcpcb.csv` their Comment is the maker part "
               "number and the LCSC cell is empty; JLCPCB shows them as not matched until they are added through "
