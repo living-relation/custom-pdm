@@ -6,6 +6,9 @@ posts and nothing noticed, because every other check looks at the finished box o
      so there a wire in the way is a hit too, except in the connector it plugs into.
   3) a driver as wide as the screw head, 120 long (the 13 mm socket for the copper posts), reaches every screw past all that is fitted by then.
 FAILS (exit 1) on any hit or blocked tool. Also prints the smallest gap between the lid and the copper on the way down.
+Known answer: the one-board enclosure built with gnd_relief 0 (= released rev A) must FAIL at step 19, lid against copper-bar-GND, 24 to 9 mm
+above the seat; run that after any change here. Run it on a build, not on run_from_release.py's folder: the SR Fasteners bodies in a
+release have modelled threads, which "hit" their nut when they are slid in instead of turned.
 usage: $CAD_PY order_check_v2c.py F1 [RUN_DIR] [--steps 9,19]   -> <run>/<VAR>/order_check.json"""
 import json, os, sys, time
 import numpy as np
@@ -30,14 +33,11 @@ def at(m):
 
 def load(out):
     """(meta, {key: Piece}) of a finished run: every instance of every part, wires one by one"""
-    meta = json.load(open(os.path.join(out, "meta.json"))); PD = os.path.join(out, "xref", "Parts"); PL = meta["placements"]; shp, inst, wires = {}, {}, {}
-    for n, p in PL.items():
-        if p["pn"] not in shp: shp[p["pn"]] = import_step(os.path.join(PD, p["pn"] + ".stp"))
-        s = shp[p["pn"]]
-        if n.startswith("harness-"): wires[n] = [(c, at(p["m"][0])) for c in s.children]; inst[n] = []; continue
-        if n.startswith("wires-"): inst[n] = [q.moved(at(m)) for m in p["m"] for q in s.solids()]; continue
-        inst[n] = [s.moved(at(m)) for m in p["m"]]
-    return meta, SV.pieces(inst, lambda n: 0, wires)
+    meta = json.load(open(os.path.join(out, "meta.json"))); PD = os.path.join(out, "xref", "Parts"); shp = {}
+    def shape(pn):
+        if pn not in shp: shp[pn] = import_step(os.path.join(PD, pn + ".stp"))
+        return shp[pn]
+    return meta, SV.placed(meta, shape, lambda n: 0, at)
 
 
 def shifted(w, v):
@@ -45,7 +45,9 @@ def shifted(w, v):
 
 
 def touches(a, b):
-    p = BRepExtrema_ShapeProximity(a, b, 0.0); p.Perform(); return p.IsDone() and p.OverlapSubShapes1().Size() > 0
+    """do the surface meshes of a and b cross? A shape without a mesh would read as "no", so that stops the run."""
+    p = BRepExtrema_ShapeProximity(0.0); assert p.LoadShape1(a) and p.LoadShape2(b), "a part has no surface mesh: the touch test would be blind"
+    p.Perform(); return p.IsDone() and p.OverlapSubShapes1().Size() > 0
 
 
 def common(a, b):
@@ -62,6 +64,7 @@ class Parts:
     def __init__(s, p):
         s.w = [q.wrapped for q in p.shape.solids()]; b = [q.bounding_box() for q in p.shape.solids()]
         s.lo = np.array([tuple(x.min) for x in b]); s.hi = np.array([tuple(x.max) for x in b])
+        BRepMesh_IncrementalMesh(p.shape.wrapped, 0.05, False, 0.3, True)          # last: bounding_box() deletes the mesh
 
 
 def overlap(a, b, v, seated, stop):
@@ -86,7 +89,6 @@ def points(path):
 
 def main():
     t0 = time.time(); meta, P = load(OUT); book = SV.Storyboard(P, SB.steps(meta["placements"])); seated = {}
-    for p in P.values(): BRepMesh_IncrementalMesh(p.shape.wrapped, 0.05, False, 0.3, True)
     Q = {k: Parts(p) for k, p in P.items()}
     res = dict(variant=VAR, steps=[], hits=[], blocked_tools=[], aside=[], lid_gap={}); print("pieces", len(P), "steps", len(book.steps), f"{time.time() - t0:.0f} s", flush=True)
     for st in book.steps:
@@ -109,11 +111,11 @@ def main():
                     if (q.lo > hi).any() or (q.hi < lo).any(): continue
                     flex = SB.flexible(q)
                     if flex and p.nm.startswith(("vendor-X", "usbc-")): continue
-                    first = worst = None; count = 0
+                    first = worst = None; count = 0; lim = max([VOL] + [x[2] for x in st.get("allow", []) if p.nm.startswith(x[0]) and q.nm.startswith(x[1])])
                     for v in pts:
                         if (q.lo > p.hi + v).any() or (q.hi < p.lo + v).any(): continue
-                        c = overlap(Q[p.key], Q[q.key], v, seated, VOL)
-                        if c > VOL:
+                        c = overlap(Q[p.key], Q[q.key], v, seated, lim)
+                        if c > lim:
                             first = first if first is not None else [round(float(x), 2) for x in v]; worst = max(worst or 0, c); count += 1; last = v
                             if flex: break
                     if first is None: continue

@@ -50,6 +50,17 @@ def pieces(inst, no, wires=()):
     return out
 
 
+def placed(meta, shape_of, no, loc):
+    """{key: Piece} of a run's meta.json: every instance of every item, the harness wire by wire, the OUT1-4 wires one by one.
+    shape_of(part number) -> its shape; no(item name) -> BOM item number; loc(4x4 row-major list) -> Location"""
+    inst, wires = {}, {}
+    for n, p in meta["placements"].items():
+        s = shape_of(p["pn"]); at = [loc(m) for m in p["m"]]
+        if n.startswith("harness-"): wires[n] = [(c, at[0]) for c in s.children]; inst[n] = []
+        else: inst[n] = [q.moved(a) for a in at for q in (s.solids() if n.startswith("wires-") else [s])]
+    return pieces(inst, no, wires)
+
+
 def _axis_line(p, vec):
     """from the final far end of a fastener (or the seat of a part) to the same point where the part is drawn"""
     v = np.array(vec, float); a = p.c.copy(); k = int(np.argmax(np.abs(v)))
@@ -158,6 +169,8 @@ def install(asm, cache=None):
     """teach this process's asm module the two things the step sheets need: `fitted` parts (thin lines) and dotted lines that
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
     Base, shapes0, sheets0, cur = asm.View, asm.exploded_shapes, asm.add_stage_sheets, {}
+    import dwg
+    (x, y, z), up = dwg.VIEWDIR["iso"]; dwg.VIEWDIR["under"] = ((x, y, -z), up)      # the engine's trimetric, seen from below
 
     class StepView(Base):
         def __init__(s, shape, view, scale, **k):

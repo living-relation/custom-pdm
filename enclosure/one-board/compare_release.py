@@ -7,7 +7,7 @@ Shapes: solids, faces, volume, area and box of the whole part and of every solid
 
 usage: $CAD_PY compare_release.py <released run folder from run_from_release.py>/F1 <run>/F1 [--expect PN,PN]"""
 import json, os, sys
-from build123d import Location, import_step
+from build123d import CenterOf, Location, import_step
 from OCP.gp import gp_Trsf
 from OCP.TopLoc import TopLoc_Location
 
@@ -45,7 +45,10 @@ for n in sorted(set(pa) & set(pb)):
 
 def shape(d, pn):
     s = import_step(os.path.join(d, "xref", "Parts", pn + ".stp")); rows = []
-    for q in s.solids(): b = q.bounding_box(); rows.append((round(b.min.X, 2), round(b.min.Y, 2), round(b.min.Z, 2), q.volume, q.area, *b.min, *b.max, len(q.faces())))
+    for q in s.solids():                                                     # volume, area and box alone miss a mirrored bend: add the centre of mass and
+        b, c, f = q.bounding_box(), q.center(CenterOf.MASS), [(x.area, x.center()) for x in q.faces()]    # the area-weighted spread of the faces
+        spread = [sum(a * getattr(o, i) * getattr(o, j) for a, o in f) / q.area for i, j in ("XX", "YY", "ZZ", "XY", "XZ", "YZ")]
+        rows.append((round(b.min.X, 2), round(b.min.Y, 2), round(b.min.Z, 2), q.volume, q.area, *b.min, *b.max, *c, *spread, len(f)))
     return sorted(rows)
 
 
@@ -58,6 +61,8 @@ for pn in pns:
             if p[-1] != q[-1]: why = f"faces {p[-1]} -> {q[-1]}"
             elif any(abs(x - y) > 1e-4 * max(abs(x), 1) for x, y in zip(p[3:5], q[3:5])): why = f"volume {p[3]:.3f} -> {q[3]:.3f}, area {p[4]:.3f} -> {q[4]:.3f}"
             elif any(abs(x - y) > 0.002 for x, y in zip(p[5:11], q[5:11])): why = "box moved"
+            elif any(abs(x - y) > 0.01 for x, y in zip(p[11:14], q[11:14])): why = "centre of mass moved"
+            elif any(abs(x - y) > 0.01 + 2e-4 * abs(x) for x, y in zip(p[14:20], q[14:20])): why = "faces moved"
             if why: break
     if why: diff[pn] = why; print("DIFFERENT", pn, why, flush=True)
 if set(diff) != want: bad.append(("shapes: changed", sorted(diff), "expected", sorted(want)))

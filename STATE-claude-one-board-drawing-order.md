@@ -10,12 +10,12 @@ Updated: 2026-12-24 -- Claude Code
 
 ## Active Blocker
 - Status: NONE
-- Detail: heavy builds wait for free memory on the work PC (another CAD job shares it)
+- Detail: CAD jobs run on Windows under a memory limit (never touch the shared WSL)
 
 ## Next Single Step
-- [NEXT] Rebuild rev A from the recreated inputs (switches off) and prove it with enclosure/one-board/compare_release.py, then build rev B
-- [NEXT] Write enclosure/one-board/storyboard.py and the assembly-order check, wire it into run_one.sh
-- [NEXT] Fusion copy (lock), drawing rev B, file, PR
+- [NEXT] Set gnd_relief_x (bar notch length) from the lid shift map, rebuild rev B, run order_check_v2c.py (must pass; a build with gnd_relief 0 must fail at step 19) and all v2c checks
+- [NEXT] Prove the 3-board build unchanged; Fusion copy (lock); drawing rev B from the storyboard; file; PR
+- [NEXT] Write docs/enclosure-v2c.md 7f, enclosure/v2c/BUILD-ORDER.md, BACKLOG lines (W1 closed, rev G open, X2 0.05 rub, U1 stays TBD)
 
 ## Pointers
 - Branch_States: none
