@@ -2,7 +2,7 @@
   A-A  one M6 joint: screw, copper bar, threaded power terminal, board
   B-B  one M4 joint: screw, ring lug, threaded power terminal, board
        (why: a lug that looks bolted to the bare board, Dan 2026-12-25)
-  the ground bar from above with the lid's screw posts passing its notches (the rev B change)
+  the ground bar from above with the lid's screw posts passing its notches (why the notches are there)
 Each section sits straight below the small top view that carries its cutting line (DRAWING-RULES 46). Cuts are capped solids; screws are
 not cut. install() adds the views when handbuilt-cad draws its step sheets; the plugin is never edited."""
 import numpy as np
@@ -103,12 +103,12 @@ def lid_at_bar(dwg, sh, inst, no, x, y, up=16.0, shift=1.4):
                 if len(run) > 3: sh.pl([n.P(p) for p in run], "ctr")
     at = v.P((cx, edge, zm)); sh.circle(at, 5.5, "detail"); sh.txt(at[0] + 7.5, at[1] + 3.5, "C", h=3.0, bold=True)
     sh.pl([n.P((cx - 5.6, edge, zm)), n.P((cx + 5.6, edge, zm))], "hid")
-    dwg.leader(sh, n.P((cx - 4.8, edge, zm)), (n.bbox()[0] + 6, n.bbox()[3] + 7), "EDGE IN REV A", h=2.2, side=-1)
+    dwg.leader(sh, n.P((cx - 4.8, edge, zm)), (n.bbox()[0] + 6, n.bbox()[3] + 7), "EDGE WITHOUT THE NOTCH", h=2.2, side=-1)
     dwg.leader(sh, n.P((cx + 4.3, edge + 2.4, zm)), (n.cx + 13, n.bbox()[3] + 10), "LID SCREW POST", h=2.2, side=1)
     y0 = min(v.bbox()[1], n.bbox()[1]) - 3
     sh.txt(v.cx, y0, f"GROUND BAR ({no('copper-bar-GND')}) FROM ABOVE   SCALE 1:2", h=2.6, bold=True, va="top")
     sh.txt(n.cx, y0, "DETAIL C   SCALE 2:1", h=2.6, bold=True, va="top")
-    sh.txt(x + (v.w + 14 + n.w) / 2, y0 - 6, "REV B: 4 NOTCHES 12.4 x 3.0 LET THE LID'S SCREW POSTS PASS. IN REV A THEY HIT THE BAR AND THE LID COULD NOT GO ON", h=2.2, va="top")
+    sh.txt(x + (v.w + 14 + n.w) / 2, y0 - 6, "FOUR NOTCHES 12.4 x 3.0 IN THE BAR LET THE LID'S SCREW POSTS PASS WHEN THE LID GOES ON (1.0 GAP)", h=2.2, va="top")
 
 
 def install(asm, inst, no, j6, j4):

@@ -127,9 +127,13 @@ P = dict(
     turret_d=62.0, turret_z=33.0, turret_bore=54.0, turret_len=24.0,
     usb_turret_d=46.0, usb_z=30.0,
     deck_t=3.0, in_boss=4.0, so_m3_len=25.0,
-    gnd_relief_x=0.0,        # the same notches longer by this towards x+: the way the lid is shifted while it comes down (storyboard_v2c.py)
-    gnd_relief=0.0,          # lid-post notches in the GND bar: radius about each lid screw post it passes (0 = none). Without them the lid cannot be
-                             # lowered: four posts (dia 9) hit the bar edge by 2.0 (docs/enclosure-v2c.md 7f). On for the one-board (build_one.py); 3-board: rev G
+    gnd_relief=5.5,          # lid-post notches in the GND bar: radius about each lid screw post it passes (0 = none: the lid cannot be lowered, four
+                             # dia 9 posts hit the bar edge by 2.0). R5.5 about the dia 9 posts = 1.0 gap (docs/enclosure-v2c.md 7f, 7g)
+    gnd_relief_x=1.4,        # the same notches longer by this towards x+: the way the lid is shifted while it comes down (storyboard_v2c.py)
+    gnd_ridge=0.7,           # shallow relief in the GND bar edge at the ridge inside the lid where its low and high halves meet (0 = none)
+    lid_gap=1.0,             # smallest gap wanted between the printed lid and a rigid part it passes on its way down (7g: printed-lid tolerance)
+    deck_x0=62.65, deck_x1=260.95,   # input deck side edges: x0 = OUT1-4 well wall 61.6 + 1.05, x1 = lid screw post 260.67 + 1.4 shift - 1.12
+    carrier_trim=0.4,        # off both end faces (x) of the riser carrier: 0.6 -> 1.0 to the well wall in the lid; thinnest web 1.6 (min 1.52)
     bar_t=5.0, batt_w=20.0, batt_yc=-63.5, gnd_w=15.0, gnd_yc=-5.0,   # copper bars (C110) 20x5 / 15x5
     boss6_af=13.0, boss4_d=9.5, boss4_flats=8.0, lug_t=2.0,
     bay_floor_top=19.2,
@@ -585,7 +589,7 @@ FEED_A = {n: {"BATT+": W(n, -24.638, 27.178), "GND": W(n, -30.48, -27.178)} for 
 OUTT = {"OUT1": W("B", 12, 4.75), "OUT3": W("B", 12, -4.75), "OUT2": W("B", -12, 4.75), "OUT4": W("B", -12, -4.75)}
 T58 = {f"T{i}": W("B", 68.394, y) for i, y in zip((5, 6, 7, 8), (-23.584, -0.294, 22.996, 46.286))}
 ZB0, ZB1 = M6TOP, M6TOP + P["bar_t"]
-DX0, DX1 = 62.0, 262.0; DY1, DY0 = IN_Y_N + 4.0, IN_Y_N - 66.0 - 4.0
+DX0, DX1 = P["deck_x0"], P["deck_x1"]; DY1, DY0 = IN_Y_N + 4.0, IN_Y_N - 66.0 - 4.0
 SO = [(n, h, (X, Y)) for (n, h, (X, Y)) in BOSS if DX0 + 3 < X < DX1 - 3 and DY0 + 3 < Y < DY1 - 3]
 ANCH = [W("B", 26.67, -21.59), W("B", 26.67, 21.59)]                 # board B H2, H4 (carrier standoffs)
 def bar(points_x, yc, w, end_pts):
@@ -607,13 +611,21 @@ def lid_relief(b_, r, s):
     lip = [e for e in b_.edges().filter_by(Axis.Z) if abs(e.center().Y - bb.ymax) < 0.01 and any(abs(math.dist((e.center().X, e.center().Y), q) - r) < 0.01 for q in ends)]
     assert len(lip) == 2 * len(at), ("notch corners", len(lip), at)
     return one(b_.fillet(1.0, lip)), at
+def ridge_relief(b_, d):
+    """GND bar: 1.0 to two places inside the lid that come nearer than its flat wall. The ridge at x 63, where the round inner corners of the
+    low and the high half of the lid meet: one R12 cut, `d` deep. The lid's inner corner at the bar's west end: bar corner R5 (was R4)"""
+    if not d: return b_
+    bb = bbx(b_); xr = ((TX1 + 10 - P["wall"]) + (TX1 - 8 + P["wall"])) / 2; x_, y_ = bb.xmin, bb.ymax
+    b_ = b_.cut(cyl(24.0, (xr, y_ + 12.0 - d, ZB0 - 1), P["bar_t"] + 2))
+    return one(b_.cut(box(x_ - 1, x_ + 5, y_ - 5, y_ + 1, ZB0 - 1, ZB1 + 1).cut(cyl(10.0, (x_ + 5, y_ - 5, ZB0 - 2), P["bar_t"] + 4))))
 bp = [FEED["BATT+"], FEED_A["A1"]["BATT+"], FEED_A["A2"]["BATT+"]]
 gp = [FEED["GND"], FEED_A["A1"]["GND"], FEED_A["A2"]["GND"]]
 made("copper-bar-BATT", "CPDM-ENC-104", bar([p[0] for p in bp], P["batt_yc"], P["batt_w"], bp), (0.85, 0.45, 0.2), "Copper bar BATT+",
      f"{P['batt_w']:g} x {P['bar_t']:g} bar, B J1 -> A1 J1 -> A2 J1; insulating film under, sleeves at standoffs", "C110 copper")
-gbar, GND_RELIEF = lid_relief(bar([p[0] for p in gp], P["gnd_yc"], P["gnd_w"], gp), P["gnd_relief"], P["gnd_relief_x"])
+TX1 = 62.0                                                          # where the low half of the lid meets the high half
+gbar, GND_RELIEF = lid_relief(ridge_relief(bar([p[0] for p in gp], P["gnd_yc"], P["gnd_w"], gp), P["gnd_ridge"]), P["gnd_relief"], P["gnd_relief_x"])
 made("copper-bar-GND", "CPDM-ENC-105", gbar, (0.6, 0.35, 0.2), "Copper bar GND",
-     f"{P['gnd_w']:g} x {P['bar_t']:g} bar, B J3 -> A1 J2 -> A2 J2" + (f"; {len(GND_RELIEF)} notches R{P['gnd_relief']:g} x {2 * P['gnd_relief'] + P['gnd_relief_x']:g} long so the lid's screw posts pass" if GND_RELIEF else ""), "C110 copper")
+     f"{P['gnd_w']:g} x {P['bar_t']:g} bar, B J3 -> A1 J2 -> A2 J2" + (f"; {len(GND_RELIEF)} notches R{P['gnd_relief']:g} x {2 * P['gnd_relief'] + P['gnd_relief_x']:g} long so the lid's screw posts pass, one R12 relief {P['gnd_ridge']:g} deep at the lid's inner ridge" if GND_RELIEF else ""), "C110 copper")
 L6 = P["collar_top"] + 1.0 - ZB1                                    # boss top 1 mm above the collar top
 bo = hexp(P["boss6_af"], (0, 0, 0), L6).cut(cyl(5.0, (0, 0, L6 - 12), 12.1)).cut(cyl(5.0, (0, 0, -0.1), 10.1))   # M6 tap drill 5.0 both ends
 part("CPDM-ENC-106", bo, "Copper terminal boss M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
@@ -688,8 +700,9 @@ for k, (sx, sy, sz) in SEAT.items():
     screw("M4", 8.0, L(sx, sy, sz + P["out_lug_t"]))                        # lug screw into the copper seat (7 mm engagement)
 CX0, CXM, CX1, CY0, CY1 = 20.0, 36.5, 58.0, -53.4, -13.14   # e1a carrier outline
 ZCL, ZCU = Z_L + P["pocket_d"], Z_U + P["pocket_d"]
-car = dblock(CX0, CXM + 1.0, CY0, CY1, Z_CB, ZCL, r=3)
-car = car.fuse(dblock(CXM, CX1, CY0 + 1.5, CY1 - 1.5, Z_CB, ZCU, r=3))
+CTR = P["carrier_trim"]                              # the well in the lid keeps CX0 / CX1; only the carrier gets shorter
+car = dblock(CX0 + CTR, CXM + 1.0, CY0, CY1, Z_CB, ZCL, r=3)
+car = car.fuse(dblock(CXM, CX1 - CTR, CY0 + 1.5, CY1 - 1.5, Z_CB, ZCU, r=3))
 for (X, Y) in ANCH:
     yA, yB = (CY1 - 8, Y + 6) if Y > CY1 - 3 else (Y - 6, CY0 + 8)
     car = car.fuse(dblock(X - 14, X + 6, min(yA, yB), max(yA, yB), Z_CB, Z_CB + P["ear_t"], r=3))
@@ -900,7 +913,7 @@ if GLAND:
     item("fan-lead-gland", "8183K5", [L(GLAND["at"][0], GLAND["at"][1], 6.453)], (0.78, 0.72, 0.45))
 
 # ---------------- lid (MJF PA12): Grok b form, front turrets for X1/X2/USB ----------------
-w = P["wall"]; dr = P["draft_deg"]; R = P["corner_r"]; TX1 = 62.0
+w = P["wall"]; dr = P["draft_deg"]; R = P["corner_r"]
 zs, si = P["shoulder_z"], P["shoulder_in"]
 outer = dblock(LX0, LX1, LY0, LY1, 0.0, zs + 0.01, r=R)
 outer = outer.fuse(dblock(LX0 + si, TX1 + 10, LY0 + si, LY1 - si, zs, P["terrace_top"], r=R - si, draft=dr, tf=4))
@@ -1080,7 +1093,7 @@ def loc_info(loc):
 bb = bbx(Compound([world(nm) for nm in ITEMS if not nm.startswith("vendor-plug")]))
 lb = bbx(world("lid")); sb = bbx(world("heat-sink"))
 meta = dict(variant=VAR, rev=REV, P=P, Z_BOT=Z_BOT, Z_TOP=Z_TOP, X0=X0, M6TOP=M6TOP, TTOP=TTOP, M6_EXT_TOP=M6_EXT_TOP, M4_EXT_TOP=M4_EXT_TOP,
-            OUT_SEAT=SEAT, OUT_LUGANG=LUGANG, OUT_RISER_ANG=ANG, CARRIER=dict(x=(CX0, CXM, CX1), y=(CY0, CY1), z=(Z_CB, ZCL, ZCU), anchors=ANCH),
+            OUT_SEAT=SEAT, OUT_LUGANG=LUGANG, OUT_RISER_ANG=ANG, CARRIER=dict(x=(CX0 + CTR, CXM, CX1 - CTR), y=(CY0, CY1), z=(Z_CB, ZCL, ZCU), anchors=ANCH),
             footprint=(LX0, LX1, LY0, LY1), lid_bbox=(lb.xmin, lb.xmax, lb.ymin, lb.ymax, lb.zmin, lb.zmax),
             sink_bbox=(sb.xmin, sb.xmax, sb.ymin, sb.ymax, sb.zmin, sb.zmax), overall_no_plugs=(bb.xmin, bb.xmax, bb.ymin, bb.ymax, bb.zmin, bb.zmax),
             CONN=CONN, USB_X=USB_X, FEED=FEED, OUTT=OUTT, T58=T58, fan=fan_info, usb_bulkhead=CN, feet=FEET, lid_screws=LID_SCREWS,
