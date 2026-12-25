@@ -201,14 +201,14 @@ def sleep_inputs(model, label):
     check(f'{label} inputs switched to battery level while asleep (not wake inputs): none feeds +3V3, still asleep', b.flags()['asleep'] and b.inputs_into_3v3() == [], (b.flags()['asleep'], b.inputs_into_3v3()))
     w = 2; pin_ = model['inputs'][w][0]; ln = int(pin_[2:]); armed = lambda b: ps.exti_lines(b).get(ln) == pin_          # input 3 (input board channel 1) may wake
     for name, wire, dip in (('open, internal pull only', 'open', 'off'), ('switch to ground, open, 10k pull-up fitted', 'open', 'up'), ('switch to ground, closed', 'gnd', 'up')):
-        bus, tool, b = system(1 << w, {w: wire}, {w: dip}); ok = b.flags()['asleep'] and armed(b); n0 = len(b.resets)
+        bus, tool, b = system(1 << w, {w: wire}, {w: dip}); ok = b.flags()['asleep'] and armed(b) and not b.flags()['wake_edge']
         b.set_input(w, 'gnd' if name.endswith('fitted') else '12v' if dip == 'off' else 'open'); bus.run_for(100)
-        check(f'{label} wake input ({name}): armed in sleep, its next change wakes the board', ok and len(b.resets) == n0 + 1 and not b.flags()['asleep'], (ok, b.resets))
+        check(f'{label} wake input ({name}): armed in sleep, its next change wakes the board', ok and b.flags()['wake_edge'], (ok, b.flags()))
     bus, tool, b = system(1 << w, {w: '12v'}); a = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b)); bus.run_for(20_000)
     h = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b))
     check(f'{label} wake input already at battery level when the board falls asleep: held low, asleep for 20 s, never feeds +3V3', a == h == (True, [], False), (a, h))
-    b.set_input(w, 'open'); bus.run_for(5000); r = (b.flags()['asleep'], armed(b)); n0 = len(b.resets); b.set_input(w, '12v'); bus.run_for(100)
-    check(f'{label} ... switched off: armed again within one RTC wake-up (2 s typ), and the next switch-on wakes the board', r == (True, True) and len(b.resets) == n0 + 1, (r, b.resets))
+    b.set_input(w, 'open'); bus.run_for(5000); r = (b.flags()['asleep'], armed(b), b.flags()['wake_edge']); b.set_input(w, '12v'); bus.run_for(100)
+    check(f'{label} ... switched off: armed again within one RTC wake-up (2 s typ), and the next switch-on wakes the board', r == (True, True, False) and b.flags()['wake_edge'], (r, b.flags()))
 
 INFO = {}
 audit(ps.BOARD_A, 'A'); audit(ps.BOARD_B, 'B')

@@ -164,7 +164,7 @@ class Board:
              'fram_writes', 'config_bytes', 'n_out', 'n_di', 'n_an', 'var_map', 'filter_on', 'tx_pending']
         return dict(zip(k, c))
     def flags(s):
-        f = s.L.sim_flags(); return dict(fatal=bool(f & 1), asleep=bool(f & 2), bootloader=bool(f & 4), restart=bool(f & 8), wdg_reset=bool(f & 16))
+        f = s.L.sim_flags(); return dict(fatal=bool(f & 1), asleep=bool(f & 2), bootloader=bool(f & 4), restart=bool(f & 8), wdg_reset=bool(f & 16), wake_edge=bool(f & 32))
     # --- MCU safety (core/safety.h)
     def opt(s): return s.L.sim_opt_get()
     def bor_level_bits(s): return (s.opt() >> 2) & 3                      # 0 = level 3, 3 = off (factory)

@@ -31,7 +31,7 @@ static std::vector<thread_t *> threads;
 static thread_t *cur = nullptr;
 static ucontext_t schedCtx;
 static uint64_t nowUs = 0;
-static int fatalFlag = 0, asleepFlag = 0, bootloaderFlag = 0;
+static int fatalFlag = 0, asleepFlag = 0, bootloaderFlag = 0, wakeEdge = 0;
 static uint64_t sysTimeCalls = 0;
 
 static void yieldToSched() { swapcontext(&cur->ctx, &schedCtx); }
@@ -600,8 +600,8 @@ API void sim_set_ext(int port, int pad, int state)
     ioline_t l = PAL_LINE(port, pad); int before = level(l, false);
     pins()[port * 16 + pad].ext = state;
     if (asleepFlag && stopWithWdg && pins()[port * 16 + pad].event && level(l, false) != before)
-    {   // an armed EXTI edge ends STOP: the MCU resets (mcu_safety.cpp McuEnterStopWithWdg)
-        asleepFlag = 0; restartFlag = 1; haltAt = nowUs; return;
+    {   // an armed EXTI edge ends STOP (mcu_safety.cpp McuEnterStopWithWdg then resets the MCU). Only flagged here:
+        wakeEdge = 1; return;                               // the test scripts do the wake-up reset themselves
     }
     if (pins()[port * 16 + pad].event && lineCb[port][pad] && level(l, false) != before) lineCb[port][pad](lineCbArg[port][pad]);
 }
@@ -629,7 +629,7 @@ API void sim_plant_set(int idx, float loadOhms, int fault) { plant[idx].loadOhms
 // this (pdmsim.py Board.set_is_clamp)
 API void sim_plant_clamp(int idx, float vclamp) { plant[idx].vclamp = vclamp; }
 // state for checks
-API int sim_flags() { return fatalFlag | (asleepFlag << 1) | (bootloaderFlag << 2) | (restartFlag << 3) | (wdgResetFlag << 4); }
+API int sim_flags() { return fatalFlag | (asleepFlag << 1) | (bootloaderFlag << 2) | (restartFlag << 3) | (wdgResetFlag << 4) | (wakeEdge << 5); }
 // MCU safety (core/safety.h): option bytes, LSI, reset flags at boot, watchdog statistics, a thread that stops
 API void sim_opt_set(uint32_t v) { optBytes = v; }
 API uint32_t sim_opt_get() { return optBytes; }
