@@ -126,6 +126,7 @@ def plain(s):
     import re
     keep = lambda w: any(c.isdigit() for c in w) or w.strip("().,:;") in ("USB", "CAN", "GND", "BATT+", "P/N", "TBD") or (len(w.strip("().,:;")) == 1 and w.strip("().,:;") != "A")
     s = " ".join(w if keep(w) or not w.isupper() else w.lower() for w in s.replace("({note:pads})", "(see the drawing notes)").split(" "))
+    s = re.sub(r"(\d) a\b", r"\1 A", s)                                       # 7.5 A stays ampere
     return re.sub(r"(^|\. )([a-z])", lambda m: m[1] + m[2].upper(), s)
 
 

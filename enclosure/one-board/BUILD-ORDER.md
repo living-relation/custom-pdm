@@ -7,7 +7,7 @@ every part in along its path with everything earlier in place; the drawing's ste
 |---|---|---|
 | 1 | Gap pads, tie mounts | Gap pads centered on the raised blocks within 0.4, tackier side down, clear of the posts; edges hang over on purpose, do not trim or fold (see the drawing notes). Tie mounts on M3 x 6 button screws |
 | 2 | Cord grip, fans | Cord grip into the plate, fans on the fan wall with M3 x 16, then the fan leads up through the sleeve and the grip |
-| 3 | X1 wires into the main board (on the bench) | W001 to W015, the 7.5 a outputs. Solder these and the wires of the next two steps in now: the back cannot be reached once the board is in. The threaded power terminals are already in the board |
+| 3 | X1 wires into the main board (on the bench) | W001 to W015, the 7.5 A outputs. Solder these and the wires of the next two steps in now: the back cannot be reached once the board is in. The threaded power terminals are already in the board |
 | 4 | X2 input wires into the main board (on the bench) | W020 to W025, two inputs per board section |
 | 5 | CAN and fan supply wires into the main board (on the bench) | CAN pairs W051 to W058 with their two splices, fan supply W059 |
 | 6 | Main board on the gap pads | Board screws M3 x 8 into the heat sink posts, max 0.3 N·m. The one with the small head (4.5) goes beside the +12 V terminal of board section B, nowhere else |
