@@ -6,7 +6,7 @@
 
 | Rev | Date | Manifest copy (sha256 of every filed file) | BOM |
 |---|---|---|---|
-| **B** | 2026-12-25 | `MANIFEST-revB.sha256` (assembly drawing PDF sha256 `@PDF@`) | `BOM-one-board-F1.csv` (55 part numbers, 171 components) |
+| **B** | 2026-12-25 | `MANIFEST-revB.sha256` (assembly drawing PDF sha256 `2e3bac7c8355d6f5dc9130d33aed5e6ccbacfb0311720a604468cdc892efead6`) | `BOM-one-board-F1.csv` (55 part numbers, 171 components) |
 | A (**do not build**) | 2026-12-24 | `MANIFEST-revA.sha256` (assembly drawing PDF sha256 `75b23b85de01afb45a8e77aecda58316006eed1cb8c0c00b058be0f9e18ebacd`) | same numbers; only the text of CPDM-ENC-105 differs |
 
 Rev B was made with Fusion `custom-pdm-enclosure-one-board-F1` v10, rev A with v7 (from review package 20261224-1251). Known items, both revs, printed on the drawing and in SUMMARY.md: live 12 V copper 0.55-0.6 mm from the heat sink's 14 board posts (note 8), and the standoff foot 0.74-0.93 mm from the +12 V terminals at A1 H1 and A2 H1 (note 9). Keep the box clean and dry inside.
