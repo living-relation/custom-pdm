@@ -10,10 +10,10 @@ Updated: 2026-12-25 -- Claude Code
 
 ## Active Blocker
 - Status: NONE
-- Detail: models, Fusion (v5 / v13), checks, release STEPs and docs are done; only the drawings, filing and the PR are left
+- Detail: models, Fusion (v5 / v13), checks, drawings (28 sheets each, all opened) and release pages are done
 
 ## Next Single Step
-- [NEXT] Finish both drawing renders and open every sheet (TASK.md step 1), then file, PR, merge and report (TASK.md steps 2 to 6)
+- [NEXT] After the merge: file rev G and rev C in the models folder, both PDFs to for-review, report to Dan
 
 ## Pointers
 - Branch_States: none
