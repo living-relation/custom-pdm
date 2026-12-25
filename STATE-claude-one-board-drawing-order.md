@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: claude/one-board-drawing-order
 Last_Verified_SHA: ca0493f
-Updated: 2026-12-24 -- Claude Code
+Updated: 2026-12-25 -- Claude Code
 
 ## Current Goal
 - Objective: one-board enclosure CPDM-ENC-200-F1 rev B: the lid can be fitted over tightened copper posts, a build-order check stops this class of fault, and the drawing shows a buildable order with the board's power terminals
@@ -10,10 +10,10 @@ Updated: 2026-12-24 -- Claude Code
 
 ## Active Blocker
 - Status: NONE
-- Detail: CAD jobs run on Windows under a memory limit (never touch the shared WSL)
+- Detail: none. CAD jobs run on Windows under a memory limit (never touch the shared WSL)
 
 ## Next Single Step
-- [NEXT] TASK.md step 1: set gnd_relief_x in enclosure/one-board/build_one.py from the lid shift map (the lid still scrapes the ground bar 16 to 22 mm up), rebuild, order_check_v2c.py must pass
+- [NEXT] TASK.md steps 4 and 5: read the rev B check logs and the 3-board proof, fix what fails, then Fusion (step 9, take the lock first) and the drawing (step 10)
 
 ## Pointers
 - Branch_States: none
