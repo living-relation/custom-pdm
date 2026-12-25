@@ -329,6 +329,24 @@ Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on
 
 Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `enclosure/v2c/vendor/README.md`; Bossard as in section 7b.
 
+## 7f. One-board rev B: the lid can be fitted (2026-12-24, ADR-2026-12-24-lid-post-scallops)
+
+**What was wrong in rev A.** Four lid screw posts (dia 9, y 5, x 20 / 75 / 130 / 185) stand 2.0 mm over the edge of the ground bar CPDM-ENC-105. Seated, nothing touches: the posts end above the bar's side. On the way down they hit it, from 24 to 9 mm above the seat. The two copper posts have to be tightened before the lid, so the lid cannot go around. The seated clash check could not see this. The 3-board enclosure has the same clash (fixed in its rev G).
+
+**The fix.** Four notches in the edge of the bar: R5.5, 12.4 long, 3.0 deep, corners R1 (`gnd_relief`, `gnd_relief_x` in `build_v2c.py`, on in `build_one.py`). The lid comes down 1.4 mm towards the fan side until 15 mm up, then straight.
+
+| Ground bar CPDM-ENC-105 (`bar_drop_v2c.py`) | rev A | rev B |
+|---|---|---|
+| 150 A feed: voltage drop / heat | 5.078 mV / 0.541 W | 5.378 mV / 0.572 W |
+| 150 A feed: hottest spot over the terminals | 0.24 K | 0.26 K |
+| 150 A over the full length | 7.775 mV / 1.166 W / 0.37 K | 8.244 mV / 1.237 W / 0.41 K |
+| 100 A car | 3.386 mV / 0.240 W | 3.585 mV / 0.254 W |
+| narrowest section | 42 mm2 | 42 mm2 (same place) |
+
+**The build order is now checked.** `order_check_v2c.py` moves every part in along its path, in the order of `storyboard_v2c.py`, with everything earlier in place, and tries a driver on every screw. Result on rev B: 22 steps, 204 rigid parts, 71 tools, no hit and no blocked tool. The same check on rev A stops at the lid. It lets pass: contacts of 0.5 mm3 or less, parts turning on their own thread, inserts pressed into the lid, and X2 rubbing 0.05 mm in its hole (BACKLOG). Wires that bend are held aside where a step says so. The order as a page: `enclosure/one-board/BUILD-ORDER.md`.
+
+**Also in rev B.** Wire W039 ran 0.98 mm into itself; its new route (same length) clears itself by 4.17 mm.
+
 ## 8. Open items
 
 - **DO NOT BUILD (found 2026-12-24): one-board enclosure rev A and 3-board enclosure rev F (drawings to F.05).** The lid cannot be fitted: four lid screw posts (dia 9 at y 5, x 20 / 75 / 130 / 185) hit the edge of the ground copper bar (y to 2.5) by 2.0 mm while the lid is about 8 to 24 mm above its seat, and the two copper terminal posts in their 16 mm lid holes leave only 0.49 mm to shift it. Fix: one-board rev B, 3-board rev G.

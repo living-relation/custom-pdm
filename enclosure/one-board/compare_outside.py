@@ -19,6 +19,9 @@ BOARDS_A |= {o for v in STAND.values() for o in v[:2]}
 SLEEVE = ("standoff-sleeves-M3x25", "standoffs-M3x25-MF")      # N4 default: insulating sleeve on the 6 long standoffs, one-board only
 SMALL, M3B = "screws_SNSS-M3x8_board", "screws_ISO4762-M3x8_board"      # board B H1: small-head screw in place of one M3 x 8 board screw
 BOARDS_B |= set(STAND) | {SLEEVE[0], SMALL}
+# rev B: these parts inside the box are meant to differ (same part number, place and colour); one that does NOT differ is a failure too.
+# The re-routed wire W039 does not show here (same volume, area and box): compare_release.py sees it.
+CHANGED = {"copper-bar-GND"}
 # what can be seen or touched from outside (the rest is inside the lid; it is compared too)
 OUTSIDE = ("lid", "heat-sink", "fans-", "vendor-X", "vendor-plug", "usb", "panel-", "fan-lead-gland", "copper-boss", "screws_ISO4762-M3x12_feet",
            "screws_ISO4762-M4x12_lid", "screws_ISO4762-M6x10")
@@ -66,7 +69,11 @@ for n in sorted(set(pa) & set(pb)):
     dv, da = abs(ga[1] - gb[1]), abs(ga[2] - gb[2])
     out = n.startswith(OUTSIDE)
     row = dict(item=n, outside=out, solids=ga[0], bbox_diff_mm=round(d, 6), volume_diff_mm3=round(dv, 4), area_diff_mm2=round(da, 4))
-    if ga[0] != gb[0] or d > 1e-4 or dv > 1e-6 * max(1, ga[1]) or da > 1e-6 * max(1, ga[2]):
+    if n in CHANGED:
+        if ga[0] != gb[0] or d > 1e-4 or dv < 1:      # same outline box, notches only
+            fails.append(f"{n}: not the expected change {ga} {gb}")
+        row["expected_change"] = True
+    elif ga[0] != gb[0] or d > 1e-4 or dv > 1e-6 * max(1, ga[1]) or da > 1e-6 * max(1, ga[2]):
         fails.append(f"{n}: shape differs {ga} {gb}")
     if out and n in ("lid", "heat-sink") or n.startswith("heat-sink-foot"):
         row["sym_diff_mm3"] = round(sum(s.volume for s in (a.cut(b).solids() if a.cut(b) else [])) + sum(s.volume for s in (b.cut(a).solids() if b.cut(a) else [])), 4)
@@ -78,7 +85,9 @@ for k in ("lid_bbox", "sink_bbox", "footprint", "overall_no_plugs", "screws", "m
         fails.append(f"meta {k}: {ma[k]} vs {mb[k]}"[:300])
 json.dump(dict(three_board=A, one_board=B, items=rows, fails=fails), open(os.path.join(B, "compare_outside.json"), "w"), indent=1)
 print(f"compared {len(rows)} items ({sum(r['outside'] for r in rows)} seen from outside); boards and standoffs swapped {sorted(BOARDS_A)} -> {sorted(BOARDS_B)}")
-print("largest difference: box", max(r["bbox_diff_mm"] for r in rows), "mm, volume", max(r["volume_diff_mm3"] for r in rows), "mm3, area", max(r["area_diff_mm2"] for r in rows), "mm2")
+rows = [r for r in rows if not r.get("expected_change")]
+print("changed on purpose:", sorted(CHANGED))
+print("largest difference of the rest: box", max(r["bbox_diff_mm"] for r in rows), "mm, volume", max(r["volume_diff_mm3"] for r in rows), "mm3, area", max(r["area_diff_mm2"] for r in rows), "mm2")
 for f in fails:
     print("FAIL", f)
 print("fails:", len(fails))
