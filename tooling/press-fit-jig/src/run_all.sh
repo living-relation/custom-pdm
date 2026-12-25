@@ -15,5 +15,5 @@ if [[ $what == build || $what == all ]]; then $CAD_PY build_jig.py; fi
 if [[ $what == check || $what == all ]]; then $CAD_PY check_jig.py; fi
 if [[ $what == cnc || $what == all ]]; then tr -d '\r' < cnc_jig.sh | bash; fi
 if [[ $what == fea || $what == all ]]; then tr -d '\r' < fea_jig.sh | bash; fi
-if [[ $what == draw || $what == all ]]; then $CAD_PY draw_jig.py; fi
+if [[ $what == draw || $what == all ]]; then $CAD_PY draw_jig.py; $CAD_PY draw_parts.py; fi
 echo "RUN_DIR=$RUN_DIR"

@@ -54,3 +54,22 @@
 | Ball seat in the screw end (90 deg, contact circle dia 7.07) | 159 N per mm of circle | the first edge contact yields and beds in to a land of about 0.4 mm (mean pressure 2 x yield), 0.004 mm deep | does not move the 0.2 mm stop; the 6061 cap seat beds in the same way |
 
 - Stainless on stainless can seize: anti-seize on the rods, grease on the M16 screw (on the drawing).
+
+## Drawings B.01, 2026-12-24 (models unchanged)
+
+- Assembly CPDM-JIG-100 is B.01, a drawing-only change (DRAWING-RULES 5): 11 steps; the dotted lines follow the real way in (from the
+  front under the backed-off screw, then down); board B is a reference and its two terminals are drawn loose until pressed. The engine
+  draws one straight line per part, so `draw_jig.py` wraps `asm.exploded_shapes` for the two-leg lines and the reference shapes.
+- Part drawings `draw_parts.py`: 101, 102, 103, 104, 106 are at rev A (models unchanged since 2026-11-30), 105 at rev B.
+- Process (five machined, the nest FDM printed) is an agent default from the BOM, not Dan's pick (ADR-2026-12-24-jig-part-drawings).
+- Tolerances printed beside a size, all design values that stood in the rev A assembly notes:
+
+| Size | Why |
+|---|---|
+| 104 height 15.30 +-0.02 | sets the press stop (board 1.6 + gap 0.2 + body 13.5) |
+| 106 height 16.00 +-0.02 | both blocks carry the board at one height |
+| 106 holes 1.75 +0.10 / -0.00 | Wurth support matrix (data sheet) |
+| 101 dowel holes dia 6 H7, dia 8 H7 | press fit of the m6 dowels |
+| 101 M12x1.75-6H, 102 M16x2-6H | thread classes |
+
+- 106 width and depth print as 16.00 because the height does (one number in the model), so they take +-0.20 instead of +-0.3.
