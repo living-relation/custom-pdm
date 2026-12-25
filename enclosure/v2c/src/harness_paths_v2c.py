@@ -223,8 +223,31 @@ def initial(G):
     assert sorted(x for d in R.values() for x in d["rows"]) == sorted(r["Wire ID"] for r in rows), "wire list rows without a route"
     return R
 
+# W039's stored route came down on its own first leg near x 211, y -92.8, z 45.1. The new one is as long and clears itself by 4.17 (skin to skin). The released
+# 3-board enclosure keeps the old route until rev G: build_one.py switches ROUTES_NEXT on (rev G: move it into harness_routes_v2c.json)
+USE_NEXT = False
+ROUTES_NEXT = {"W039": [[211.0, -88.5, 45.0999], [211.0, -101.949, 45.0999], [211.0, -101.949, 55.34], [177.034, -101.949, 55.34], [177.034, -92.829, 55.34],
+                        [177.034, -92.829, 42.779], [177.034, -113.96, 42.779]]}
+SELF_CROSS_KNOWN = {"W039"}                                                        # only while USE_NEXT is off
 def routes():
-    return json.load(open(ROUTEF)).get("routes", {}) if os.path.exists(ROUTEF) else {}
+    r = json.load(open(ROUTEF)).get("routes", {}) if os.path.exists(ROUTEF) else {}
+    return {**r, **ROUTES_NEXT} if USE_NEXT else r
+def self_gap(d, step=0.25):
+    """smallest gap between a wire's skin and itself, for points more than 4 OD apart along it (a 3 x OD bend keeps those 3.7 OD apart)"""
+    import numpy as np
+    P = [np.array(d["segs"][0][1], float)]
+    for s in d["segs"]:
+        a, b = np.array(s[1], float), np.array(s[2], float)
+        if s[0] == "L":
+            n = max(1, int(np.ceil(np.linalg.norm(b - a) / step))); P += [a + (b - a) * t for t in np.linspace(0, 1, n + 1)[1:]]
+        else:                                                                      # arc through its middle point: rotate about its centre
+            m = np.array(s[3], float); u, v = m - a, b - a; w = np.cross(u, v)
+            c = a + (np.dot(v, v) * np.cross(w, u) + np.dot(u, u) * np.cross(v, w)) / (2 * np.dot(w, w)); r = np.linalg.norm(a - c)
+            e1 = (a - c) / r; e2 = np.cross(w / np.linalg.norm(w), e1); ang = np.arctan2(np.dot(b - c, e2), np.dot(b - c, e1)) % (2 * np.pi)
+            n = max(2, int(np.ceil(ang * r / step))); P += [c + r * (e1 * np.cos(t) + e2 * np.sin(t)) for t in np.linspace(0, ang, n + 1)[1:]]
+    P = np.array(P); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    D = np.linalg.norm(P[:, None] - P[None], axis=2); D[np.abs(L[:, None] - L[None]) <= 4 * d["od"]] = np.inf
+    return round(float(D.min()) - d["od"], 2)
 def same_ends(a, b, tol=0.02): return norm(sub(a[0], b[0])) < tol and norm(sub(a[-1], b[-1])) < tol
 def finish(d):
     """segs / length / smallest bend of one entry (pts set)"""
@@ -245,6 +268,8 @@ def table(G, strict=True, use_routes=True):
     if strict:
         assert not stale, ("a stored route no longer fits these wires' ends: run harness_comb_v2c.py (enclosure/v2c/src) and commit harness_routes_v2c.json", stale[:12], len(stale))
         assert not tight, ("bend radius below the wire's minimum", tight)
+        cross = {w: self_gap(d) for w, d in R.items()}; cross = {w: g for w, g in cross.items() if g < 0}
+        assert set(cross) <= (set() if USE_NEXT else SELF_CROSS_KNOWN), ("a wire runs through itself", cross)
     return R
 
 def G_from_meta(m):

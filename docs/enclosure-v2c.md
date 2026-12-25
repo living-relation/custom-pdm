@@ -329,12 +329,38 @@ Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on
 
 Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `enclosure/v2c/vendor/README.md`; Bossard as in section 7b.
 
+## 7f. One-board rev B: the lid can be fitted (2026-12-24, ADR-2026-12-24-lid-post-scallops)
+
+**What was wrong in rev A.** Four lid screw posts (dia 9, y 5, x 20 / 75 / 130 / 185) stand 2.0 mm over the edge of the ground bar CPDM-ENC-105. Seated, nothing touches: the posts end above the bar's side. On the way down they hit it, from 24 to 9 mm above the seat. The two copper posts have to be tightened before the lid, so the lid cannot go around. The seated clash check could not see this. The 3-board enclosure has the same clash (fixed in its rev G).
+
+**The fix.** Four notches in the edge of the bar: R5.5, 12.4 long, 3.0 deep, corners R1 (`gnd_relief`, `gnd_relief_x` in `build_v2c.py`, on in `build_one.py`). The lid comes down 1.4 mm towards the fan side until 15 mm up, then straight.
+
+| Ground bar CPDM-ENC-105 (`bar_drop_v2c.py`) | rev A | rev B |
+|---|---|---|
+| 150 A feed: voltage drop / heat | 5.078 mV / 0.541 W | 5.378 mV / 0.572 W |
+| 150 A feed: hottest spot over the terminals | 0.24 K | 0.26 K |
+| 150 A over the full length | 7.775 mV / 1.166 W / 0.37 K | 8.244 mV / 1.237 W / 0.41 K |
+| 100 A car | 3.386 mV / 0.240 W | 3.585 mV / 0.254 W |
+| narrowest section | 42 mm2 | 42 mm2 (same place) |
+| CNC check: setups / thinnest wall / flags | 2 / 3.1 mm / none | 2 / 3.1 mm / none |
+
+![Lid posts at the ground bar, rev A and rev B, cut from the models](diagrams/enclosure-one-lid-at-ground-bar-revA-revB.png)
+
+**The build order is now checked.** `order_check_v2c.py` moves every part in along its path, in the order of `storyboard_v2c.py`, with everything earlier in place, and tries a driver on every screw. Result on rev B: 22 steps, 204 rigid parts, 71 tools, no hit and no blocked tool. The same check on rev A stops at the lid. It lets pass: contacts of 0.5 mm3 or less, parts turning on their own thread, inserts pressed into the lid, and X2 rubbing 0.05 mm in its hole (BACKLOG). Wires that bend are held aside where a step says so. The order as a page: `enclosure/one-board/BUILD-ORDER.md`.
+
+**Clearances (rev B, seated, every part pair, `clearance_v2c.py`).** No unintended overlap. The notches only take ground copper away, so no gap to live copper can get smaller. Measured the same before and after: ground bar to lid 0.3 (plastic), to the M6 stud 0.3 (same net), to the carrier 0.456 (G10), to the nearest wires 1.824 (insulated). BATT+ bar: to the lid 0.3 (plastic), to the carrier 0.1 (G10). `wirecheck_v2c.py`: 0 fails.
+
+**The 3-board model did not change.** Built from main and from this branch: all 45 part numbers and 175 components equal. The lid check fails on it, as it must until its rev G. `compare_outside.py`: the one-board differs from it in the boards, the standoff parts and the ground bar only.
+
+**Also in rev B.** Wire W039 ran 0.98 mm into itself; its new route (same length) clears itself by 4.17 mm.
+
 ## 8. Open items
 
-- **DO NOT BUILD (found 2026-12-24): one-board enclosure rev A and 3-board enclosure rev F (drawings to F.05).** The lid cannot be fitted: four lid screw posts (dia 9 at y 5, x 20 / 75 / 130 / 185) hit the edge of the ground copper bar (y to 2.5) by 2.0 mm while the lid is about 8 to 24 mm above its seat, and the two copper terminal posts in their 16 mm lid holes leave only 0.49 mm to shift it. Fix: one-board rev B, 3-board rev G.
-- **One-board enclosure released, rev A (2026-12-24, do not build, see above):** Fusion `custom-pdm-enclosure-one-board-F1` v7 with CPDM-ENC-220-F1 v3 and the new designs 24294, 005.13.908, HSTTK25-48-Q and SNSS-M3-8-SD; tree 270 of 270, release STEP against the build 0 differences. Records: `enclosure/one-board/release/README.md`. The 3-board assembly was not opened: still v3, its CPDM-ENC-120-F1 still v5.
+- **DO NOT BUILD (found 2026-12-24): one-board enclosure rev A and 3-board enclosure rev F (drawings to F.05).** The lid cannot be fitted: four lid screw posts (dia 9 at y 5, x 20 / 75 / 130 / 185) hit the edge of the ground copper bar (y to 2.5) by 2.0 mm while the lid is about 8 to 24 mm above its seat, and the two copper terminal posts in their 16 mm lid holes leave only 0.49 mm to shift it. **One-board: fixed in rev B (section 7f).** 3-board: still do not build, until its rev G.
+- **One-board enclosure, rev B (2026-12-25):** Fusion `custom-pdm-enclosure-one-board-F1` v10 with the ground bar CPDM-ENC-105 v2 and the harness CPDM-HAR-200 v6; all other parts as in rev A. Tree 270 of 270, all links newest, release STEP against the build 0 differences. The 3-board assembly was not opened: still v3 (its link to the bar and the harness will show as out of date until rev G). The drawing is a review copy until Dan approves it. Records: `enclosure/one-board/release/README.md`.
+- **One-board enclosure, rev A (2026-12-24, do not build, see above):** Fusion `custom-pdm-enclosure-one-board-F1` v7 with CPDM-ENC-220-F1 v3 and the new designs 24294, 005.13.908, HSTTK25-48-Q and SNSS-M3-8-SD; tree 270 of 270, release STEP against the build 0 differences. Records: `enclosure/one-board/release/README.md`. The 3-board assembly was not opened: still v3, its CPDM-ENC-120-F1 still v5.
 - Fusion (2026-12-24, work PC): both enclosures are live linked assemblies in hub SparkleBots, Dan > Personal > Custom PDM Enclosure: `Parts (live, shared)` (one design per part number, used by both), `One-board enclosure` (`custom-pdm-enclosure-one-board-F1`, CPDM-ENC-200-F1) and `3-board enclosure` (`custom-pdm-enclosure-v2c-F1`, CPDM-ENC-100-F1). The 3-board one is groundwork only: not released, on hold. SR Fasteners bodies: 3-board 16 in the heat-sink subassembly and 62 in the top assembly; one-board 8 and 61. Design ids: `enclosure/v2c/src/fusion_designs.json`. A changed part goes into the same design as a new version: steps in the header of `fusion_v2c.py`. `fusion_step_check.py` checks the STEP file Fusion wrote against the build's assembly STEP.
-  - Known differences of that check, both assemblies: bought nut 2414-001-2486 volume 0.12 % (Fusion's import), wire W039 0.9 % (its path crosses itself near x 211, y -93, z 45; Fusion merges the crossing).
+  - Known differences of that check, both assemblies: bought nut 2414-001-2486 volume 0.12 % (Fusion's import). In the 3-board assembly also wire W039 0.9 % (its old path crosses itself; Fusion merges the crossing), until rev G.
   - Fusion's script export writes AP214, with no AP242 option in its API; the release STEP needs a conversion to AP242 with external part files (handbuilt-cad `tools/step_release.py`).
 - Drawn bought parts: none left since rev C (2026-11-20).
 - USB-C bulkhead inner end (found rev C): UC-00PMFY-SC7001 ends in an FPC (47 mm) with a 44-pin Y-beam contact that presses onto PCB pads (maker drawing "Recommended PCB Layout"), not a USB-C socket. The "bulkhead -> USB cable -> hub" route needs an adapter PCB at the Y-beam end (or a bulkhead variant with a socket / cable); the straight-modelled FPC also reaches 11 mm under the input deck. Pick the fix before the harness / board order.

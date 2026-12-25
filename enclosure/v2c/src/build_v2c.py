@@ -127,6 +127,9 @@ P = dict(
     turret_d=62.0, turret_z=33.0, turret_bore=54.0, turret_len=24.0,
     usb_turret_d=46.0, usb_z=30.0,
     deck_t=3.0, in_boss=4.0, so_m3_len=25.0,
+    gnd_relief_x=0.0,        # the same notches longer by this towards x+: the way the lid is shifted while it comes down (storyboard_v2c.py)
+    gnd_relief=0.0,          # lid-post notches in the GND bar: radius about each lid screw post it passes (0 = none). Without them the lid cannot be
+                             # lowered: four posts (dia 9) hit the bar edge by 2.0 (docs/enclosure-v2c.md 7f). On for the one-board (build_one.py); 3-board: rev G
     bar_t=5.0, batt_w=20.0, batt_yc=-63.5, gnd_w=15.0, gnd_yc=-5.0,   # copper bars (C110) 20x5 / 15x5
     boss6_af=13.0, boss4_d=9.5, boss4_flats=8.0, lug_t=2.0,
     bay_floor_top=19.2,
@@ -594,12 +597,23 @@ def bar(points_x, yc, w, end_pts):
             b_ = b_.cut(cyl(11.0, (X, Y, ZB0 - 1), P["bar_t"] + 2))                   # standoff pass-through: 11 dia (insulating sleeve)
     for (X, Y) in ANCH: b_ = b_.cut(cyl(11.0, (X, Y, ZB0 - 1), P["bar_t"] + 2))       # carrier standoff pass-through
     return b_
+def lid_relief(b_, r, s):
+    """notches in the edge of a bar for the lid's screw posts, straight through: radius r about each post, `s` longer towards x+ (the lid
+    comes down shifted that way), the outside corners rounded 1.0"""
+    if not r: return b_, []
+    bb = bbx(b_); at = [(X, Y) for (X, Y) in LID_SCREWS if bb.xmin - r < X < bb.xmax + r and bb.ymin - r < Y < bb.ymax + r]; ends = [(X + d, Y) for (X, Y) in at for d in (0, s)]
+    for (X, Y) in at:
+        b_ = b_.cut(cyl(2 * r, (X, Y, ZB0 - 1), P["bar_t"] + 2)).cut(cyl(2 * r, (X + s, Y, ZB0 - 1), P["bar_t"] + 2)).cut(box(X, X + s, Y - r, Y + r, ZB0 - 1, ZB1 + 1))
+    lip = [e for e in b_.edges().filter_by(Axis.Z) if abs(e.center().Y - bb.ymax) < 0.01 and any(abs(math.dist((e.center().X, e.center().Y), q) - r) < 0.01 for q in ends)]
+    assert len(lip) == 2 * len(at), ("notch corners", len(lip), at)
+    return one(b_.fillet(1.0, lip)), at
 bp = [FEED["BATT+"], FEED_A["A1"]["BATT+"], FEED_A["A2"]["BATT+"]]
 gp = [FEED["GND"], FEED_A["A1"]["GND"], FEED_A["A2"]["GND"]]
 made("copper-bar-BATT", "CPDM-ENC-104", bar([p[0] for p in bp], P["batt_yc"], P["batt_w"], bp), (0.85, 0.45, 0.2), "Copper bar BATT+",
      f"{P['batt_w']:g} x {P['bar_t']:g} bar, B J1 -> A1 J1 -> A2 J1; insulating film under, sleeves at standoffs", "C110 copper")
-made("copper-bar-GND", "CPDM-ENC-105", bar([p[0] for p in gp], P["gnd_yc"], P["gnd_w"], gp), (0.6, 0.35, 0.2), "Copper bar GND",
-     f"{P['gnd_w']:g} x {P['bar_t']:g} bar, B J3 -> A1 J2 -> A2 J2", "C110 copper")
+gbar, GND_RELIEF = lid_relief(bar([p[0] for p in gp], P["gnd_yc"], P["gnd_w"], gp), P["gnd_relief"], P["gnd_relief_x"])
+made("copper-bar-GND", "CPDM-ENC-105", gbar, (0.6, 0.35, 0.2), "Copper bar GND",
+     f"{P['gnd_w']:g} x {P['bar_t']:g} bar, B J3 -> A1 J2 -> A2 J2" + (f"; {len(GND_RELIEF)} notches R{P['gnd_relief']:g} x {2 * P['gnd_relief'] + P['gnd_relief_x']:g} long so the lid's screw posts pass" if GND_RELIEF else ""), "C110 copper")
 L6 = P["collar_top"] + 1.0 - ZB1                                    # boss top 1 mm above the collar top
 bo = hexp(P["boss6_af"], (0, 0, 0), L6).cut(cyl(5.0, (0, 0, L6 - 12), 12.1)).cut(cyl(5.0, (0, 0, -0.1), 10.1))   # M6 tap drill 5.0 both ends
 part("CPDM-ENC-106", bo, "Copper terminal boss M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
@@ -989,13 +1003,13 @@ lab = {}
 def _xdoc(): d = TDocStd_Document(TCollection_ExtendedString("XmlXCAF")); return d, XCAFDoc_DocumentTool.ShapeTool_s(d.Main()), XCAFDoc_DocumentTool.ColorTool_s(d.Main())
 def _label(st_, ct_, lab_, pn, color):
     if pn not in lab_:
-        l_ = st_.AddShape(CAT[pn]["shape"].wrapped, False); TDataStd_Name.Set_s(l_, TCollection_ExtendedString(pn)); lab_[pn] = l_
+        l_ = st_.AddShape(Solid.make_box(1, 1, 1 + 0.001 * len(lab_)).wrapped, False); TDataStd_Name.Set_s(l_, TCollection_ExtendedString(pn)); lab_[pn] = l_
         ct_.SetColor(l_, Quantity_Color(*color, Quantity_TOC_RGB), XCAFDoc_ColorGen)
     return lab_[pn]
 for nm, it in ITEMS.items():
     if nm in SA["items"]: continue
     for loc in it["locs"]: st.AddComponent(asm, _label(st, ct, lab, it["pn"], it["color"]), loc.wrapped)
-sub_l = st.AddShape(Compound([world(nm) for nm in SA["items"]]).wrapped, False); TDataStd_Name.Set_s(sub_l, TCollection_ExtendedString(SPN))
+sub_l = st.AddShape(Solid.make_box(2, 1, 1).wrapped, False); TDataStd_Name.Set_s(sub_l, TCollection_ExtendedString(SPN))
 st.AddComponent(asm, sub_l, IDENT.wrapped)
 st.UpdateAssemblies()
 doc2, st2, ct2 = _xdoc(); sub2 = st2.NewShape(); TDataStd_Name.Set_s(sub2, TCollection_ExtendedString(SPN)); lab2 = {}
@@ -1015,7 +1029,8 @@ assert wr2.Write(SPN + ".stp") == IFSelect_RetDone, "subassembly STEP write fail
 os.chdir(cwd)
 shutil.copyfile(os.path.join(XS, SPN + ".stp"), os.path.join(XO, "Parts", SPN + ".stp")); shutil.rmtree(XS, ignore_errors=True)
 # OCC's multi-file writer puts most of the session's model into EVERY external file (about 140 MB each here), so the part
-# files are rewritten one by one from the part's own shape (same name, same frame); the assembly keeps its references.
+# files are rewritten one by one from the part's own shape (same name, same frame); the assembly keeps its references. So the writer
+# gets a small stand-in box per part (the real shapes took over 13 GB of memory here): only names, places and references come from it.
 for pn, c in CAT.items():
     s = c["shape"]; s.label = pn; s.color = Color(*next(it["color"] for it in ITEMS.values() if it["pn"] == pn))
     export_step(s, os.path.join(XO, "Parts", pn + ".stp"))

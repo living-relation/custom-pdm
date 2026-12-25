@@ -1,0 +1,119 @@
+"""The build order of the enclosure, as data: which pieces each step fits and the line each one goes in along. Two readers:
+  - order_check_v2c.py moves every piece along its line past everything fitted before it (fails on a hit), and proves tool access;
+  - the assembly drawing (step_views.py) draws the same steps, so the drawing cannot show an order the check did not pass.
+The table in enclosure/v2c/BUILD-ORDER.md is printed from here (storyboard_v2c.py --table). Lengths in mm, model axes: z up from the heat
+sink, y - towards the connector wall, x to the fan side.
+
+A step: no, title, text, and fit = [(selector, vec, line)]: selector(Piece) -> bool, vec = how far it is lifted off in the view, line = 'axis'
+draws the dotted line along the way in. path (optional 4th entry) = the way in for the check, far to near, when it is not simply vec.
+base = the part the build starts from. again = pieces fitted earlier that move in this step as one group (the board with its wires, the
+lid with its connectors); a path of [] means the group is held where it is drawn.
+fine = True: many wires side by side, drawn in medium lines so they stay readable. balloon = selector: a moved group part that gets its number.
+allow = [(part, other, mm3, why)]: an overlap on the way in that is meant.
+Wires (WIRES) are flexible: a rigid part may meet one on its way in only where the step says who holds it aside (hold=True)."""
+import re
+
+W = lambda a, b: {f"W{i:03d}" for i in range(a, b + 1)}
+BOARD_WIRES = W(1, 15) | W(20, 25) | W(51, 59)          # soldered into the board's plated holes
+LUG_WIRES = W(16, 19)                                    # T5-T8 to X1, crimped on their ring lugs
+MF_WIRES = W(26, 50) | {"W060"}                          # Micro-Fit plugs of the input boards to X2 (W060: fan return)
+FAN_WIRES = W(61, 64)                                    # the fans' own leads
+RIBBONS = W(65, 94)                                      # GH cables, main board to input boards
+HUB_CABLES = {"U2", "U3", "U4"}; PANEL_CABLE = {"U1"}
+WIRES = re.compile(r"^(W\d{3}|U\d|splices-|fan-lead-sleeve|wires-)")
+
+
+def nm(*pre): return lambda p: p.nm.startswith(pre)
+def wire(ids): return lambda p: p.key in ids
+def both(*f): return lambda p: any(g(p) for g in f)
+def low(p): return p.c[2] < 25.5                          # OUT1-4: lower lug tier (seat z 19), upper tier seat z 29
+def flexible(p): return bool(WIRES.match(p.key))
+
+
+LID = both(nm("lid"), nm("heat-set-inserts"), nm("vendor-X", "usbc-", "panel-"))
+BOARD = both(nm("board-"), wire(BOARD_WIRES), nm("splices-CAN"))
+LOOSE = both(wire(BOARD_WIRES), nm("splices-CAN"))
+HARNESS = lambda p: flexible(p) and not p.key.startswith("wires-")
+HEAD_M4X8_FOOT = lambda p: p.nm == "screws_ISO4762-M4x8" and p.c[2] < 15
+DECK_SCREW = lambda p: p.nm == "screws_ISO4762-M3x8" and p.lo[2] < 28.5      # tips at z 25.8; the input-board screws end at 31.3
+IN_SCREW = lambda p: p.nm == "screws_ISO4762-M3x8" and not DECK_SCREW(p)
+GH_LOW = lambda p: p.nm.startswith("gh-housings") and p.c[2] < 25
+GH_FLAT = lambda p: GH_LOW(p) and p.hi[2] - p.lo[2] < 3   # side-entry socket: down beside it, then in towards x+
+GH_UP = lambda p: GH_LOW(p) and not GH_FLAT(p)            # top-entry socket: straight down
+GH_TOP = lambda p: p.nm.startswith("gh-housings") and p.c[2] >= 25
+SOLDERED = {"STEP 3 WIRES": LOOSE}
+
+
+def steps(items):
+    """items = the item names of this build (the 3-board and the one-board enclosure share the order)"""
+    has = lambda pre: any(n.startswith(pre) for n in items); one = has("board-ONE")
+    S = [
+        dict(no=1, sheet=1, title="GAP PADS, TIE MOUNTS" + (", SET SCREWS" if has("standoff-studs-") else ""),
+             text="GAP PADS CENTERED ON THE RAISED BLOCKS WITHIN 0.4, TACKIER SIDE DOWN, CLEAR OF THE POSTS; EDGES HANG OVER ON PURPOSE, DO NOT TRIM OR FOLD ({note:pads}). TIE MOUNTS ON M3 x 6 BUTTON SCREWS",
+             base=lambda p: p.nm == "heat-sink", fit=[(nm("gap-pads-"), (0, 0, 25), "axis"), (nm("tie-points"), (0, 0, 25), None), (nm("screws_ISO7380-M3x6_tie"), (0, 0, 42), "axis")]
+             + ([(nm("standoff-studs-"), (0, 0, 40), "axis")] if has("standoff-studs-") else [])),
+        dict(no=2, sheet=1, title="CORD GRIP, FANS", text="CORD GRIP INTO THE PLATE, FANS ON THE FAN WALL WITH M3 x 16, THEN THE FAN LEADS UP THROUGH THE SLEEVE AND THE GRIP",
+             fit=[(nm("fan-lead-gland"), (0, 0, 35), "axis"), (both(nm("fans-", "fan-lead-sleeve"), wire(FAN_WIRES)), (45, 0, 0), None), (nm("screws_ISO4762-M3x16_fan"), (75, 0, 0), "axis")]),
+        dict(no=3, sheet=2, title="WIRES INTO THE MAIN BOARD" + ("" if one else "S") + " (ON THE BENCH)",
+             text="SOLDER THE X1, X2, CAN AND FAN WIRES IN NOW: THE BACK CANNOT BE REACHED ONCE THE BOARD IS IN. THE THREADED POWER TERMINALS ARE ALREADY IN THE BOARD",
+             only=lambda p: False, where="HEAT SINK", fine=True, fit=[(nm("board-"), (0, 0, 0), None), (LOOSE, (0, 0, 28), None)]),
+        dict(no=4, sheet=2, title="MAIN BOARD" + ("" if one else "S") + " ON THE GAP PADS", text="BOARD SCREWS M3 x 8 INTO THE HEAT SINK POSTS, MAX 0.3 N·m" +
+             (". THE ONE WITH THE SMALL HEAD (4.5) GOES BESIDE THE +12 V TERMINAL OF BOARD SECTION B, NOWHERE ELSE" if one else ""),
+             hold=True, hide=dict(SOLDERED), again=[(nm("board-"), (0, 0, 40), None)], balloon=nm("board-"), fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 62), "axis")]),
+        dict(no=5, sheet=3, title="USB HUB AND ITS THREE CABLES", text="CABLES U2 TO U4 ARE SOLDERED TO THE HUB ON THE BENCH; HUB ON ITS SPACERS WITH M2.5 x 12, THEN PLUG THE CABLES INTO THE BOARD",
+             hold=True, hide=dict(SOLDERED), fit=[(nm("hub-standoffs"), (0, 0, 18), None), (both(nm("vendor-hub"), wire(HUB_CABLES)), (0, 0, 36), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 60), "axis")]),
+        dict(no=6, sheet=3, title="LUGS AND WIRES ON TERMINALS T5 TO T8", text="BEFORE THE COPPER BARS: THE BARS COVER TWO OF THE SCREWS. M4 x 6, NOT LONGER (HEAT SINK BELOW): LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER",
+             hold=True, hide=dict(SOLDERED), fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 26), None), (nm("screws_ISO4762-M4x6"), (0, 0, 45), "axis")]),
+        dict(no=7, sheet=4, title="STANDOFFS", text=("SHRINK THE SLEEVES ON THE 25 mm STANDOFFS FIRST: FLUSH WITH THE STUD END, TOP 6 BARE. STANDOFFS THROUGH THE BOARD INTO THE HEAT SINK POSTS, TURN BY THE HEX, MAX 0.3 N·m"
+                                                      if one else "STANDOFFS SPUN DOWN ONTO THE SET SCREWS TO CLAMP THE BOARDS"),
+             hold=True, hide=dict(SOLDERED), fit=[(nm("standoffs-"), (0, 0, 45), "axis")] + ([(nm("standoff-sleeves-"), (0, 0, 22), None, [(0, 0, 45)])] if has("standoff-sleeves-") else [])),
+        dict(no=8, sheet=4, title="RIBBON CABLES INTO THE MAIN BOARD" + ("" if one else "S"), text="BEFORE THE COPPER BARS: ONE BAR COVERS HALF OF ONE PLUG. ONE CABLE PER BOARD SECTION, LOWER PLUG NOW; THE TOP ENDS HANG FREE UNTIL STEP 15",
+             fine=True, hold=True, hide=dict(SOLDERED), fit=[(both(GH_UP, wire(RIBBONS)), (0, 0, 25), None), (GH_FLAT, (-3, 0, 25), None, [(-3, 0, 0)])]),
+        dict(no=9, sheet=5, title="OUT1-4 RISERS", text="BEFORE THE COPPER BARS: THE BARS COVER THE ENDS OF THE CARRIER THAT HOLDS THE RISERS. M4 x 8 INTO TERMINALS T1 TO T4: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER",
+             hold=True, hide=dict(SOLDERED), fit=[(nm("copper-risers"), (0, 0, 32), None), (HEAD_M4X8_FOOT, (0, 0, 55), "axis")]),
+        dict(no=10, sheet=5, title="CARRIER", text="OVER THE FOUR RISERS, M3 x 6 INTO THE SHORT STANDOFFS", hold=True, hide=dict(SOLDERED), fit=[(nm("carrier-"), (0, 0, 30), None), (nm("screws_ISO4762-M3x6"), (0, 0, 45), "axis")]),
+        dict(no=11, sheet=6, title="M6 STUDS AND COPPER BARS", text="STUDS 9.0 INTO THE BATT+ AND GND TERMINALS, 11.0 PROUD; THEN THE TWO BARS OVER THEM, DOWN ONTO THE TERMINALS",
+             hold=True, hide=dict(SOLDERED), fit=[(nm("screws_M6_stud"), (0, 0, 30), "axis"), (nm("copper-bar"), (0, 0, 55), None)]),
+        dict(no=12, sheet=6, title="COPPER POSTS AND M6 SCREWS", text="TIGHTEN THE POSTS NOW, BY THE 13 mm HEX: NO TOOL REACHES THEM ONCE THE LID IS ON. M6 x 14: LUBRICATE, MAX 3.9 N·m, NO IMPACT DRIVER",
+             hold=True, hide=dict(SOLDERED), fit=[(nm("copper-boss"), (0, 0, 32), "axis"), (nm("screws_ISO4762-M6x14"), (0, 0, 32), "axis")]),
+        dict(no=13, sheet=7, title="INPUT DECK", text="M3 x 8 INTO THE TALL STANDOFFS. RIBBON CABLES UP THROUGH THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-deck"), (0, 0, 35), None), (DECK_SCREW, (0, 0, 55), "axis")]),
+        dict(no=14, sheet=7, title="THREE INPUT BOARDS", text="M3 x 8 INTO THE DECK", hold=True, hide=dict(SOLDERED), fit=[(nm("input-board", "vendor-J2"), (0, 0, 30), None), (IN_SCREW, (0, 0, 50), "axis")]),
+        dict(no=15, sheet=8, title="INPUT BOARD PLUGS, FAN SPLICES", text="MICRO-FIT PLUGS IN FROM THE CONNECTOR SIDE, RIBBON PLUGS IN FROM THE OTHER SIDE, THEN SPLICE THE FAN LEADS",
+             fine=True, hold=True, hide=dict(SOLDERED), fit=[(both(nm("microfit-housings"), wire(MF_WIRES)), (0, -14, 0), None, [(0, -28, 0)]), (GH_TOP, (0, 3, 22), None, [(0, 3, 0)]), (nm("splices-fan"), (0, 0, 0), None)]),
+        dict(no=16, sheet=8, title="THREAD INSERTS INTO THE LID (ON THE BENCH)", text="TWELVE M4 INSERTS PRESSED IN HOT FROM BELOW", only=lambda p: False, where="THE BOX BUILT SO FAR", view="under",
+             allow=[("heat-set-inserts", "lid", 5.0, "pressed in hot: the plastic flows around the knurl")],
+             fit=[(nm("lid"), (0, 0, 0), None), (nm("heat-set-inserts"), (0, 0, -30), "axis")]),
+        dict(no=17, sheet=9, title="X1, X2 AND THE USB SOCKET INTO THE LID (ON THE BENCH)", text="X1 AND X2 FROM INSIDE, FLANGE AGAINST THE WALL, LOCK WASHERS AND PANEL NUTS OUTSIDE. USB SOCKET FROM OUTSIDE, ITS NUT INSIDE",
+             only=both(nm("lid"), nm("heat-set-inserts")), where="THE BOX BUILT SO FAR", view="under",
+             allow=[("usbc-", "lid", 1e9, "the maker model has the socket and its inside nut as one part; its 17.8 x 16.1 body clears the 18.5 x 16.5 hole"),
+                    ("vendor-X2", "lid", 5.0, "its three coupling ramps are dia 43.18 in the maker model, the hole 43.08: a 0.05 rub in a 3 mm printed wall"),
+                    ("panel-nuts", "vendor-X", 30.0, "the panel nut on its own thread")],
+             fit=[(nm("vendor-X"), (0, 60, 0), "axis"), (nm("usbc-"), (0, -70, 0), "axis"), (nm("panel-washers"), (0, -30, 0), None), (nm("panel-nuts"), (0, -50, 0), None)]),
+        dict(no=18, sheet=9, title="CONTACTS INTO X1 AND X2, USB CABLE U1", text="HOLD THE LID 45 TO 50 mm ABOVE ITS PLACE: THE WIRES REACH, NO FARTHER. ALL CONTACTS IN FROM INSIDE, PLUG IN CABLE U1",
+             hold=True, again=[(LID, (0, 0, 48), None, [])], fit=[(wire(PANEL_CABLE), (0, 0, 0), None)]),
+        dict(no=19, sheet=10, title="LID", text="LOWER IT 1.4 mm TOWARDS THE FAN SIDE UNTIL 15 mm UP, THEN STRAIGHT DOWN. TWELVE M4 x 12 FROM BELOW, BEFORE THE FEET: THE FEET COVER THE CORNER SCREWS",
+             allow=[("screws_", "heat-set-inserts", float("inf"), "the screw turns into its own thread")],
+             strict=True, balloon=nm("lid"), again=[(LID, (0, 0, 60), None, [(0, 0, 48), (0, 0, 40), (1.4, 0, 36), (1.4, 0, 16), (0, 0, 13)])], fit=[(nm("screws_ISO4762-M4x12_lid"), (0, 0, -40), "axis")]),
+        dict(no=20, sheet=10, title="FEET", text="M3 x 12 FROM BELOW", view="under", fit=[(nm("heat-sink-foot"), (0, 0, -30), None), (nm("screws_ISO4762-M3x12_feet"), (0, 0, -85), "axis")]),
+        dict(no=21, sheet=11, title="OUT1-4 LUGS AND WIRES, THROUGH THE LID", text="LUGS CRIMPED ON THE WIRES ON THE BENCH. LOWER TWO LUGS AND SCREWS FIRST: THE UPPER ONES COVER THEM. M4 x 8 INTO THE RISERS: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER",
+             fit=[(lambda p: p.nm.startswith(("ring-lugs-OUT", "wires-OUT")) and low(p), (0, 0, 40), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and 15 <= p.c[2] < 25.5, (0, 0, 55), "axis"),
+                  (lambda p: p.nm.startswith(("ring-lugs-OUT", "wires-OUT")) and not low(p), (0, 0, 75), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and p.c[2] >= 25.5, (0, 0, 90), "axis")]),
+        dict(no=22, sheet=11, title="IN THE CAR", text="BATTERY AND GROUND CABLE LUGS ON THE COPPER POSTS WITH M6 x 10, MATING PLUGS INTO X1 AND X2", fit=[(nm("screws_ISO4762-M6x10"), (0, 0, 35), "axis"), (nm("vendor-plug"), (0, -60, 0), "axis")]),
+    ]
+    return S
+
+
+def plain(s):
+    """capitals of the drawing -> sentence case; names (USB, X1, T5, M3, BATT+), units and single letters stay as written"""
+    import re
+    keep = lambda w: any(c.isdigit() for c in w) or w.strip("().,:;") in ("USB", "CAN", "GND", "BATT+") or (len(w.strip("().,:;")) == 1 and w.strip("().,:;") != "A")
+    s = " ".join(w if keep(w) or not w.isupper() else w.lower() for w in s.replace("({note:pads})", "(see the drawing notes)").split(" "))
+    return re.sub(r"(^|\. )([a-z])", lambda m: m[1] + m[2].upper(), s)
+
+
+if __name__ == "__main__":
+    import json, sys
+    m = json.load(open(sys.argv[-1])); sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    print("# Build order of the one-board enclosure\n\nMade by `python enclosure/v2c/src/storyboard_v2c.py <run>/F1/meta.json`: change the steps there, never here. `order_check_v2c.py` moves"
+          "\nevery part in along its path with everything earlier in place; the drawing's step sheets come from the same list.\n\n| Step | Fits | How |\n|---|---|---|")
+    for s in steps(m["placements"]): print(f"| {s['no']} | {plain(s['title'])} | {plain(s['text'])} |")
