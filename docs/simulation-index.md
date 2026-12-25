@@ -173,7 +173,7 @@ the live sim (first run, 2026-11-23: 32 of 32 with the 20-load map).
 | Parked | every board mutes 10 s after IN5 / IN7 / IN9 are off and sleeps 30 s after the bus went quiet |
 | Key on | B wakes on its ignition input, A1 / A2 on bus activity; CAN-Lambda (A1 pair, over CAN), windows, CSB3, cluster on |
 | Crank 6 V / 9.6 V | no reset, nothing switches, no shed |
-| Lights and pop-ups | pods (B studs, limit contacts on B) up on DRL + key (1.09 s) and on head / flash, down at OFF (1.04 s); each motor stops on its own limit contact (runs 0.96-1.00 s); DRL off with the head lamps; low / high beams on B over CAN 36-100 ms |
+| Lights and pop-ups | pods (B studs, limit contacts on B) up on DRL + key (1.09 s) and on head / flash, down at OFF (1.04 s); each motor stops on its own limit contact (runs 0.96-1.00 s; the model closes the contact at the end, but the real one opens there and the motor also coasts: not valid for the car, BACKLOG popups 2026-12-24); DRL off with the head lamps; low / high beams on B over CAN 36-100 ms |
 | Turn / hazard | first flash 28-29 ms, 352 / 352 ms (A2 pairs) |
 | Horn | B OUT7, its switch on A1 over CAN: 100 ms |
 | Defogger | push on, push off (latched input) |
