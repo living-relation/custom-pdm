@@ -8,6 +8,16 @@ default, 1 oz / 2 oz on 4-layer boards). The assembly (PCBA) fields only show af
 not checked live; the page changes now and then, so a name may read a little differently. Not checked here: prices, and
 JLCPCB's live stock (needs your login).
 
+> **NOT READY TO BUILD (2026-12-24): the order files of BOTH designs, one-board and 3-board, are on hold.** Two faults were
+> found in the circuit both designs share (details: `docs/board-faults-2026-12.md`):
+> 1. **An output switches on by itself while the control chip restarts**: board B OUT7 (board B's section on the one-board),
+>    about 3 ms at every power-up, watchdog reset and wake-up, and for good on a chip with no firmware. Needs a small
+>    board change (question U1).
+> 2. **The 3.3 V supply rises above the control chip's 4.0 V limit while a board sleeps with a 12 V input switched on.**
+>    Being fixed in the firmware; a chip without firmware stays unprotected.
+>
+> The steps below stay correct for the board files as they are now. Do not use them until this note is gone.
+
 > **Route and design picked (Dan, 2026-12-23): assembled boards, the ONE-BOARD design** (ADR-2026-12-23-assembled-order,
 > ADR-2026-12-23-one-board-order). Dan places **two orders** at JLCPCB: the one-board main board (section "One-board
 > main board" right below) and the input board (its own section further down, unchanged). The board A and board B

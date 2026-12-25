@@ -47,8 +47,14 @@ hardware (`.claude/rules/firmware.md`: do not flash anything until the boards ar
 ## 4. Before you start (safety)
 
 - Car side off: disconnect the battery feed and the box connectors (X1 / X2) from the PDM, or work on the bench
-  with the board on its own. Entering the bootloader **turns every output off** (upstream guide), so nothing in
-  the car may depend on the PDM while you flash.
+  with the board on its own, input wires included. In the bootloader the firmware does not run, so nothing in the car may
+  depend on the PDM while you flash.
+- **Not every output is off in the bootloader** (the upstream guide says so, but for our pins it is wrong). The chip's own
+  bootloader pulls PB10 and PA15 up (ST AN2606 Rev 71, STM32F446xx: USART3_TX on PB10, SPI1_NSS / JTDI on PA15), which
+  switches on **board A OUT1, board B OUT6 and board B OUT7** whenever battery power is on the board. A chip that was
+  never flashed also keeps board B OUT7 on. So flash with the battery feed off (`docs/board-faults-2026-12.md`).
+- **Flash every new board on the bench before its input wires see 12 V**: without firmware, several inputs held at 12 V
+  can push the 3.3 V supply above the chip's 4.0 V limit (`docs/board-faults-2026-12.md`, fault 2).
 - USB-C powers the logic for flashing (VBUS through D15 on A, D6 on B into +5 V): **no 12 V is needed**. Leave the
   battery input off while flashing.
 - In dingoConfig: connect, **Read All**, then save the settings of each board to a file.
