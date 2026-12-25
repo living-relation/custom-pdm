@@ -69,7 +69,7 @@ cheapest fix that would work, from the doc named.
 | 8 | Sleep current with RTC wake-ups; wake from STOP by input / CAN / USB | Battery drains over weeks, or no wake | Config (firmware) | BACKLOG fwsafety (3); model 3.3 mA at 25 C |
 | 9 | CAN with the Link ECU on the real bus (sample point), main-loop time with every feature on | Lost frames | Config (bit timing) | BACKLOG presim bench line |
 | 10 | 6 V crank start, +5 V at -40 C, ISO pulse 3a on an input, +1 V ground offset on an input | Reset in cranking, wrong input | Config or part swap (0603 resistor size) | BACKLOG presim, hw5v |
-| 11 | Real car loads: lamp, pop-up motor, window, defogger currents; pop-up limit contacts | A limit set too low or too high | Config (preset limits) | BACKLOG carsim 2026-11-23 |
+| 11 | Real car loads: lamp, pop-up motor, window, defogger currents; pop-up end switches (the example has them wrong, and s5 makes the same wrong assumption, 2026-12-24) | A limit set too low or too high; pop-up motors that never stop | Config (preset limits; question V1) | BACKLOG carsim 2026-11-23, popups 2026-12-24 |
 
 Only items 1-3 can force a new board, and item 2 has a cheap way out (a lower current cap still covers the car).
 

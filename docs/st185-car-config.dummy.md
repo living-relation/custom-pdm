@@ -109,9 +109,13 @@ pmu16"). So the motor only needs +12 V until its own limit contact says it has a
 - each motor runs while (up AND NOT at top) OR (down AND NOT at bottom), and stops on its own contact.
 - PDM function `pop-ups` (`PdmFunctions.SetPopUps`): 6 virtual inputs on B + 3 CAN inputs for IN1 / IN3 / IN5 (IN23 is on B).
 - Removed: R8, RTR 30 A, K-POD, D1 / D2.
-- TO CHECK on the bench: which motor pins are the limit contacts and that each closes to ground at its end (the
-  config inverts them; change `invert` if they open instead); the motor's running and stall current (31 A stud output:
-  15 A limit, 60 A for 500 ms at start; RTR 30 A fuse).
+- **WRONG AS DRAWN, do not wire it this way (found 2026-12-24, 1990 ST185 EWD pp. 73, 77, 78 and 1992 Celica EWD (EWD132U), headlight pages).** Motor pin 2 is the contact common, pin 3
+  the DOWN contact, pin 1 the UP contact; each contact is OPEN at its own end and closed everywhere else, and sits behind
+  a diode that only passes current from pin 2 out. LH and RH share the UP wire and the DOWN wire (splice E4). Read "to
+  ground" as here, an input never sees "arrived" and the motor never stops. When R8 lets go it also grounds the motor
+  (pin 4) to brake it; a PDM output only opens, so the motor coasts. Waits for question V1 (BACKLOG.md, Open questions).
+- TO CHECK on the car: the motor's running and stall current (31 A stud output: 15 A limit, 60 A for 500 ms at start;
+  RTR 30 A fuse) and how far it coasts.
 
 ## Low battery (load shed)
 
@@ -151,7 +155,8 @@ shed (safety). Recipe: 2 conditions + 1 virtual input + 1 timer + 1 latch virtua
 ## TO CHECK
 
 - T1 Currents on the car: turn and tail lamps (bulb sizes), pop-up motors, power windows, defogger.
-- T2 The pop-up limit contacts (above) and the light switch OFF contact (R8 input pin, 1993 EWD p.116).
+- T2 The light switch OFF contact (R8 input pin, 1993 EWD p.116). The pop-up limit contacts are settled by the factory
+  diagrams and this config has them WRONG: see the warning under Pop-up headlamps.
 - T3 The power windows' key-off use (the OEM power main relay coil comes through key-off diode D6): IN16 only here.
 - T4 The input-board solder jumpers as in the Inputs table (`docs/order-checklist.md` section 8).
 - T5 The board A output pairs (A1 OUT1 + OUT2, A2 OUT3 + OUT4, A2 OUT5 + OUT6): the current share of the two channels
