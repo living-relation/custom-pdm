@@ -9,8 +9,8 @@ Updated: 2026-12-24 -- claude (board-proof thread): two circuit faults found in 
 - Spec_Ref: none
 
 ## Active Blocker
-- Status: BLOCKED (order files only)
-- Detail: both designs have two circuit faults (docs/board-faults-2026-12.md): an output that switches on in reset (board change, question U1 to come) and +3V3 too high in sleep (firmware fix in work)
+- Status: BLOCKED
+- Detail: order files only: both designs have two circuit faults (docs/board-faults-2026-12.md): an output that switches on in reset (board change, question U1 to come) and +3V3 too high in sleep (firmware fix in work)
 
 ## Next Single Step
 - [NEXT] Firmware: hold the input pins low in sleep, tests first; then draw the pull-down resistors on the layouts and ask Dan U1; collect every board fault so the boards change once
