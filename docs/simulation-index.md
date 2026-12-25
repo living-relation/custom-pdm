@@ -131,7 +131,9 @@ Each FAIL / WARN, what it means, and what covers it ("NOT COVERED" = no ADR or a
 | switching: 65 W halogen on board A | WARN | its cold start (69 A) is above the PROFET's self-limit (65 A hot): it restarts itself | configfix: /pdm warns under a halogen-lamp preset output (`PdmPresets.Warnings`: above 61 W on board A) |
 | switching: radiator fan inrush | WARN | a hard 5 x start (150 A) is at the BTS70012 limit (146 A hot) | partly: the fan preset soft start (s5 shows the ramp); bench (fan L / inrush) |
 | switching: parallel pair B OUT3 + OUT4 | WARN | a pair trips at 52 A, not 62 A | ADR-2026-11-20-fwsafety (d) |
-| mcu: PA15 JTAG pull-up on B OUT7 | WARN | for a few us after reset the wiper output's IN pin may float high; far shorter than the PROFET turn-on delay | order-readiness section 3 table (known); no ADR |
+| mcu / fault states: PA15 pull-up on B OUT7, PB10 on A OUT1 and B OUT6 | FAIL (2026-12-24) | the output is on for about 3 ms at each power-up / reset (OUT7), and for as long as the chip has no firmware or sits in its bootloader | docs/board-faults-2026-12.md fault 1: resistor to ground, needs a board change |
+| load dump, unsuppressed (battery cut off while an old alternator charges) | PASS / WARN (2026-12-24, `tools/verify_load_dump.py`) | up to a 200 A alternator the three input TVS hold the switches at 31 V; the standard's worst corner (101 V, 0.5 Ohm) overheats one TVS by 7 C if one part clamps 1 V lower | thermal curve past 100 ms is extrapolated |
+| order files: copper + drill vs the circuit | PASS x 4 (2026-12-24, `tools/verify_gerber_netlist.py`) | no short, no open, no pad without copper or mask opening on boards A, B, the input board and the one-board | - |
 | mcu: sleep current | WARN | 3.3 mA (25 C) / 11.2 mA (85 C) for the whole PDM asleep | accept list |
 | si: VDDA decoupling 7.1 nH, A and B | WARN x 2 | the new VDDA caps sit 7 mm from pin 13 | ADR-2026-11-20-hwprotect (b) (bench item) |
 | dfm: via-in-pad A / B / IN | WARN x 3 | vias inside pads | ADR-2026-11-20-presim-findings (5) / hwprotect (c): ordered filled + capped |

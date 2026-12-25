@@ -522,6 +522,26 @@ automations:
     enabled: true
     run_cmd: /usr/bin/python3 tools/verify_fault_states.py   # KiCad 9 python (pcbnew) + ngspice on PATH (cloud / WSL)
     owner: claude
+  - id: pcb-verify-gerber-netlist
+    script: tools/verify_gerber_netlist.py
+    trigger: manual                 # after every regeneration of the order files (hardware/fab)
+    reads: [hardware/fab, hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb, hardware/input-board/input-board.kicad_pcb, hardware/one-board/one-board.kicad_pcb]
+    writes: []                      # schematic netlists in %TEMP%
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: /usr/bin/python3 tools/verify_gerber_netlist.py   # KiCad 9 python with shapely + kicad-cli 10
+    owner: claude
+  - id: pcb-verify-load-dump
+    script: tools/verify_load_dump.py
+    trigger: manual                 # after a change of the input TVS D2
+    reads: []
+    writes: []
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: python3 tools/verify_load_dump.py
+    owner: claude
   - id: pcb-verify-layout
     script: tools/verify_layout.py
     helpers: [tools/verify_copper.py]
