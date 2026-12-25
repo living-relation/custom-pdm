@@ -348,6 +348,10 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 
 **The build order is now checked.** `order_check_v2c.py` moves every part in along its path, in the order of `storyboard_v2c.py`, with everything earlier in place, and tries a driver on every screw. Result on rev B: 22 steps, 204 rigid parts, 71 tools, no hit and no blocked tool. The same check on rev A stops at the lid. It lets pass: contacts of 0.5 mm3 or less, parts turning on their own thread, inserts pressed into the lid, and X2 rubbing 0.05 mm in its hole (BACKLOG). Wires that bend are held aside where a step says so. The order as a page: `enclosure/one-board/BUILD-ORDER.md`.
 
+**Clearances (rev B, seated, every part pair, `clearance_v2c.py`).** No unintended overlap. The notches only take ground copper away, so no gap to live copper can get smaller. Measured the same before and after: ground bar to lid 0.3 (plastic), to the M6 stud 0.3 (same net), to the carrier 0.456 (G10), to the nearest wires 1.824 (insulated). BATT+ bar: to the lid 0.3 (plastic), to the carrier 0.1 (G10). `wirecheck_v2c.py`: 0 fails.
+
+**The 3-board model did not change.** Built from main and from this branch: all 45 part numbers and 175 components equal. The lid check fails on it, as it must until its rev G. `compare_outside.py`: the one-board differs from it in the boards, the standoff parts and the ground bar only.
+
 **Also in rev B.** Wire W039 ran 0.98 mm into itself; its new route (same length) clears itself by 4.17 mm.
 
 ## 8. Open items
