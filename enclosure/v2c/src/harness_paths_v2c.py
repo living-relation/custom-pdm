@@ -223,7 +223,7 @@ def initial(G):
     assert sorted(x for d in R.values() for x in d["rows"]) == sorted(r["Wire ID"] for r in rows), "wire list rows without a route"
     return R
 
-# W039's stored route came down on its own first leg near x 211, y -92.8, z 45.1. The new one is as long and clears itself by 9.1. The released
+# W039's stored route came down on its own first leg near x 211, y -92.8, z 45.1. The new one is as long and clears itself by 4.17 (skin to skin). The released
 # 3-board enclosure keeps the old route until rev G: build_one.py switches ROUTES_NEXT on (rev G: move it into harness_routes_v2c.json)
 USE_NEXT = False
 ROUTES_NEXT = {"W039": [[211.0, -88.5, 45.0999], [211.0, -101.949, 45.0999], [211.0, -101.949, 55.34], [177.034, -101.949, 55.34], [177.034, -92.829, 55.34],

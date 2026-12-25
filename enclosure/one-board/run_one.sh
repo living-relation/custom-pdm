@@ -29,6 +29,9 @@ grep -E 'head rule|lug_' "$L/lugcheck_v2c_F1.log"; tail -3 "$L/bomcheck_v2c_F1.l
 if [ -n "${BASE:-}" ]; then "$CAD_PY" "$SCR/one/compare_outside.py" "$BASE" "$RUN_DIR/F1" > "$L/compare_outside_F1.log" 2>&1; echo "rc=$?" >> "$L/compare_outside_F1.log"; grep -a 'compared\|largest\|FAIL\|fails\|rc=' "$L/compare_outside_F1.log"; fi
 # 3b) the standoffs with a built-in stud (Dan N3 b): hex at any turn, thread in the post, overlaps, driver room
 "$CAD_PY" "$SCR/one/standoff_check_one.py" "$RUN_DIR/F1" > "$L/standoff_check_F1.log" 2>&1; echo "rc=$?" >> "$L/standoff_check_F1.log"; grep -a 'FAIL\|fails\|Error\|rc=' "$L/standoff_check_F1.log"
+# 3c) the build order (storyboard_v2c.py): every part goes in along its path, every screw can be reached. The drawing refuses a run that has not passed.
+( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" order_check_v2c.py F1 "$RUN_DIR" ) > "$L/order_check_F1.log" 2>&1; echo "rc=$?" >> "$L/order_check_F1.log"; grep -a '^HIT\|^TOOL\|^assembly order\|Error\|rc=' "$L/order_check_F1.log"
+"$CAD_PY" "$SCR/src/bar_drop_v2c.py" "$RUN_DIR/F1/xref/Parts" > "$L/bar_drop_F1.log" 2>&1; grep -a 'drop' "$L/bar_drop_F1.log"
 # 4) the assembly drawing package (enclosure/one-board/asm_drawing_one.py)
 ( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" "$SCR/one/asm_drawing_one.py" F1 ) > "$L/asm_drawing_one_F1.log" 2>&1; echo "asm_drawing rc=$?"
 echo ALLDONE
