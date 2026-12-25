@@ -329,15 +329,16 @@ def harness_table():
     f = os.path.join(REL, "check", "harness_paths.json"); raw = open(f, "rb").read()
     import hashlib
     return json.loads(raw), hashlib.sha256(raw).hexdigest()
-def _wire_numbers(rc, tab):
+def _wire_numbers(rc, tab, until):
     """every wire's part number (= its wire ID) and description, then read back: set right after addNewComponent the number does not
-    stick (2026-12-25: 98 wires kept Fusion's automatic number), and setting it can empty the description. Returns the misses."""
+    stick (2026-12-25: 98 wires kept Fusion's automatic number), and setting it can empty the description. One write can take over 30 s
+    (98 numbers hung a script call for 30 minutes), so it stops at the time `until`: call build_harness again. Returns the misses."""
     cs = [rc.occurrences.item(i).component for i in range(rc.occurrences.count)]
     for c in cs:
-        if c.partNumber != c.name: c.partNumber = c.name
+        if c.partNumber != c.name and time.time() < until: c.partNumber = c.name
     adsk.doEvents()
     for c in cs:
-        if c.description != tab[c.name]["desc"][:1000]: c.description = tab[c.name]["desc"][:1000]
+        if c.partNumber == c.name and c.description != tab[c.name]["desc"][:1000] and time.time() < until: c.description = tab[c.name]["desc"][:1000]
     adsk.doEvents()
     return [f"{c.name}: number {c.partNumber}, description {c.description[:40]!r}" for c in cs
             if c.partNumber != c.name or c.description != tab[c.name]["desc"][:1000]]
@@ -374,7 +375,9 @@ def build_harness(st, clear=False, budget_s=40.0):
             if d.get("chain") or d.get("plugs"): continue
             v = c.bRepBodies.item(0).volume * 1000.0; w_ = math.pi * d["od"] ** 2 / 4 * d["length"]
             if abs(v - w_) > 0.02 * w_ + 0.5: bad.append(f"{c.name}: volume {v:.1f} vs path {w_:.1f}")
-        bad += _wire_numbers(rc, tab)
+        if not bad:
+            n = _wire_numbers(rc, tab, t0 + budget_s)
+            if n: st["harness_built"] = f"wire numbers not done, call again: {n[:5]}"; return len(n)
         st["harness_built"] = "native build ok" if not bad else f"MISMATCH: {bad}"
         if not bad and doc.isModified: doc.save(f"release {st['rev']}: {len(tab)} round wires from the path table {sha[:12]}")
     return left
