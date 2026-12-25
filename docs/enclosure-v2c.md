@@ -344,6 +344,8 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 | narrowest section | 42 mm2 | 42 mm2 (same place) |
 | CNC check: setups / thinnest wall / flags | 2 / 3.1 mm / none | 2 / 3.1 mm / none |
 
+![Lid posts at the ground bar, rev A and rev B, cut from the models](diagrams/enclosure-one-lid-at-ground-bar-revA-revB.png)
+
 **The build order is now checked.** `order_check_v2c.py` moves every part in along its path, in the order of `storyboard_v2c.py`, with everything earlier in place, and tries a driver on every screw. Result on rev B: 22 steps, 204 rigid parts, 71 tools, no hit and no blocked tool. The same check on rev A stops at the lid. It lets pass: contacts of 0.5 mm3 or less, parts turning on their own thread, inserts pressed into the lid, and X2 rubbing 0.05 mm in its hole (BACKLOG). Wires that bend are held aside where a step says so. The order as a page: `enclosure/one-board/BUILD-ORDER.md`.
 
 **Also in rev B.** Wire W039 ran 0.98 mm into itself; its new route (same length) clears itself by 4.17 mm.

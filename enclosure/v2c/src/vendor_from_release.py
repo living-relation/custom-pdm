@@ -45,6 +45,7 @@ put("vendor/McMaster_1722N12/1722N12.STEP", S("1722N12").moved(Location((0, 0, 0
 put("vendor/ruthex_RX-M4x8.1/ruthex_RX-M4x8.1.step", S("RX-M4x8.1").moved(Location((0, 0, 0), (180, 0, 0)).inverse()))
 nut = extrude(RegularPolygon(5.0, 6, major_radius=False), 2.5).solid().moved(Location((0, 0, -9.128)))
 put("vendor/McMaster_8183K5/8183K5.STEP", Compound(list(S("8183K5").solids()) + [nut]))
-for rel, pn in ((THREE, "94868A178"), (THREE, "94868A164")): put(f"vendor/McMaster_{pn}/{pn}_SIMPLIFIED.STEP", src=checked(rel, pn + ".stp"))
+# the last two are used by the 3-board enclosure only (its set-screw studs)
+for rel, pn in ((THREE, "94868A178"), (THREE, "94868A164"), (THREE, "92015A106"), (THREE, "92015A107")): put(f"vendor/McMaster_{pn}/{pn}_SIMPLIFIED.STEP", src=checked(rel, pn + ".stp"))
 for rel, pn, name in ((THREE, "CPDM-PCB-A", "board-A"), (THREE, "CPDM-PCB-B", "board-B"), (ONE, "CPDM-PCB-IN", "input-board"), (ONE, "CPDM-PCB-ONE", "board-ONE")):
     put(f"boards/{name}.step", src=checked(rel, pn + ".stp"))
