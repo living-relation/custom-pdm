@@ -4,6 +4,8 @@
 #include "ch.h"
 #include "hal.h"
 #include "safety.h"
+#include "custom_options.h"
+#include "sleep.h"
 
 #if MCU_SAFETY
 // RM0390 19.4: key values
@@ -171,6 +173,9 @@ void McuEnterStopWithWdg(uint32_t wut)
             EXTI->PR = (1U << 22);
             NVIC_ClearPendingIRQ(RTC_WKUP_IRQn);
             IWDG->KR = IWDG_KEY_RELOAD;
+            #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+            SleepInputsRtc();           // wake inputs held low at sleep entry (core/sleep.cpp); an edge now ends the loop
+            #endif
         }
         // anything else (spurious wake): straight back to STOP
     }

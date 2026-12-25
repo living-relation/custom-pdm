@@ -42,6 +42,8 @@ void chThdSleepMicroseconds(uint32_t us);
 #define STM32_HCLK 180000000U
 typedef uint32_t rtcnt_t;
 rtcnt_t chSysGetRealtimeCounterX();
+void chSysPolledDelayX(rtcnt_t cycles);
+#define US2RTC(freq, usec) ((rtcnt_t)((((freq) + 999999UL) / 1000000UL) * (usec)))   // as ChibiOS chsys.h
 // Cooperative scheduler: nothing pre-empts a thread between two sleeps, so the kernel locks are no-ops
 #define chSysLock() do { } while (0)
 #define chSysUnlock() do { } while (0)

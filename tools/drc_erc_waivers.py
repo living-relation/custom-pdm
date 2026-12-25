@@ -23,7 +23,7 @@ Needs: kicad-cli 10 (schematics are KiCad 10 format; the PCB stays KiCad 9 forma
 import json, os, re, subprocess, sys, tempfile, shutil, collections, uuid
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CLI = os.path.expandvars(r"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe")
+CLI = os.environ.get("KICAD_CLI10") or os.path.expandvars(r"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe")
 BOARDS = {
     "A": ("hardware/board-a", "DingoPDM"),
     "B": ("hardware/board-b-max", "dingoPDM-Max"),

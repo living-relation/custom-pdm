@@ -184,9 +184,36 @@ def safety(model, label):
               '(a quarter of it, same LSI), each one a refresh', b.flags()['asleep'] and not b.flags()['wdg_reset'] and b.resets == []
               and per * 1e6 <= w['timeout_us'] / 4 + 1 and abs(w['rtc_wakes'] - int(60 / per)) <= 1, dict(w, resets=b.resets))
 
+def sleep_inputs(model, label):
+    """+3V3 in sleep (ADR-2026-12-24-sleep-input-hold): an input at battery level pushes about 2.2 mA through its 4.7k and BAT54S into
+    +3V3. The LDO cannot sink it and a sleeping board uses about 1 mA, so +3V3 passes the STM32 limit of 4.0 V in about
+    10 ms (tools/verify_fault_states.py). Asleep, no input may feed +3V3; an input that may wake the board still wakes it."""
+    BASE = model['base'][1]; ni = len(model['inputs'])
+    def system(mask=0, wires=None, dip=None):
+        bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(model, label, SO); bus.add(b, tool); bus.run_for(1200)
+        if mask: tool.write(BASE, ps.TEMP_INDEX, ps.WAKE_SUB, mask)
+        for i in range(ni): b.set_input(i, (wires or {}).get(i, 'open'), (dip or {}).get(i, 'off'))
+        bus.run_for(100); tool.sleep(BASE); bus.run_for(400)
+        return bus, tool, b
+    bus, tool, b = system(wires={i: '12v' for i in range(ni)}); a = b.flags()['asleep']; f = b.inputs_into_3v3()
+    check(f'{label} asleep with every input at battery level: none of the {ni} feeds +3V3 (pins held low)', a and f == [], (a, f))
+    bus, tool, b = system(); [b.set_input(i, '12v') for i in range(ni)]; bus.run_for(50)
+    check(f'{label} inputs switched to battery level while asleep (not wake inputs): none feeds +3V3, still asleep', b.flags()['asleep'] and b.inputs_into_3v3() == [], (b.flags()['asleep'], b.inputs_into_3v3()))
+    w = 2; pin_ = model['inputs'][w][0]; ln = int(pin_[2:]); armed = lambda b: ps.exti_lines(b).get(ln) == pin_          # input 3 (input board channel 1) may wake
+    for name, wire, dip in (('open, internal pull only', 'open', 'off'), ('switch to ground, open, 10k pull-up fitted', 'open', 'up'), ('switch to ground, closed', 'gnd', 'up')):
+        bus, tool, b = system(1 << w, {w: wire}, {w: dip}); ok = b.flags()['asleep'] and armed(b) and not b.flags()['wake_edge']
+        b.set_input(w, 'gnd' if name.endswith('fitted') else '12v' if dip == 'off' else 'open'); bus.run_for(100)
+        check(f'{label} wake input ({name}): armed in sleep, its next change wakes the board', ok and b.flags()['wake_edge'], (ok, b.flags()))
+    bus, tool, b = system(1 << w, {w: '12v'}); a = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b)); bus.run_for(20_000)
+    h = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b))
+    check(f'{label} wake input already at battery level when the board falls asleep: held low, asleep for 20 s, never feeds +3V3', a == h == (True, [], False), (a, h))
+    b.set_input(w, 'open'); bus.run_for(5000); r = (b.flags()['asleep'], armed(b), b.flags()['wake_edge']); b.set_input(w, '12v'); bus.run_for(100)
+    check(f'{label} ... switched off: armed again within one RTC wake-up (2 s typ), and the next switch-on wakes the board', r == (True, True, False) and b.flags()['wake_edge'], (r, b.flags()))
+
 INFO = {}
 audit(ps.BOARD_A, 'A'); audit(ps.BOARD_B, 'B')
 safety(ps.BOARD_A, 'A'); safety(ps.BOARD_B, 'B')
+sleep_inputs(ps.BOARD_A, 'A'); sleep_inputs(ps.BOARD_B, 'B')
 print('   info: ' + str(INFO))
 bad = [r for r in res if not r[1]]
 print(f'\nS0: {len(res) - len(bad)} of {len(res)} checks passed')

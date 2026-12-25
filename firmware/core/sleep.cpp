@@ -145,6 +145,77 @@ static void EnterLowPower()
 }
 #endif
 
+#if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+// custom-pdm (ADR-2026-12-24-sleep-input-hold). A digital input at battery level pushes (Vbat - 3.6 V) / 4.7k = 2.3 mA
+// through its BAT54S into +3V3. A sleeping board uses about 1 mA and the regulator cannot sink current, so +3V3 would
+// pass the STM32 limit of 4.0 V within about 10 ms (tools/verify_fault_states.py). So in sleep every input pin drives low
+// and the current goes to ground through the pin (3 mA; DS10693 Table 14: 25 mA). A wake input stays an input, unless
+// battery level is on it when the board falls asleep: then it is held low too, and checked at every RTC wake-up.
+static uint32_t nHeldWakeInputs;
+
+static void HoldInputLow(ioline_t line)
+{
+    palClearLine(line);
+    palSetLineMode(line, PAL_MODE_OUTPUT_PUSHPULL);
+}
+
+static void ArmWakeInput(uint8_t i)
+{
+    const InputPull pull = stConfig.stDigInput[i].ePull;
+    palSetLineMode(digIn[i].GetLine(), pull == InputPull::Up ? PAL_MODE_INPUT_PULLUP : pull == InputPull::Down ? PAL_MODE_INPUT_PULLDOWN : PAL_MODE_INPUT);
+    EnableLineEventWithPull(digIn[i].GetLine(), pull);
+}
+
+// Battery level or just the input board's 10k pull-up to +3V3 (both read high)? Empty the input's 10 nF, let go against
+// the internal pull-down and look 20 us later: 4.7k from the battery brings it over 3 V (9 V and up), 14.7k from +3V3
+// only to 0.4 V.
+static bool InputFedAboveRail(ioline_t line)
+{
+    HoldInputLow(line);
+    chSysPolledDelayX(US2RTC(STM32_HCLK, 5));
+    palSetLineMode(line, PAL_MODE_INPUT_PULLDOWN);
+    chSysPolledDelayX(US2RTC(STM32_HCLK, 20));
+    return palReadLine(line);
+}
+
+static void SleepInputs()
+{
+    const uint32_t nWake = stConfig.stDevice.bDisableDigInWake ? 0U : stConfig.stDevice.nWakeInputMask;
+    nHeldWakeInputs = 0;
+    for (uint8_t i = 0; i < NUM_DIG_INPUTS; i++)
+    {
+        const ioline_t line = digIn[i].GetLine();
+        if ((nWake & (1U << i)) && !InputFedAboveRail(line))
+        {
+            ArmWakeInput(i);
+            continue;
+        }
+        nHeldWakeInputs |= nWake & (1U << i);
+        HoldInputLow(line);
+    }
+}
+
+void SleepInputsRtc()
+{
+    for (uint8_t i = 0; i < NUM_DIG_INPUTS; i++)
+    {
+        if (!(nHeldWakeInputs & (1U << i)))
+            continue;
+        const ioline_t line = digIn[i].GetLine();
+        palSetLineMode(line, PAL_MODE_INPUT_PULLDOWN);
+        chSysPolledDelayX(US2RTC(16000000U, 200)); // STOP wakes on the 16 MHz HSI (RM0390 5.3.4)
+        if (palReadLine(line))
+        {
+            HoldInputLow(line);
+            continue;
+        }
+        nHeldWakeInputs &= ~(1U << i);
+        ArmWakeInput(i);
+        EXTI_PENDING = 1U << PAL_PAD(line); // the pin's own mode changes can latch an edge
+    }
+}
+#endif
+
 void EnterSleep()
 {
     // Clear CAN sleep request so we don't immediately re-enter sleep after waking up
@@ -195,6 +266,10 @@ void EnterSleep()
     // custom-pdm (Dan B2): only the inputs in the wake-input mask (param 0x7F00 sub 5, default none) are armed, and
     // only while DisableDigInWake is off. WriteParam keeps shared-line pairs and the USB / CAN lines out of the mask
     // (CheckWakeInputMask above). Stock boards: every input, stock code.
+    // Custom boards also hold every other input low, see SleepInputs above.
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    SleepInputs();
+    #else
     if(!stConfig.stDevice.bDisableDigInWake)
     {
         for(uint8_t i = 0; i < NUM_DIG_INPUTS; i++)
@@ -205,6 +280,7 @@ void EnterSleep()
                 EnableLineEventWithPull(digIn[i].GetLine(), stConfig.stDigInput[i].ePull);
         }
     }
+    #endif
 
     // CAN receive detection - can be disabled in config
     if(!stConfig.stDevice.bDisableCanWake)

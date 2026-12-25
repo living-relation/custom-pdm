@@ -50,7 +50,7 @@ hardware (`.claude/rules/firmware.md`: do not flash anything until the boards ar
   with the board on its own, input wires included. In the bootloader the firmware does not run, so nothing in the car may
   depend on the PDM while you flash.
 - **Not every output is off in the bootloader** (the upstream guide says so, but for our pins it is wrong). The chip's own
-  bootloader pulls PB10 and PA15 up (ST AN2606 Rev 71, STM32F446xx: USART3_TX on PB10, SPI1_NSS / JTDI on PA15), which
+  bootloader pulls PB10 up (ST AN2606 Rev 71 Table 94: USART3_TX), and PA15 (JTDI) keeps its pull-up from reset. That
   switches on **board A OUT1, board B OUT6 and board B OUT7** whenever battery power is on the board. A chip that was
   never flashed also keeps board B OUT7 on. So flash with the battery feed off (`docs/board-faults-2026-12.md`).
 - **Flash every new board on the bench before its input wires see 12 V**: without firmware, several inputs held at 12 V

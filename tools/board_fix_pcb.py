@@ -15,7 +15,7 @@ import re
 import pcbnew
 
 mm, tomm = pcbnew.FromMM, pcbnew.ToMM
-KFP = os.path.join(os.environ["LOCALAPPDATA"], r"Programs\KiCad\9.0\share\kicad\footprints")
+KFP = os.environ.get("KICAD9_FOOTPRINTS") or os.path.join(os.environ["LOCALAPPDATA"], r"Programs\KiCad\9.0\share\kicad\footprints")
 FIELDS = ("Digi-Key_PN", "LCSC", "Manufacturer", "MPN")
 V = lambda x, y: pcbnew.VECTOR2I(mm(x), mm(y))
 
