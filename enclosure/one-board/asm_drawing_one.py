@@ -27,10 +27,8 @@ def swap(old, new, end=None):
 swap('REL_SRC = os.path.join(os.environ["WT"], "enclosure", "v2c", "release"',
      'REL_SRC = os.path.join(os.environ["WT"], "enclosure", "one-board", "release"')
 swap('shutil.copyfile(REL_SRC, os.path.join(OUT, APN + ".RELEASES.json"))',
-     'RELEASED = os.path.exists(REL_SRC); REL_OUT = os.path.join(OUT, APN + ".RELEASES.json")\n'
-     'if RELEASED: shutil.copyfile(REL_SRC, REL_OUT)\n'
-     'elif os.path.exists(REL_OUT): os.remove(REL_OUT)')
-swap('REV_ROWS = [', 'REV_ROWS = [("A", "Initial"), ("B", "Lid can be fitted: 4 notches in the ground bar (CPDM-ENC-105); wire W039 re-routed; steps in the checked build order, board terminals shown")]\n', end='DRAWING_REV = ')
+     'REL_OUT = os.path.join(OUT, APN + ".RELEASES.json"); shutil.copyfile(REL_SRC, REL_OUT)')
+swap('REV_ROWS = [', 'REV_ROWS = [("A", "Initial"), ("B", "Lid can be fitted: 4 notches in the ground bar (CPDM-ENC-105); wire W039 re-routed; steps in the checked build order, board terminals shown")]\nRELEASED = REV_ROWS[-1][0] in json.load(open(REL_SRC))   # no release date yet for the newest letter = review copy\n', end='DRAWING_REV = ')
 swap('REV_MARKS = (', 'REV_MARKS = _rows("B", "CPDM-ENC-105", "CPDM-HAR-200") + [dict(rev="B", note=1), dict(rev="B", note=3)]\n', end='# after note 4')
 swap('title=f"ENCLOSURE ASSEMBLY {VAR}"', 'title=f"ENCLOSURE ASSEMBLY {VAR}, ONE-BOARD PCB"')
 swap('source="custom-pdm-enclosure-v2c-F1-assembly.step"', 'source=os.path.basename(meta["assembly"]["file"])')
