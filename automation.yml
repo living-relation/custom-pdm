@@ -25,7 +25,7 @@ automations:
     owner: claude
   - id: one-board-build
     script: tools/build_one_board.py
-    helpers: [tools/one_board_sch.py, tools/one_board_pcb.py, tools/one_board_join.py, tools/route_board_a.py]
+    helpers: [tools/one_board_sch.py, tools/one_board_pcb.py, tools/h1_ring.py, tools/one_board_join.py, tools/route_board_a.py]
     trigger: manual
     reads: ["hardware/board-a/*.kicad_sch", hardware/board-a/DingoPDM.kicad_pcb, hardware/board-a/DingoPDM.kicad_pro, hardware/board-a/DingoPDM.kicad_dru,
             "hardware/board-b-max/*.kicad_sch", hardware/board-b-max/dingoPDM-Max.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pro, hardware/board-b-max/dingoPDM-Max.kicad_dru]
@@ -552,6 +552,17 @@ automations:
     auto_commit: false
     enabled: false
     run_cmd: python tools/pf_pulldown.py sch A|B   # then: <KiCad 9 python> tools/pf_pulldown.py pcb <board> <netlist> A|B
+    owner: claude
+  - id: pcb-h1-ring
+    script: tools/h1_ring.py
+    helpers: []
+    trigger: manual                 # used by one-board-build; on boards A / B a trial stage until the owner says yes to U1
+    reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb]
+    writes: []                      # run on a scratch copy of the board folders until then
+    committed: no
+    auto_commit: false
+    enabled: false
+    run_cmd: python tools/h1_ring.py <board.kicad_pcb>   # KiCad 9 python
     owner: claude
   - id: pcb-verify-layout
     script: tools/verify_layout.py
