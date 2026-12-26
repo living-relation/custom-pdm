@@ -117,7 +117,7 @@ def screw(size, Lg, loc, grp="", fam="4762"):
 # ---------------- driving dimensions ----------------
 P = dict(
     gap_boards=2.0, ped_h=3.14, pad_t=0.86, plate_t=8.0,   # revD: Bergquist GAP PAD TGP 3000 0.040" (1.016 free) at 15 % compression = 0.86 between pedestal top 3.14 and board bottom 4.0 (Z_BOT unchanged; revC: ped 3.0 + pad 1.0 = 0 % compression)
-    pad_free_t=1.016, foot_scr_r=8.0,                         # foot_scr_r: 2 x M3 x 12 per foot at r 8 on the foot diagonal (revD feet are separate parts)
+    pad_free_t=1.016, foot_scr_r=8.0, foot_scr_turn=10.0,                         # foot_scr_r: 2 x M3 x 12 per foot at r 8 on the foot diagonal (revD feet are separate parts)
     fin_h=30.0, fin_t=2.0, fin_pitch=6.0, fin_edge=10.0,      # Grok's straight fins (F1)
     foot_h=10.0, foot_af=24.0, foot_web_t=4.0, foot_web_L=20.0,  # reinforced feet: hex AF24, 2 webs each, 10 below fin tips
     wall=3.0, edge_clear=10.0,
@@ -126,7 +126,7 @@ P = dict(
     main_top=66.0,
     turret_d=62.0, turret_z=33.0, turret_bore=54.0, turret_len=24.0,
     usb_turret_d=46.0, usb_z=30.0,
-    deck_t=3.0, in_boss=4.0, so_m3_len=25.0,
+    deck_t=3.0, in_boss=4.0, in_boss_d=7.6, deck_so=5.5, so_m3_len=25.0,
     gnd_relief=5.5,          # lid-post notches in the GND bar: radius about each lid screw post it passes (0 = none: the lid cannot be lowered, four
                              # dia 9 posts hit the bar edge by 2.0). R5.5 about the dia 9 posts = 1.0 gap (docs/enclosure-v2c.md 7f, 7g)
     gnd_relief_x=1.4,        # the same notches longer by this towards x+: the way the lid is shifted while it comes down (storyboard_v2c.py)
@@ -283,10 +283,10 @@ if VAR == "F1":
     for fy in fan_y:
         hole = cyl(28.0, (FW_X0 - 1, fy, fan_z), FW_T + 2.0, (1, 0, 0)).fuse(box(FW_X0 - 1, wall_x + 4, fy - 6, fy + 6, zf0 - 1, fan_z - 10))   # revD: notch top fan_z - 10 (was - 13, which left a 0.35 sliver under the bore at the notch edges, circle at y +/-6 is fan_z - 12.65); v2c: 12 wide notch from the fin tips into the hole (v2b left a 0.5 / 1.0 bridge under it); the screw corners keep >= 1.25
         fwall = fwall.cut(hole); finf = finf.cut(isect(hole, box(FW_X0, wall_x + 4, LY0, LY1, zf0 - 2, 0)))   # fins cut only inside the wall: their ends stay flush with its west face
-    for fy in fan_y:
-        for dy in (-12, 12):
-            for dz in (-12, 12): fwall = fwall.cut(cyl(2.5, (FW_X0 - 1, fy + dy, fan_z + dz), FW_T + 2.0, (1, 0, 0)))   # M3 tap drill 2.5, tapped through 6.0 (Sunon hole pitch 24)
     finf = finf.fuse(fwall)
+    for fy in fan_y:                                              # rev H / D: cut after the fins are on. Cut from the wall alone, a fin end that runs into the wall filled half of the south fan's four holes again (3 mm deep)
+        for dy in (-12, 12):
+            for dz in (-12, 12): finf = finf.cut(cyl(2.5, (FW_X0 - 1, fy + dy, fan_z + dz), FW_T + 2.0, (1, 0, 0)))   # M3 tap drill 2.5, tapped through 6.0 (Sunon hole pitch 24)
     fan_info = dict(kind="2 x Sunon MF30101V1-1000U-A99", x=(wall_x + 3.0, wall_x + 13.0), y=fan_y, z=fan_z)
 else:
     FCX, FCY = 150.0, -52.0
@@ -360,12 +360,14 @@ for (X, Y) in LID_SCREWS:
 # counterbore pocket). Feet are 180-deg pairs: SW / NE = CPDM-ENC-112, SE / NW = CPDM-ENC-113 (webs mirror each other, so one
 # part number cannot serve all four; the NW instance gets the SE pocket as a dummy 1 mm recess). Each foot: 2 x M3 x 12 ISO 4762
 # from below (head seat 7.5 below the plate: cbore 6.5, clearance 3.4) into M3 taps in the plate (4.5 = 1.5 D thread + 1.5
-# relief, 2 mm floor), on the foot diagonal at r foot_scr_r; the M6 hole stays for the car mount.
+# relief, 2 mm floor), on the foot diagonal at r foot_scr_r (CPDM-ENC-112: 10 deg off it, see below); the M6 hole stays for the car mount.
 foot_w = [isect(sink, fs) for fs in FOOTSOL]
 sink = sink.cut(Compound(FOOTSOL))
 FOOT_H = -pt - (12.0 - 4.5); FOOT_SCREWS = []
 for i, (X, Y, sx, sy) in enumerate(FEET):
-    u = (sx / math.sqrt(2), sy / math.sqrt(2))
+    # rev H / D: the pair of CPDM-ENC-112 (SW / NE) is turned 10 deg off the diagonal: the NE foot's inner tap was 2.70 from the tap of board A2 hole
+    # H2's boss above it (0.2 between the two drills, both 2 mm deep into the same plate zone); now 4.09, 1.59 between them
+    a_ = math.radians(45.0 - (P["foot_scr_turn"] if i in (0, 3) else 0.0)); u = (sx * math.cos(a_), sy * math.sin(a_))
     for sgn in (1, -1):
         x, y = X + sgn * P["foot_scr_r"] * u[0], Y + sgn * P["foot_scr_r"] * u[1]
         sink = sink.cut(cyl(2.5, (x, y, -pt - 0.01), 6.01))                              # M3 tap drill 2.5 x 6 (thread 4.5)
@@ -429,7 +431,7 @@ for pn_, nm_ in (("CPDM-ENC-112", "heat-sink-foot-112"), ("CPDM-ENC-113", "heat-
     item(nm_, pn_, [L(FEET[i][0], FEET[i][1], -pt, rz=rz) for i, (p_, rz) in FOOT_PN.items() if p_ == pn_], (0.62, 0.62, 0.68))
 made("heat-sink", f"CPDM-ENC-101-{VAR}", sink, (0.72, 0.72, 0.76), f"Heat sink / base {VAR}",
      "3-axis machined base: plate 8, fins + fan wall, 7 pedestals 3.14 high under the switch footprints (gap pads on top), "
-     "14 x dia 6 x 4 mm board-mount bosses (M3 tap 6.5 deep, drill 2.5 x 8), 12 lid-screw counterbores, 4 x M6 + 8 x M3 foot mounts (feet CPDM-ENC-112 / -113 separate), "
+     "14 x dia 6 x 4 mm heat sink bosses under the boards (M3 tap 6.5 deep, drill 2.5 x 8), 12 lid-screw counterbores, 4 x M6 + 8 x M3 foot mounts (feet CPDM-ENC-112 / -113 separate), "
      "2 x M3 tap 5 deep (drill 2.5 x 6.5) for the screw-on tie mounts" + ("; M6 x 1 tapped through (drill 5.0) for the fan-lead cord grip" if GLAND else ""), "6061-T6 aluminium")
 if VAR == "F2":
     made("flow-cone-PA12", "CPDM-ENC-111", flow_cone, (0.22, 0.22, 0.25), "Flow cone (F2)", "reverse-velocity-stack flare, M3 heat-set insert", "MJF PA12")
@@ -628,7 +630,7 @@ made("copper-bar-GND", "CPDM-ENC-105", gbar, (0.6, 0.35, 0.2), "Copper bar GND",
      f"{P['gnd_w']:g} x {P['bar_t']:g} bar, B J3 -> A1 J2 -> A2 J2" + (f"; {len(GND_RELIEF)} notches R{P['gnd_relief']:g} x {2 * P['gnd_relief'] + P['gnd_relief_x']:g} long so the lid's screw posts pass, one R12 relief {P['gnd_ridge']:g} deep at the lid's inner ridge" if GND_RELIEF else ""), "C110 copper")
 L6 = P["collar_top"] + 1.0 - ZB1                                    # boss top 1 mm above the collar top
 bo = hexp(P["boss6_af"], (0, 0, 0), L6).cut(cyl(5.0, (0, 0, L6 - 12), 12.1)).cut(cyl(5.0, (0, 0, -0.1), 10.1))   # M6 tap drill 5.0 both ends
-part("CPDM-ENC-106", bo, "Copper terminal boss M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
+part("CPDM-ENC-106", bo, "Copper terminal post M6 (BATT+ / GND)", f"hex AF{P['boss6_af']:g} x {L6:.2f}, M6 female both ends, from hex bar", "C110 copper", "made")
 item("copper-boss-M6-BATT-GND", "CPDM-ENC-106", [L(X, Y, ZB1) for (X, Y) in FEED.values()], (0.85, 0.5, 0.25))
 # M6 joints into the Wurth 7461084 terminals (data sheet: M6, 9.0 min thread, blind; the maker STEP's full-width bore is 11.52 deep):
 # stud and bar screws both go 9.0 in (ADR-2026-12-23-m6-depth; were 8.0 and 11.0). The stud BelMetric S6X20FSS (stainless
@@ -712,38 +714,34 @@ for k, (sx, sy, sz) in SEAT.items():
     car = car.cut(cyl(11.0, (sx, sy, sz), 40)).cut(slot_along(sx, sy, LUGANG[k], P["out_lug_w"] + 1.0, 40.0, sz, 80))   # lug ring pocket + tongue slot
 for (X, Y) in ANCH:
     car = car.cut(cyl(3.4, (X, Y, Z_CB - 1), 20)).cut(cyl(6.5, (X, Y, Z_CB + P["ear_t"] - 3.2), 10))
-    screw("M3", 6.0, L(X, Y, Z_CB + P["ear_t"] - 3.2))   # revD: M3 x 6 (was x 8): 4.2 into the F-F 94868A164 (1.8 ear floor), 0.57 above the M3 x 10 stud below it
+    screw("M3", 6.0, L(X, Y, Z_CB + P["ear_t"] - 3.2))   # revD: M3 x 6 (was x 8); 4.2 into the 5.0 female thread of the carrier standoff (1.8 ear floor)
 made("carrier-G10-OUT1-4", "CPDM-ENC-109", car, (0.75, 0.78, 0.55), "OUT1-4 riser carrier",
      "3-axis machined: keys the 4 risers, solid walls between the lugs, takes lug torque; bolted to M3 x 8 standoffs on board B H2/H4 (M3 x 6 screws)", "G10 / FR4 glass-epoxy")
-# revD (cadfetch3): the board-mount standoffs stand on DIN 916 set screws driven into the sink's M3 bosses, so the aluminium
-# boss gets STUD_E = 5.0 of thread (1.67 D >= 1.5 D, CNC-THREAD-DEPTH; boss tap 6 deep, drill 8). The M-F McMaster studs
-# (4.7; the longest McMaster M3 M-F 4.5-hex stud is 5.0) reached only 4.7 - 1.77 board = 2.93. Set screws: McMaster-Carr
-# 92015A106 (M3 x 10) / 92015A107 (M3 x 12), 18-8, cup point, maker STEP "3-D STEP simplified"; maker frame: cup end down at
-# z -5.22 / -6.22, hex socket up. Standoffs: McMaster-Carr F-F 94868A164 (8, fully threaded) / 94868A178 (25, threaded both
-# ends, min 6.3), same 4.5 hex body as the M-F parts; maker frame centred on z, hex corners on x (turned 90 deg: corners on y).
-STUD_E = 5.0
-def mc_set_screw(pn, Ls):
-    s = vstep(f"McMaster_{pn}/{pn}_SIMPLIFIED.STEP"); b = bbx(s)
-    assert abs(b.zlen - Ls) < 0.01 and abs(b.xlen - 3.0) < 0.01, (pn, "frame", b.zmin, b.zmax)
-    return s, b.zmin
-def mc_ff(pn, Lb):
-    s = vstep(f"McMaster_{pn}/{pn}_SIMPLIFIED.STEP"); b = bbx(s)
-    assert abs(b.zmin + Lb / 2) < 0.01 and abs(b.zmax - Lb / 2) < 0.01 and abs(b.ylen - 4.5) < 0.01, (pn, "frame", b.zmin, b.zmax, b.ylen)
-    return s
-STUD = {}; STUD_PN = {}   # McMaster model number -> (length, z of the cup end) / the SR Fasteners part number it stands for
-for pn_, Ls_ in (("92015A106", 10.0), ("92015A107", 12.0)):
-    s_, z0_ = mc_set_screw(pn_, Ls_); STUD[pn_] = (Ls_, z0_)
-    sr_ = SRF.fields("4029", "M3", Ls_); STUD_PN[pn_] = sr_["pn"]
-    part(sr_["pn"], s_, sr_["name"], f"hex socket 1.5, stud under a board-mount standoff, {STUD_E:g} into the sink boss",
-         sr_["material"], "bought", maker="SR Fasteners", source=f"envelope mcmaster.com/{pn_} 3-D STEP simplified; SR Fasteners body in Fusion", fastener="sr")
-def stud_locs(pn_, pts):
-    Ls_, z0_ = STUD[pn_]; return [L(X, Y, Z_BOT - STUD_E - z0_) for (X, Y) in pts]
-def stud_in_standoff(pn_): return STUD[pn_][0] - STUD_E - T_PCB
-assert 0.8 * 3 <= stud_in_standoff("92015A106") and stud_in_standoff("92015A106") + 4.2 <= 8.0 - 0.3, ("carrier stud vs M3 x 6", stud_in_standoff("92015A106"))
-part("94868A164", mc_ff("94868A164", 8.0), "M3 x 8 hex standoff female-female AF4.5", "McMaster-Carr 94868A164: fully threaded (carrier standoffs on board B H2 / H4, on M3 x 10 set screws)",
-     "18-8 stainless steel", "bought", maker="McMaster-Carr", source="mcmaster.com/94868A164 3-D STEP simplified", fastener="maker")
-item("standoffs-M3x8-FF-carrier", "94868A164", [L(X, Y, Z_TOP + 4.0, rz=90) for (X, Y) in ANCH], (0.8, 0.7, 0.3))
-item("standoff-studs-M3x10-carrier", STUD_PN["92015A106"], stud_locs("92015A106", ANCH), (0.7, 0.7, 0.72))
+# Male-female standoffs in BOTH enclosures (Dan 2026-12-24, N3 b, one-board; Dan 2026-12-25: "I didn't ask for threaded posts I asked for male female
+# standoffs", 3-board too: ADR-2026-12-25-mf-standoffs-3board). One part per place: its own stud goes through the board into the raised boss of the heat
+# sink; no set screw, no separate stud. Input deck x6: Keystone 24294 (hex 5.0, body 25, stud 8.0, female 8.0). Carrier x2: Ettinger 005.13.908
+# (hex 5.5, body 8, stud 8.0 with undercut, female 5.0). Stud 8.0 - board 1.77 = 6.23 in the boss, as the M3 x 8 board screws.
+# No maker CAD can be had without a sign-up (Keystone: e-mail form) or at all (Ettinger), so both are DRAWN from the makers' published sizes
+# ("bought-drawn", bomcheck_v2c.py). Frame: shoulder face at z 0, body up, stud down.
+MF_STUD = 8.0; MF_THREAD = MF_STUD - T_PCB
+assert 1.5 * 3 <= MF_THREAD <= BOSS_TAP and BOSS_DRILL - BOSS_TAP >= 0.5 * 3 - 1e-9, ("standoff stud in the heat sink boss", MF_THREAD)
+def mf_standoff(af, Lb, female, undercut):
+    """hex body with 30 deg end chamfers (round seat = the across-flats size), M3 stud at nominal diameter with a 0.4 tip chamfer,
+    female hole at tap-drill size, thread depth only (the drill run-out is not published). undercut: (diameter, width) or None"""
+    b = hexp(af, (0, 0, 0), Lb); e = af * (2 / 3 ** 0.5 - 1) / 2 * 0.57735; R = af / 3 ** 0.5
+    prof = Polyline((0, 0), (af / 2, 0), (R + 0.01, e), (R + 0.01, Lb - e), (af / 2, Lb), (0, Lb), close=True)
+    b = b & revolve(Plane.XZ * make_face(prof), Axis.Z)
+    s = cyl(3.0, (0, 0, -MF_STUD), MF_STUD); s = s.chamfer(0.4, None, s.edges().sort_by(Axis.Z)[:1])
+    if undercut:
+        d_, w_ = undercut; s = s.cut(cyl(4.0, (0, 0, -w_), w_).cut(cyl(d_, (0, 0, -w_), w_)))
+    b = b.cut(cyl(2.5, (0, 0, Lb - female), female + 0.01)).fuse(s)
+    return one(b)
+assert 1.4 * 3 <= 5.0 - 0.5, "carrier screw M3 x 6 goes 4.2 into the 5.0 female thread"
+part("005.13.908", mf_standoff(5.5, 8.0, 5.0, (2.2, 1.25)), "M3 x 8 hex standoff male-female AF5.5, stud 8",
+     "Ettinger 005.13.908: M3 stud 8.0 with undercut, female M3 x 5.0 (carrier standoffs, through board B H2 / H4 into the heat sink bosses); DRAWN from the maker's data sheet, "
+     "BEST-GUESS FROM DATASHEET (undercut 2.2 x 1.25 per the maker's DIN 76-1 table; end chamfers ASSUMED); the maker publishes no CAD",
+     "1.4305 (303) stainless steel", "bought-drawn", maker="Ettinger", source="ettinger.de 005.13.908 product page, data sheet and sketch; no maker CAD published", fastener="maker")
+item("standoffs-M3x8-MF-carrier", "005.13.908", [L(X, Y, Z_TOP) for (X, Y) in ANCH], (0.8, 0.7, 0.3))
 M6_EXT_TOP = P["collar_top"] + 1.0; M4_EXT_TOP = Z_U
 # OUT1-4 ring lugs (Phoenix Contact 3240083 = C-RC 6/M4 DIN, M4, 6 mm2 / 10 AWG) from the maker STEP (phoenixcontact.com product
 # page, Downloads > CAD data, pxc_3240083_00_00_C-RC-6-M4-DIN_3D.stp "simplified 3D model", 2023-11-23, sha256 7a7b9f8f...).
@@ -786,26 +784,64 @@ item("ring-lugs-T5-8", "3240083", [L(X, Y, TTOP, rz=T58_ANG[k]) for k, (X, Y) in
 
 # ---------------- input deck + standoffs (Grok b, unchanged) ----------------
 deck = dblock(DX0, DX1, DY0, DY1, z_deck_bot, z_deck_top, r=6)
-for n, x in IN_X.items(): deck = deck.cut(dblock(x + 9, x + 55, IN_Y_N - 58, IN_Y_N - 10, z_deck_bot - 1, z_deck_top + 1, r=5))
+# Windows (rev H / D, ADR-2026-12-25-deck-holes): each one stops P["deck_so"] short of the middle of every standoff screw. Up to rev G / C they were a
+# fixed 46 x 48: two of the six standoffs stood in the open window and three holes at or through its edge. The boards fix the holes, so the windows give way.
+DECK_WIN = {}
+for n, x in IN_X.items():
+    wx0, wx1, wy0_, wy1_ = x + 9, x + 55, IN_Y_N - 58, IN_Y_N - 10; m_ = P["deck_so"]
+    for _, _, (X, Y) in SO:
+        if wx0 - m_ < X < wx1 + m_ and wy0_ - m_ < Y < wy1_ + m_: wx0, wx1 = (max(wx0, X + m_), wx1) if X < (x + 9 + x + 55) / 2 else (wx0, min(wx1, X - m_))
+    DECK_WIN[n] = [round(v, 3) for v in (wx0, wx1, wy0_, wy1_)]
+    deck = deck.cut(dblock(wx0, wx1, wy0_, wy1_, z_deck_bot - 1, z_deck_top + 1, r=5))
+print("deck windows", DECK_WIN)
 in_pts = []
 for n in IN_X:
     for (hx, hy) in [(4, 60), (62, 4)]:
-        X, Y = in_hole(n, hx, hy); in_pts.append((X, Y)); deck = deck.fuse(cyl(7.0, (X, Y, z_deck_top), P["in_boss"]))
-for (X, Y) in in_pts: deck = deck.cut(cyl(4.0, (X, Y, z_deck_top - 2.99), P["in_boss"] + 3.0))
+        X, Y = in_hole(n, hx, hy); in_pts.append((X, Y)); deck = deck.fuse(cyl(P["in_boss_d"], (X, Y, z_deck_top), P["in_boss"]))
+for (X, Y) in in_pts: deck = deck.cut(cyl(4.0, (X, Y, z_deck_bot - 1), P["deck_t"] + P["in_boss"] + 2))    # ruthex RX-M3x5.7: 4.0 hole, at least 6.7 deep, blind or through; here through, 7.0
 for n, h, (X, Y) in SO: deck = deck.cut(cyl(3.4, (X, Y, z_deck_bot - 1), P["deck_t"] + 2))
-made("input-deck", "CPDM-ENC-103", deck, (0.3, 0.3, 0.33), "Input deck", "frame for the 3 input boards on M3 x 25 standoffs, M3 heat-set inserts", "MJF PA12")
-# revD (cadfetch3): input-deck standoffs = McMaster-Carr 94868A178 F-F M3 x 25 (threaded both ends, min 6.3) on M3 x 12 set
-# screws (92015A107): 5.0 in the sink boss, 5.23 in the standoff (1.74 D); deck screws M3 x 8 give 5.0 at the top end.
-assert 4.5 <= stud_in_standoff("92015A107") <= 6.3, ("deck stud in standoff", stud_in_standoff("92015A107"))
-part("94868A178", mc_ff("94868A178", P["so_m3_len"]), "M3 x 25 hex standoff female-female AF4.5", "McMaster-Carr 94868A178: threaded both ends, min 6.3 (input-deck standoffs, on M3 x 12 set screws)",
-     "18-8 stainless steel", "bought", maker="McMaster-Carr", source="mcmaster.com/94868A178 3-D STEP simplified", fastener="maker")
-item("standoffs-M3x25-FF", "94868A178", [L(X, Y, Z_TOP + P["so_m3_len"] / 2, rz=90) for (n, h, (X, Y)) in SO], (0.8, 0.7, 0.3))
-item("standoff-studs-M3x12-deck", STUD_PN["92015A107"], stud_locs("92015A107", [(X, Y) for (n, h, (X, Y)) in SO]), (0.7, 0.7, 0.72))
+made("input-deck", "CPDM-ENC-103", deck, (0.3, 0.3, 0.33), "Input deck", "frame for the 3 input boards on M3 x 25 standoffs; 6 x M3 heat-set insert RX-M3x5.7 in the 4.0 through bores", "MJF PA12")
+part("24294", mf_standoff(5.0, P["so_m3_len"], 8.0, None), "M3 x 25 hex standoff male-female AF5, stud 8",
+     "Keystone 24294: M3 stud 8.0, female M3 x 8.0 (input-deck standoffs, through the board into the heat sink bosses); DRAWN from the maker's product page, "
+     "BEST-GUESS FROM DATASHEET (end chamfers ASSUMED); swap in the maker STEP (keyelco.com, sent by e-mail) when it is at hand",
+     "stainless steel", "bought-drawn", maker="Keystone Electronics", source="keyelco.com/product.cfm/product_id/4526 and catalogue K75 p.87; maker STEP not fetched (e-mail form)", fastener="maker")
+item("standoffs-M3x25-MF", "24294", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.8, 0.7, 0.3))
+# insulating sleeve on all 6 long standoffs of both enclosures (question N4, default taken 2026-12-24, ADR-2026-12-24-n4-standoff-sleeve): two of them stand
+# beside the bare +12 V M6 terminals. Shrunk on at the bench, trimmed flush with the stud end; the top 6 stays bare for the nut driver.
+# Drawn with the full free-recovered wall 0.30 (stretched over the hex it is thinner), so the gaps in the model are the smallest ones.
+SLV_L, SLV_W = 19.0, 0.30
+slv_ = hexp(5.0 + 2 * SLV_W, (0, 0, 0), SLV_L) & cyl(2 * (5.0 / 3 ** 0.5 + SLV_W), (0, 0, 0), SLV_L)
+part("HSTTK25-48-Q", one(slv_.cut(hexp(5.0, (0, 0, -1), SLV_L + 2))), "Heat-shrink sleeve 6.4 / 3.2 clear, cut 19 (M3 x 25 standoffs)",
+     "Panduit HSTTK25-48-Q Dry-Shrink Kynar thin wall: 2:1, expanded ID 6.4 min, recovered ID 3.2 max, wall 0.30 nominal, -55..175 C, sold as 48 in pieces (all 6 come from one); "
+     "shrink on the hex, trim to 19 flush with the stud end, top 6 bare. DRAWN on the hex at full wall, BEST-GUESS FROM DATASHEET (a shrunk sleeve has no maker model)",
+     "cross-linked PVDF", "bought-drawn", maker="Panduit", source="panduit.com HSTTK25-48-Q product page (specifications table), read 2026-12-24")
+item("standoff-sleeves-M3x25", "HSTTK25-48-Q", [L(X, Y, Z_TOP) for (n, h, (X, Y)) in SO], (0.85, 0.9, 0.95))
 for n, h, (X, Y) in SO: screw("M3", 8.0, L(X, Y, z_deck_top))
 so_set = {(n, h) for (n, h, _) in SO} | {("B", "H2"), ("B", "H4")}   # carrier standoffs replace these board screws
 for n, h, (X, Y) in BOSS:
-    if (n, h) not in so_set: screw("M3", 8.0, L(X, Y, Z_TOP), "board")
+    # board B H1 (default, ADR-2026-12-24-bh1-small-head-screw; the 3-board too since 2026-12-25): the 5.5 head of the normal M3 x 8 is 0.68 from the
+    # bare +12 V M6 terminal. One stainless small-head screw there; it is not an SR Fasteners part, so it stays out of SCREWS (fusion_v2c.py puts an SR
+    # body on every SCREWS row); standoff_check_v2c.py checks its gap, thread and key access.
+    if (n, h) not in so_set | {("B", "H1")}: screw("M3", 8.0, L(X, Y, Z_TOP), "board")
+sh_ = cyl(4.5, (0, 0, 0), 3.0); sh_ = sh_.fillet(0.24, sh_.edges().sort_by(Axis.Z)[-1:])
+sh_ = one(sh_.cut(hexp(2.5, (0, 0, 1.7), 1.4)))
+sk_ = cyl(3.0, (0, 0, -8.0), 8.0); sk_ = sk_.chamfer(0.3, None, sk_.edges().sort_by(Axis.Z)[:1])
+part("SNSS-M3-8-SD", one(sh_.fuse(sk_)), "M3 x 8 socket head cap screw, small head 4.5",
+     "NBK SNSS-M3-8-SD: head dia 4.5 x 3.0, hex 2.5, A2-70; board B H1 only, beside the +12 V terminal; DRAWN from the maker's table, "
+     "BEST-GUESS FROM DATASHEET (socket depth 1.3 and edge radius ASSUMED as ISO 4762 M3; cosmetic thread); the maker's CAD needs a sign-in",
+     "SUSXM7 stainless steel (A2-70)", "bought-drawn", maker="NBK", source="nbk1560.com SNSS-M3-SD product page (specs table), read 2026-12-24", fastener="maker")
+item("screws_SNSS-M3x8_board", "SNSS-M3-8-SD", [L(X, Y, Z_TOP) for n, h, (X, Y) in BOSS if (n, h) == ("B", "H1")], (0.35, 0.35, 0.38))
 for (X, Y) in in_pts: screw("M3", 8.0, L(X, Y, Z_IN + 1.51))
+# M3 inserts under the input-board screws (rev H / D, ADR-2026-12-25-deck-holes): the bores were sized for them since v2b, but no insert was ever in the
+# model or the parts list. Drawn from the ruthex RX data sheet of 2022-08-15 (d1 4.6, d2 3.9, L 5.7, hole d3 4.0, wall W 1.6 min, hole L + 1 min).
+def rx_insert(d1, d2, L_, tap):
+    """flush end at z 0, pilot down: two knurl bands d1 with a relief groove d2 between them, pilot d2, thread at tap-drill size"""
+    b_ = cyl(d2, (0, 0, -L_), L_).fuse(cyl(d1, (0, 0, -0.40 * L_), 0.40 * L_)).fuse(cyl(d1, (0, 0, -0.85 * L_), 0.35 * L_))
+    return one(b_.cut(cyl(tap, (0, 0, -L_ - 0.01), L_ + 0.02)))
+assert P["in_boss"] + P["deck_t"] >= 5.7 + 1.0 and (P["in_boss_d"] - 4.0) / 2 >= 1.6, "ruthex RX-M3x5.7: hole depth and wall"
+part("RX-M3x5.7", rx_insert(4.6, 3.9, 5.7, 2.5), "ruthex heat-set insert M3 x 5.7", "ruthex RX-M3x5.7 (GE-M3x57-001), flush in the 4.0 bores of the input deck, under the input-board screws; DRAWN from the maker's data sheet, "
+     "BEST-GUESS FROM DATASHEET (knurl band and groove lengths ASSUMED; swap in the maker STEP when it is at hand)", "lead-free brass", "bought-drawn", maker="ruthex", source="ruthex RX series data sheet, 2022-08-15 (size table and drawing); maker STEP not fetched", fastener="maker")
+item("heat-set-inserts-M3-deck", "RX-M3x5.7", [L(X, Y, Z_IN) for (X, Y) in in_pts], (0.8, 0.65, 0.25))
 
 # ---------------- wiring: revE real round wires (Dan 2026-11-21), ONE path table = harness_paths_v2c.py ----------------
 # The revD ribbon placeholders CPDM-HAR-202 (flat taped ribbons) and CPDM-HAR-203 (USB cable tubes + the drawn plug block) are
@@ -979,8 +1015,8 @@ for (key, grp), locs in SCR.items():
     item("screws_" + key + ("_" + grp if grp else ""), SCR_PN[key], locs, (0.35, 0.35, 0.38))
 # revD: heat-sink subassembly (Dan 2026-11-20): the machined sink and what is fitted to it before anything else. The feet and
 # their screws are NOT in it: they go on after the lid screws (they cover the corner lid screws), so they sit in the top assembly
-SUBASM = {f"CPDM-ENC-120-{VAR}": dict(name=f"Heat-sink subassembly {VAR}", desc="heat sink + gap pads + fans + fan screws + cable-tie anchors + standoff set screws" + (" + fan-lead cord grip" if GLAND else ""),
-          items=[nm for nm in ITEMS if nm == "heat-sink" or nm.startswith(("gap-pads-", "fans-", "fan-lead-gland", "tie-points", "screws_ISO4762-M3x16_fan", "screws_ISO7380-M3x6_tie", "standoff-studs-"))])}
+SUBASM = {f"CPDM-ENC-120-{VAR}": dict(name=f"Heat-sink subassembly {VAR}", desc="heat sink + gap pads + fans + fan screws + cable-tie anchors" + (" + fan-lead cord grip" if GLAND else ""),
+          items=[nm for nm in ITEMS if nm == "heat-sink" or nm.startswith(("gap-pads-", "fans-", "fan-lead-gland", "tie-points", "screws_ISO4762-M3x16_fan", "screws_ISO7380-M3x6_tie"))])}
 
 # ---------------- export ----------------
 # 1) one STEP per part number (parts/<PN>.stp, in the part's own frame) + the assembly STEP that references them (external

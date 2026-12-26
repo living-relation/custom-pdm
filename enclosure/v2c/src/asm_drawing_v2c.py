@@ -102,7 +102,7 @@ PAD_NOTE = ["GAP PADS OVERHANG THE BLOCKS ON PURPOSE (INSULATION): DO NOT TRIM."
 A270_NOTES += PAD_NOTE
 assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 # note 8 (3 lines) fits sheet 1 only because note 1 is one line: known item, accepted for release and under review (docs/enclosure-v2c.md 7d "Not fixed by this", measured on the board files)
-A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOARD POSTS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
+A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOSSES UNDER THE BOARDS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
 # note 9: the bare ring (dia 5.7) at hole H1 of each board and the 5.5 screw head at board B's, beside the +12 V terminal (measured on the rev G model; docs/enclosure-v2c.md 7g)
 A270_NOTES += ["KNOWN ITEM: AT HOLE H1 OF BOARDS A1, A2 AND B THE BARE RING IS 0.58 (B: SCREW HEAD 0.68) FROM LIVE +12 V. SAME LIMITS AS NOTE 8."]
 NOTES_UP = 19   # note 9 needs 2 more lines: the notes start higher, in the free space under the lid-off view

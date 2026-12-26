@@ -12,10 +12,10 @@ VAR = sys.argv[1]; RUN = sys.argv[2] if len(sys.argv) > 2 else os.environ["RUN_D
 OUT = os.path.join(RUN, VAR); meta = json.load(open(os.path.join(OUT, "meta.json")))
 B = {os.path.basename(f)[:-5]: import_brep(f) for f in glob.glob(os.path.join(OUT, "brep", "*.brep"))}
 # install order (stage index): heat-sink subassembly, boards + board hardware + upper parts, harness (revE), lid + lid screws, feet + foot screws
-STAGES = [("heat-sink-sub", ("heat-sink", "gap-pads", "fans-", "fan-lead-gland", "tie-points", "standoff-studs")),
-          ("boards", ("board-", "copper-", "screws_M6", "standoffs-", "carrier-", "ring-lugs", "wires-", "input-", "vendor-", "usb", "hub-", "panel-")),
+STAGES = [("heat-sink-sub", ("heat-sink", "gap-pads", "fans-", "fan-lead-gland", "tie-points")),
+          ("boards", ("board-", "copper-", "screws_M6", "standoffs-", "standoff-sleeves", "heat-set-inserts-M3", "carrier-", "ring-lugs", "wires-", "input-", "vendor-", "usb", "hub-", "panel-")),
           ("harness", ("harness-",)),            # revE: the harness CPDM-HAR-200 goes in after every board / deck screw, before the lid
-          ("lid", ("lid", "heat-set-inserts")),
+          ("lid", ("lid", "heat-set-inserts-M4")),
           ("feet", ("heat-sink-foot",))]
 def stage_of_item(nm):
     if nm.startswith("heat-sink-foot"): return len(STAGES) - 1

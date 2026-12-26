@@ -1,4 +1,4 @@
-"""Check the one-board enclosure's 8 standoffs with a built-in stud (Dan N3 b, 2026-12-24) on a finished run. FAILS (exit 1) when
+"""Check the 8 male-female standoffs and the small-head screw of an enclosure (Dan N3 b, 2026-12-24; both boxes since 2026-12-25) on a finished run. FAILS (exit 1) when
 1) a hex can touch anything at ANY turn (it stops where the thread stops): a cylinder over the hex corners, full body height, against
    every other part; only the parts it clamps (PCB below, deck / carrier above) may touch, on its end faces;
 1b) bare hex comes nearer than 0.8 to a part on the board (IEC 60664-1 degree 3, damp dirt; the M6 terminals are live +12 V). The 6 long
@@ -7,10 +7,10 @@
    sleeve end as tight on the end chamfer; loose, the way under it is about 0.74 (docs/enclosure-v2c.md 7e). REPORTED, no
    fail: a corner under a sleeve that is cut short of the board (docs/enclosure-v2c.md 7e: trim it flush);
 1c) the small-head screw at board B H1: head and ring 0.8 from board parts and copper bars, thread, key access from above;
-2) the only solid overlap is not the stud in its own sink post (thread drawn at nominal diameter in a tap-drill hole);
-3) the stud gives less than 1.5 D of thread in the post, or runs past the tap;
-4) a nut driver cannot reach it from above when it is fitted (drawing step 5: only the sink group, the board, T5-T8 lugs are in).
-usage: $CAD_PY standoff_check_one.py <run>/F1   -> <run>/F1/standoffs.json
+2) the only solid overlap is not the stud in its own heat sink boss (thread drawn at nominal diameter in a tap-drill hole);
+3) the stud gives less than 1.5 D of thread in the boss, or runs past the tap;
+4) a nut driver cannot reach it from above when it is fitted (only the sink group, the boards, the hub and the T5-T8 lugs are in).
+usage: $CAD_PY standoff_check_v2c.py F1 | <run>/F1   -> <run>/F1/standoffs.json
 """
 import json
 import math
@@ -20,7 +20,7 @@ import sys
 from build123d import Plane, Solid, import_brep
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 
-OUT = sys.argv[1]
+OUT = sys.argv[1] if os.path.isdir(sys.argv[1]) else os.path.join(os.environ["RUN_DIR"], sys.argv[1])
 meta = json.load(open(os.path.join(OUT, "meta.json")))
 B = {n: import_brep(os.path.join(OUT, "brep", n.replace(" ", "_") + ".brep")) for n in meta["placements"]}
 ZB, ZT, TAP = meta["Z_BOT"], meta["Z_TOP"], 6.5
@@ -35,10 +35,13 @@ RING_D = {"A1 H1": 4.6, "A2 H1": 4.6, "B H1": 4.6}   # bare copper ring (no sold
 RING_AT = {"A1 H1": (118.216, -54.864), "A2 H1": (192.606, -54.864), "B H1": None}
 SMALL = "screws_SNSS-M3x8_board"
 fails, rows = [], []
-# the board is one item of many solids: the bare PCB (largest footprint) and one or more per part; only the parts count here
-SOL = [(o, o.bounding_box()) for n, o0 in B.items() if n.startswith("board-") for o in o0.solids()]
-PCB = max(SOL, key=lambda k: k[1].size.X * k[1].size.Y)[0]
-PARTS = [(o, q) for o, q in SOL if o is not PCB and q.max.Z > ZT + 0.02]
+# a board is one item of many solids: the bare PCB (its largest footprint) and one or more per part; only the parts count here (the 3-board box has three boards)
+PARTS = []
+for n, o0 in B.items():
+    if n.startswith("board-"):
+        sol_ = [(o, o.bounding_box()) for o in o0.solids()]
+        PCB = max(sol_, key=lambda k: k[1].size.X * k[1].size.Y)[0]
+        PARTS += [(o, q) for o, q in sol_ if o is not PCB and q.max.Z > ZT + 0.02]
 
 
 def dist(a, b):
@@ -63,7 +66,7 @@ for nm, (af, L, qty, above) in KINDS.items():
         if abs(b.max.Z - ZT - L) > 1e-3:
             fails.append(f"{at}: top at {b.max.Z:.3f}, not {ZT + L:.3f}")
         if not 4.5 <= thread <= TAP:
-            fails.append(f"{at}: {thread:.2f} thread in the post")
+            fails.append(f"{at}: {thread:.2f} thread in the boss")
         swept = Solid.make_cylinder(af / math.sqrt(3), L - 0.02, Plane(origin=(x, y, ZT + 0.01)))
         gap, near = min((dist(swept, o), n) for n, o in B.items() if n not in (nm, SLEEVE) and not n.startswith(("board-", above, "screws_ISO4762-M3")))
         close = [(o, q) for o, q in PARTS if q.min.X < x + 15 and q.max.X > x - 15 and q.min.Y < y + 15 and q.max.Y > y - 15]
@@ -113,7 +116,7 @@ for nm, (af, L, qty, above) in KINDS.items():
                             free, fn = dist(axis, piece) + 0.05, n
         if 2 * free < DRIVER_OD:
             fails.append(f"{at}: driver room dia {2 * free:.1f} ({fn}), {DRIVER_OD} wanted")
-        rows.append(dict(item=nm, at=[round(x, 3), round(y, 3)], thread_in_post=round(thread, 3), tap_left=round(TAP - thread, 3), hex_any_turn_gap=round(gap, 3),
+        rows.append(dict(item=nm, at=[round(x, 3), round(y, 3)], thread_in_boss=round(thread, 3), tap_left=round(TAP - thread, 3), hex_any_turn_gap=round(gap, 3),
                          nearest=near, bare_gap=round(comp, 3), board_part=part, sleeve_gap=None if slv is None else round(slv, 3), foot_gap=round(foot, 3), corner_if_sleeve_short=round(short, 3), overlaps=over, driver_free_dia=round(2 * free, 2), driver_limit=fn))
         print(rows[-1])
 json.dump(dict(rows=rows, fails=fails), open(os.path.join(OUT, "standoffs.json"), "w"), indent=1)
@@ -133,7 +136,7 @@ key = Solid.make_cylinder(2.25, 120.0, Plane(origin=(x, y, b.max.Z + 0.05)))
 block = [n for n, o in B.items() if n != SMALL and n.startswith(IN_BEFORE) and dist(key, o) < 0.05]
 over = {n: round(vol(s.intersect(o)), 2) for n, o in B.items() if n != SMALL and dist(s, o) < 1e-4}
 over = {n: v for n, v in over.items() if v > 1e-3}
-small = dict(at=[round(x, 3), round(y, 3)], head_dia=round(b.size.X, 2), head_gap=round(hg, 3), ring_gap=round(rgap, 3), nearest_other=others, thread_in_post=round(ZB - b.min.Z, 3), overlaps=over, key_blocked_by=block)
+small = dict(at=[round(x, 3), round(y, 3)], head_dia=round(b.size.X, 2), head_gap=round(hg, 3), ring_gap=round(rgap, 3), nearest_other=others, thread_in_boss=round(ZB - b.min.Z, 3), overlaps=over, key_blocked_by=block)
 print(small)
 if min(hg, rgap) < PART_GAP or others[0] < 0.5 or not 4.5 <= ZB - b.min.Z <= TAP or block or set(over) != {"heat-sink"}:
     fails.append(f"small-head screw: {small}")
