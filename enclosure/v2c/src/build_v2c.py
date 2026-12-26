@@ -167,6 +167,11 @@ part("CPDM-PCB-A", stepA, "Main board A (8 x 7.5 A outputs + inputs)", "dingoPDM
      "FR4 4-layer PCB assembly", "board", source="hardware/board-a/DingoPDM.kicad_pcb")
 part("CPDM-PCB-B", stepB, "Main board B (4 x 31 A + 4 x 15 A outputs)", "dingoPDM-Max derived, J6 as wire pads (a2b); KiCad hardware/board-b-max, STEP by export_boards.ps1",
      "FR4 4-layer PCB assembly", "board", source="hardware/board-b-max/dingoPDM-Max.kicad_pcb")
+# since 2026-11-24 the KiCad board carries J2's maker model too (hardware/input-board/Models/430451200.stp). J2 stays its own part here
+# (vendor-J2, below), so take it out of the board or it is in the box twice.
+_j2 = [s for s in stepI.solids() if s.bounding_box().max.Z > 8.0 and s.volume > 500]
+assert len(_j2) == 1 and abs(_j2[0].bounding_box().center().Y + 16.5) < 0.1, ("input board: J2 body", len(_j2))
+stepI = Compound([s for s in stepI.solids() if s.volume != _j2[0].volume or s.bounding_box().max.Z <= 8.0])
 part("CPDM-PCB-IN", stepI, "Input board (8 inputs)", "KiCad hardware/input-board, STEP by export_boards.ps1; J2 Molex 43045-1200 placed as its own part",
      "FR4 PCB assembly", "board", source="hardware/input-board/input-board.kicad_pcb")
 item("board-B", "CPDM-PCB-B", [L(X0["B"] + 37.846, -33.274, Z_BOT)], (0.1, 0.45, 0.15))
