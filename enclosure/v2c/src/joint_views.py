@@ -6,6 +6,7 @@ cutting line, and straight below each cut its section (DRAWING-RULES 46; Dan 202
 Cuts are capped solids; screws and the standoff are not cut. install() draws the sheet when the engine reaches its step sheets; the plugin is never edited."""
 import numpy as np
 from build123d import Compound, Location, Plane, Solid, Vector
+from step_views import MED
 
 
 def solids(r):
@@ -108,16 +109,17 @@ def sleeve_view(dwg, sh, inst, no, at, scale):
     it reads as a thin sleeve over the hex and not as a hex part of its own. at = the middle of the view on the page"""
     ST, SL = "standoffs-M3x25-MF", "standoff-sleeves-M3x25"; so = inst[ST][0].solids()[0]; c = so.bounding_box().center(); q = so.bounding_box(); slv = near(inst[SL], c.X, c.Y, 1.5)[0]; b = slv.bounding_box()
     quarter = lambda y: Solid.make_box(9, 9, b.size.Z + 2, Plane(origin=(c.X, y, b.min.Z - 1))); keep, = solids(slv - quarter(c.Y - 9)); wall, = solids(slv & quarter(c.Y + 0.01))
-    v = dwg.View(Compound([so, keep]), "front", scale); v.place(*at); v.draw(sh)
+    v = dwg.View(Compound([so, keep]), "front", scale); v.place(*at); k = len(sh.items); v.draw(sh)
+    sh.items[k:] = [(*i[:2], MED, *i[3:]) if i[0] == "pl" and i[2] == "vis" else i for i in sh.items[k:]]      # the usual 0.5 line would fill the thin wall
     hatch(sh, v, dwg.section_view(wall, "front", (c.X, c.Y + 0.02, 0), scale, "SLEEVE").hatches, 45, 0.5)
     x = v.bbox()[2] + 7
-    for words, pt in ((f"BARE HEX OF THE STANDOFF ({no(ST)})", (c.X + 2.0, c.Y, q.max.Z - 3)), (f"HEAT-SHRINK SLEEVE ({no(SL)}),\nTHIN, OVER THE HEX", (b.max.X, c.Y, b.center().Z)), ("STUD, PART OF THE STANDOFF", (c.X + 1.4, c.Y, q.min.Z + 3))):
+    for words, pt in ((f"BARE HEX OF THE STANDOFF ({no(ST)})", (c.X + 1.4, c.Y, q.max.Z - 3)), (f"HEAT-SHRINK SLEEVE ({no(SL)}),\nTHIN, OVER THE HEX", (b.max.X, c.Y, b.center().Z)), ("STUD, PART OF THE STANDOFF", (c.X + 1.4, c.Y, q.min.Z + 3))):
         dwg.leader(sh, v.P(pt), (x, v.P(pt)[1]), words, h=2.2, side=1)
-    sh.txt(x + 27, v.P((c.X, c.Y, q.min.Z))[1] + 1, f"ONE STANDOFF WITH ITS SLEEVE ON,\nSLEEVE CUT AWAY ON ONE SIDE\nSCALE {scale:g}:1", h=2.6, bold=True, va="top")
+    sh.txt(x + 1, v.P((c.X, c.Y, q.min.Z))[1] + 1, f"ONE STANDOFF WITH ITS SLEEVE ON,\nSLEEVE CUT AWAY ON ONE SIDE, SCALE {scale:g}:1", h=2.6, bold=True, ha="left", va="top")
 
 
 JOINTS = "joints"
-SLEEVE_AT, SLEEVE_SCALE = (226.0, 76.0), 2.0      # page place of the enlarged standoff: the free corner under the step view
+SLEEVE_AT, SLEEVE_SCALE = (226.0, 80.0), 2.0      # page place of the enlarged standoff: the free corner under the step view
 
 
 def group(no_):
