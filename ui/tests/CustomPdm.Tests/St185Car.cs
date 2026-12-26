@@ -10,7 +10,7 @@ namespace CustomPdm.Tests;
 // CAN-BUS-ID-ALLOCATION-TABLE.md, CAN-BUS-MASTER-DESIGN.md; read only) and of the 1992 EWD power source / headlight pages
 // (st185-celica-repair-manual @ 66b0f72, read only), written out in docs/st185-car-config.dummy.md.
 // Every load of the POWER / LOGIC / trunk boxes and of the kept OEM boxes that fits the 23 car outputs is on the PDM,
-// on an output rated for its st185 fuse (fusesize 2026-11-25); what fits no output stays on its OEM switch (OffThePdm).
+// on an output rated for its st185 fuse (fusesize 2026-11-25); what stays on its OEM switch or relay: OffThePdm.
 // Dan 2026-11-23 07:44: what the ECU controls and powers stays OFF the PDM entirely (fuel pump, EPS pump, radiator and
 // condenser fans, heater, A/C, ETB, throttle pedal, boost solenoid, injectors, coils): their relays and fuses are
 // unchanged, and the PDM needs no CAN frame from the ECU. The EFI main relay K-EFI stays a relay (the ECU's own power
@@ -38,13 +38,15 @@ public static class St185Car
     [
         new(1, "CAN-Lambda", PdmDeviceKind.Heater, 10, "K-ON relay (LOGIC M7) + LAM 10 A", LimitA: 10, InrushA: 15),
         new(3, "DRLs", PdmDeviceKind.LedLamp, 7.5, "K-DRL relay (LOGIC M8) + RLY-DRL (B5) + DRL 7.5 A"),
+        // Dan V1 = a (2026-12-25): the factory retract relay R8 (RTR 30 A) keeps running, stopping and braking the pop-up
+        // motors; the PDM only asks it to raise them with the DRLs, through the small relay K-POD (R8 pin 8 needs a ground,
+        // a PDM output only gives +12 V)
+        new(4, "DRL pop-up raise relay", PdmDeviceKind.Solenoid, 7.5, "K-POD's coil feed from DRL 7.5 A (K-POD, D1 / D2, R8 and RTR 30 A stay)"),
         new(7, "CSB3 switchboard", PdmDeviceKind.Module, 5, "CSB 5 A (BUS2-5)"),
         new(8, "Centre cluster", PdmDeviceKind.Module, 5, "DEV 5 A (BUS2-6)"),
         new(11, "Turn left", PdmDeviceKind.Lamp, 10, "OEM turn flasher + J/B No.1 TURN 10 A (hazard: HZ 15 A)", LimitA: 10),
         new(13, "Turn right", PdmDeviceKind.Lamp, 10, "OEM turn flasher + J/B No.1 TURN 10 A (hazard: HZ 15 A)", LimitA: 10),
         new(17, "Power windows", PdmDeviceKind.Motor, 30, "R/B No.2 power main relay (the 30 A POWER fuse stays: it feeds the door locks)", LimitA: 25, InrushA: 60),
-        new(18, "Pop-up LH", PdmDeviceKind.Motor, 30, "retract control relay R8 + RTR 30 A (AMI OUT-2) + K-POD (LOGIC M10) + D1 / D2"),
-        new(19, "Pop-up RH", PdmDeviceKind.Motor, 30, "retract control relay R8 + RTR 30 A (AMI OUT-2) + K-POD (LOGIC M10) + D1 / D2"),
         new(20, "Rear defogger", PdmDeviceKind.Heater, 30, "defogger relay + J/B No.1 DEFOGGER 30 A", LimitA: 20, InrushA: 30),
         new(21, "Low beams", PdmDeviceKind.LedLamp, 15, "K-HL relay (LOGIC M1) + HL 15 A"),
         new(22, "High beams", PdmDeviceKind.LedLamp, 15, "K-HR relay (LOGIC M2) + HR 15 A"),
@@ -57,12 +59,12 @@ public static class St185Car
     // (docs/firmware-pin-map.md: OUT1+2 U8, OUT3+4 U11, OUT5+6 U10, OUT7+8 U13)
     public static readonly (int Primary, int Follower)[] Pairs = [(1, 2), (11, 12), (13, 14)];
 
-    // st185 circuits that stay on their OEM switch / relay and fuse: no PDM output is rated for their fuse (A pairs 12.5 A
-    // < 15 / 20 A; the four 15 A and four 31 A board B outputs are full) and the stock st185 way has no relay coil to drive
-    // (the switch carries the load current); the harness cost study (ADR-2026-11-23-harness-cost) found these moves
-    // (M8-M10) only add wire.
+    // st185 circuits that stay on their OEM switch / relay and fuse: the stock st185 way has no relay coil to drive (the
+    // switch carries the load current) and the harness cost study (ADR-2026-11-23-harness-cost) found these moves (M8-M10)
+    // only add wire. B OUT2 / OUT3 (31 A) are rated for them and free since the pop-up motors left (ADR-2026-12-25-popups-factory-relay).
     public static readonly (string Name, double St185FuseA, string StaysOn)[] OffThePdm =
     [
+        ("Pop-up motors", 30, "factory retract relay R8 on RTR 30 A: it stops each motor at its own end contact and brakes it"),
         ("Stop lamps", 15, "stop lamp switch on J/B No.1 STOP 15 A"),
         ("Back-up lamps", 15, "back-up switch on J/B No.1 GAUGE 15 A"),
         ("Wipers (slow / fast)", 20, "OEM wiper switch / relay on J/B No.1 WIPER 20 A"),
@@ -81,13 +83,7 @@ public static class St185Car
         new(9, "Hazard switch", true, "hazard switch H5 to ground", Wake: true),
         new(10, "Turn right", true, "turn switch RIGHT to ground"),
         new(16, "Ignition (IG2)", false, "B-O J/B1 1H-7 IGN (live at ON and ST), 12 V = on", Wake: true),
-        // the pop-up limit contacts are on B, the motors' board (PdmFunctions.SetPopUps: the stop must not wait for CAN)
-        new(17, "Pop-up LH at top", true, "retract motor LH up limit contact (TO CHECK on the bench: closed to ground at the top)"),
-        new(18, "Pop-up LH at bottom", true, "retract motor LH down limit contact (TO CHECK: closed to ground at the bottom)"),
-        new(19, "Pop-up RH at top", true, "retract motor RH up limit contact (TO CHECK: closed to ground at the top)"),
-        new(20, "Pop-up RH at bottom", true, "retract motor RH down limit contact (TO CHECK: closed to ground at the bottom)"),
         new(22, "Rear defogger switch", true, "defogger push switch to ground (a press toggles)", Latched: true),
-        new(23, "Light switch OFF (pods down)", true, "light control switch OFF contact (was the retract relay R8 'down' input) to ground"),
     ];
 
     public static Load LoadOf(int n) => Loads.Single(l => l.Number == n);
@@ -96,6 +92,7 @@ public static class St185Car
     [
         (1, PdmTriggerSpec.Input(PdmTerm.In(Ignition))),                                     // CAN-Lambda, as K-ON (IG)
         (3, PdmTriggerSpec.Logic(PdmLogicOp.And, PdmTerm.In(3), PdmTerm.In(EfiMain), PdmTerm.In(1, true))),  // as K-DRL + RLY-DRL, Bus 2
+        (4, PdmTriggerSpec.Logic(PdmLogicOp.And, PdmTerm.In(3), PdmTerm.In(EfiMain))),      // DRL switch, only with the key on (as K-POD)
         (7, PdmTriggerSpec.Input(PdmTerm.In(EfiMain))),
         (8, PdmTriggerSpec.Input(PdmTerm.In(EfiMain))),
         (17, PdmTriggerSpec.Input(PdmTerm.In(Ignition))),                                    // as the power main relay (IG)
@@ -178,8 +175,6 @@ public static class St185Car
         Ok(PdmFunctions.SetTurn(v, new PdmTurnSpec(11, 13, PdmTerm.In(8), PdmTerm.In(10), PdmTerm.In(Hazard))), "turn signals");
         var shed = Shed(v);
         Ok(PdmTriggers.Set(v, 20, PdmTriggerSpec.Logic(PdmLogicOp.And, PdmTerm.In(22), PdmTerm.In(Ignition), PdmTerm.Of(shed, true))), "output 20 trigger");
-        // pop-ups on B studs (PdmFunctions.SetPopUps): the PDM does what the stalk and the retract relay R8 did
-        Ok(PdmFunctions.SetPopUps(v, new PdmPopUpSpec(18, 19, PdmTerm.In(1), PdmTerm.In(23), 17, 18, 19, 20, PdmTerm.In(3), PdmTerm.In(EfiMain))), "pop-ups");
         foreach (var l in Loads)
         {
             Ok(PdmPresets.Apply(v, l.Number, l.Kind), $"output {l.Number} preset");

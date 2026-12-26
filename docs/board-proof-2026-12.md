@@ -52,7 +52,7 @@ plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows ar
 | PC tool | all screens against the simulated boards and the new firmware (re-run) | Pass, 487 of 487 tests | a real USB-CAN adapter |
 | Fan, box and wiring | not part of this review | The released boxes cannot be closed (enclosure thread, 2026-12-24) | - |
 
-**Not proven:** the pop-up headlight part of the car simulation. Its end switches are modelled the wrong way round (question V1).
+**Pop-up headlights:** the factory relay runs the motors (Dan V1 = a, 2026-12-25), so nothing on the PDM has to stop or brake them. The one output that asks for the raise is an ordinary output, checked in the car simulation.
 
 ## Values that are assumed, not known
 

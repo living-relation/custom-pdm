@@ -94,7 +94,7 @@ public static class PdmPresets
             "coil: current rises with L / R, no inrush above steady (2 x margin); st185 ACC fuse 10 A; open-load 1 A; off at loss"),
         new(PdmDeviceKind.Solenoid, "Solenoid / valve", 5, 2, 100, 50, false, 1000, 3, 1000, 0, 500, PdmLinkLoss.Off,
             "coil (as the clutch); off at loss"),
-        new(PdmDeviceKind.Motor, "Motor (wiper / pop-up)", 15, 4, 500, 100, false, 1000, 3, 2000, 0, 500, PdmLinkLoss.Off,
+        new(PdmDeviceKind.Motor, "Motor", 15, 4, 500, 100, false, 1000, 3, 2000, 0, 500, PdmLinkLoss.Off,
             "motor (3-5 x, HP Academy); st185 wiper run under 15 A; no soft start (park timing); off at loss"),
         new(PdmDeviceKind.Heater, "Heater / resistive", double.MaxValue, 1.5, 500, 100, false, 1000, 3, 1000, 0, 500, PdmLinkLoss.Off,
             "resistive: I = V / R (HP Academy), cold element a little higher; off at loss"),

@@ -34,7 +34,7 @@
   | Horn | 15 A | 3 / 200 | 50 | no | 3 / 1 s | off | off | electromechanical (HP Academy electromotive); st185 horn fuse 15 A |
   | A/C clutch | 10 A | 2 / 200 | 50 | no | 3 / 1 s | 1 A | off | coil: current rises with L / R, no inrush above steady (margin 2 x); st185 ACC 10 A |
   | Solenoid / valve | 5 A | 2 / 100 | 50 | no | 3 / 1 s | off | off | coil (as the clutch) |
-  | Motor (wiper / pop-up) | 15 A | 4 / 500 | 100 | no (park timing) | 3 / 2 s | off | off | motor (HP Academy); st185 wiper run under 15 A |
+  | Motor | 15 A | 4 / 500 | 100 | no (park timing) | 3 / 2 s | off | off | motor (HP Academy); st185 wiper run under 15 A |
   | Heater / resistive | rating | 1.5 / 500 | 100 | no | 3 / 1 s | off | off | I = V / R (HP Academy resistive loads) |
   | ECU / module feed | 5 A | 2 / 100 | 50 | no | 5 / 1 s | off | hold | small inrush (HP Academy); st185 module fuses 5 A |
   | Tachometer output | 1 A | 2 / 100 | 50 | no | 3 / 1 s | off | off | signal to a gauge: pull-down at the gauge; a 0-5 V input needs a 4.7 k series resistor + 5.1 V zener; frequency from RPM in PWM |

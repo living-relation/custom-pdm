@@ -7,8 +7,8 @@ ui/examples/st185-car.dummy.json written by Write All exactly as the app writes 
 (firmware/sim/data/st185-car.params.dummy.tsv, made and checked by ui/tests St185CarTests).
 
 Script: parked (auto sleep by itself), key on (wake on the ignition input), ECU boot, crank (6 V dip), idle, power
-windows, tail / head / high / flash, DRL with the pods up, pop-ups up and down (the motors on board B studs and their
-limit contacts modelled), turn signals and hazard (each on a board A output pair), horn, rear defogger (push on /
+windows, tail / head / high / flash, DRL and the pop-up raise relay (Dan V1 = a, 2026-12-25: the factory retract relay
+runs, stops and brakes the pop-up motors, so they are not modelled here), turn signals and hazard (each on a board A output pair), horn, rear defogger (push on /
 push off), night rain with every load on (current export for the thermal model), the ECU's CAN
 silent while driving (nothing on the PDM changes), low battery with the engine off (defogger shed after 30 s, nothing
 ECU-held), key off with the ECU's after-run hold (a low battery during the hold: nothing shed, no mute, no sleep), ECU
@@ -17,8 +17,7 @@ hazard switch), sleep again.
 
 Ground truth: every PROFET IN pin of the 24 outputs, every 1 ms, against an independent logic model written from the
 car map's own words (docs/st185-car-config.dummy.md, the /pdm trigger texts in St185CarTests) - not from the firmware.
-A pin may differ from the model only inside the latency window of a change; every change is timed. The pop-up motors
-are checked by their mechanical model (position, limit contacts). fusesize (2026-11-25): every output is rated for its
+A pin may differ from the model only inside the latency window of a change; every change is timed. fusesize (2026-11-25): every output is rated for its
 circuit's st185 fuse; the 10 A circuits (turn signals, CAN-Lambda) run on firmware output pairs (a follower copies its
 primary, the primary reports the sum): each follower pin is checked against its primary every 1 ms. Stop lamps,
 back-up lamps, wipers and washer stay on their OEM switches (no output rated for their 15 / 20 A fuses).
@@ -77,7 +76,7 @@ def _mut():
         ('A1', 'input[4].invert', 0, 'horn switch not inverted (horns on with the button released)'),
         ('B', 'output[1].input', 1, 'power windows always on (not with the key)'),
         ('A1', 'output[7].input', 1, 'CSB3 always on (does not follow the EFI main relay)'),
-        ('B', 'input[3].invert', 0, 'pop-up LH top limit contact not inverted'),
+        ('A1', 'output[3].input', 1, 'pop-up raise relay always on (not with the DRL switch and the key)'),
         ('A2', pfind('A2', r'flasher\[\d+\]\.onTime', 350), 500, 'turn signal on time 350 -> 500 ms'),
         ('A1', 'device.muteCanTxInput', 1, 'A1 mutes its CAN TX whatever the key / ECU hold'),
         ('A2', 'output[4].primaryOutput', -1, 'turn left follower unpaired (half the lamp current path dead)'),
@@ -118,10 +117,10 @@ OUT = {g: (BOARDS[(g - 1) // 8], (g - 1) % 8) for g in range(1, 25)}
 LOADS = {
     1: ('CAN-Lambda C', 8.1, 1.5, 0.1, 'electronic', (0, 1e-6)),
     3: ('DRLs A (A34 0.5 A)', 0.5, 3.0, 0.005, 'electronic', (0, 0)),
+    4: ('Pop-up raise relay coil A (K-POD)', 0.15, 1.0, 0.0, 'coil', (0.2, 0.5)),
     7: ('CSB3 A', 2.0, 3.0, 0.01, 'electronic', (0, 0)), 8: ('Centre cluster A', 1.5, 3.0, 0.01, 'electronic', (0, 0)),
     11: ('Turn L A (2 x 21 W + LED lead)', 3.3, 8.0, 0.02, 'lamp', (0, 0)), 13: ('Turn R A', 3.3, 8.0, 0.02, 'lamp', (0, 0)),
     17: ('Power windows A (one window moving 10 A; switches 0.05 A)', 10.0, 2.0, 0.3, 'motor', (0.3e-3, 1.0e-3)),
-    18: ('Pop-up motor LH A', 5.0, 4.0, 0.3, 'motor', (0.3e-3, 1.0e-3)), 19: ('Pop-up motor RH A', 5.0, 4.0, 0.3, 'motor', (0.3e-3, 1.0e-3)),
     20: ('Rear defogger A (about 200 W grid)', 15.0, 1.3, 1.0, 'lamp', (0, 0)),
     21: ('Low beams (LED) C', 2.0, 3.0, 0.01, 'electronic', (0, 0)), 22: ('High beams + dash LED C', 2.5, 3.0, 0.01, 'electronic', (0, 0)),
     23: ('Horn pair C', 5.0, 1.0, 0.0, 'coil', (5e-3, 30e-3)),
@@ -191,7 +190,7 @@ bus.add(tool, carn, *B.values())
 
 # ------------------------------------------------------------------ inputs: the wires (PDM input number -> board, index)
 def where(n): return ('A1', n - 1) if n <= 7 else ('A2', n - 8) if n <= 14 else ('B', n - 15)
-GND_ACTIVE = {1, 2, 3, 4, 7, 8, 9, 10, 17, 18, 19, 20, 22, 23}   # IN5 / IN16: 12 V; IN6, IN11-15, IN21, IN24 free
+GND_ACTIVE = {1, 2, 3, 4, 7, 8, 9, 10, 22}   # IN5 / IN16: 12 V; IN6, IN11-15, IN17-21, IN23, IN24 free
 WAKE = {2, 5, 7, 9, 16}                                            # St185Car.Switches Wake
 LEVEL = {}
 def wire(n, on):
@@ -205,21 +204,7 @@ def wire(n, on):
     if LEVEL.get(n) != bool(on) and B[k].flags()['asleep'] and B[k].model['inputs'][i][0] in ps.exti_lines(B[k]).values(): wake_req.add(k)
     LEVEL[n] = bool(on)
 
-# ------------------------------------------------------------------ mechanical model: pop-up motors
-class Pod:
-    """A one-way crank motor: half a turn (1.0 s, ASSUMED) from bottom (0.0) to top (0.5) and on to bottom (1.0 = 0).
-    Its limit contacts close to ground at the top (0.47-0.53) and at the bottom (0.97-0.03) (TO CHECK on the bench)."""
-    HALF_S = 1.0
-    def __init__(s, g, top, bottom): s.g, s.top, s.bottom = g, top, bottom; s.pos = 0.0; s.runs = []; s.was = False
-    def at_top(s): return 0.47 <= s.pos % 1.0 <= 0.53
-    def at_bottom(s): p = s.pos % 1.0; return p <= 0.03 or p >= 0.97
-    def step(s, on, t):
-        if on: s.pos += 0.5 / (s.HALF_S * 1000.0)
-        if on and not s.was: s.runs.append([t, None])
-        if not on and s.was and s.runs: s.runs[-1][1] = t
-        s.was = on
-        wire(s.top, s.at_top()); wire(s.bottom, s.at_bottom())
-PODS = [Pod(18, 17, 18), Pod(19, 19, 20)]            # motors on B OUT2 / OUT3, limit contacts on B IN3-6 (IN17-20)
+# ------------------------------------------------------------------ loads and pins
 LD = {g: Load(LOADS[g]) for g in LOADS}
 PIN = {g: 0 for g in OUT}; EDGES = {g: [] for g in OUT}; IMOD = {g: 0.0 for g in OUT}; OHMS = {}
 def now_ms(): return bus.now / 1000.0
@@ -252,11 +237,11 @@ def tail(): return S['light'] in ('tail', 'head')
 def hi(): return (S['high'] and S['light'] == 'head') or S['flash']   # R-W: dimmer HIGH (with HEAD) or FLASH
 def logic():
     E = {g: 0 for g in OUT}
-    E[18] = E[19] = 'free'                                              # pop-ups: the motor model checks them
     a1, a2, b = S['awake']['A1'], S['awake']['A2'], S['awake']['B']
     if a1:
         E[1] = int(S['ign']) if heard('A1', 'B') else 0                 # IN16 over CAN, off at loss: CAN-Lambda (pair 1 + 2)
         E[3] = int(S['drl'] and S['efi'] and not head())                # IN3 AND IN5 AND NOT IN1 (DRL off with the head lamps)
+        E[4] = int(S['drl'] and S['efi'])                               # IN3 AND IN5: pop-up raise relay, head lamps on or off
         E[7] = E[8] = int(S['efi'])                                     # IN5: the EFI main relay (Bus 2)
     if a2:
         E[11] = 'flash' if (S['turnL'] or S['hazard']) else 0           # pair 11 + 12
@@ -281,7 +266,7 @@ def expect(g, v, lo, hi_, grace=0):
     if e['v'] == v and not e['pend']: return
     if e['pend'] and e['v'] == v: return
     if e['pend'] and v == e['old']: e.update(v=v, pend=False, hit=now_ms()); return
-    e.update(old=e['v'], v=v, t=now_ms(), lo=lo, hi=hi_, grace=grace, pend=v not in ('flash', 'free') and e['v'] != v, hit=now_ms())
+    e.update(old=e['v'], v=v, t=now_ms(), lo=lo, hi=hi_, grace=grace, pend=v != 'flash' and e['v'] != v, hit=now_ms())
 def update(lat=None):
     E = logic()
     for g, v in E.items():
@@ -291,7 +276,7 @@ def check_pins():
     t = now_ms()
     for g, e in EXP.items():
         v = e['v']
-        if v in ('flash', 'free'): continue
+        if v == 'flash': continue
         p = PIN[g]
         if e['pend']:
             if p == v:
@@ -334,7 +319,6 @@ def tick():
         if B[OUT[p_][0]].powered and PIN[f] != PIN[p_]:
             PAIR_RUN[f] = PAIR_RUN.get(f, 0) + 1; PAIR_MAX[f] = max(PAIR_MAX.get(f, 0), PAIR_RUN[f])
         else: PAIR_RUN[f] = 0
-    for p in PODS: p.step(PIN[p.g], t)
     update_loads()
     check_pins()
     for g, (k, o) in OUT.items():
@@ -377,7 +361,7 @@ def light(pos=None, flash=None, high=None, lat=None):
     if pos is not None: S['light'] = pos
     if flash is not None: S['flash'] = flash
     if high is not None: S['high'] = high
-    wire(1, head()); wire(2, hi()); wire(7, tail()); wire(23, S['light'] == 'off')
+    wire(1, head()); wire(2, hi()); wire(7, tail())
     update(lat)
 def set_vbat(v):
     S['vbat'] = v
@@ -385,8 +369,6 @@ def set_vbat(v):
 def ecu_power(on):
     """the Link ECU: K-EFI (its own main relay on Aux 6, A1 IN5 reads its output) and the car's CAN traffic, together"""
     S['efi'] = on; wire(5, on); carn.powered = bool(on); update()
-def pods_at(where_):
-    return all((p.at_top() if where_ == 'top' else p.at_bottom()) for p in PODS) and not PIN[18] and not PIN[19]
 
 # ================================================================== 0. the car config onto three fresh boards
 phase('load the ST185 car config (Write All + Burn, as the app)')
@@ -409,7 +391,6 @@ for k, b in B.items():
 tool.powered = False                                               # the PC goes away: nothing else on the bus
 for n in range(1, 25): wire(n, False)
 light('off')
-for p in PODS: p.step(False, 0)
 
 # ================================================================== 1. parked: auto sleep by itself
 phase('parked, key off: auto sleep')
@@ -442,30 +423,21 @@ phase('idle: power windows')
 S['win'] = 1; update(); run(2500); S['win'] = 0; update(); run(500)
 phase_ok('idle: power windows')
 
-# ================================================================== 5. lights and pop-ups
-phase('lights and pop-ups')
+# ================================================================== 5. lights and pop-up raise
+phase('lights and pop-up raise')
 PT = {}
-def pods_wait(where_, ms=2500):
-    t0 = now_ms()
-    for _ in range(ms):
-        tick()
-        if pods_at(where_): break
-    return round(now_ms() - t0)
-light('tail'); run(500)
-PT['tail: pods stay down'] = pods_at('bottom')
-sw('drl', 1); PT['DRL + key: pods up ms'] = pods_wait('top'); run(300)
-PT['DRLs on with the pods up'] = bool(PIN[3])
-light('head'); run(500); PT['head: low on, DRL off'] = bool(PIN[1]) and not PIN[3] and pods_at('top')
+light('tail'); run(500); PT['tail: no raise'] = not PIN[4]
+t0 = now_ms(); sw('drl', 1); run(500); e4 = edges_in(4, t0, now_ms())
+PT['DRL + key: raise relay on ms'] = round(e4[0][0] - t0, 1) if e4 else None
+PT['DRLs on, raise relay on'] = bool(PIN[3] and PIN[4])
+light('head'); run(500); PT['head: low on, DRL off, raise relay stays on'] = bool(PIN[21] and not PIN[3] and PIN[4])
 light(high=1); run(500); light(high=0); run(300)
-light('off'); run(1500); PT['OFF with DRL on: pods stay up'] = pods_at('top')
-sw('drl', 0); PT['OFF, DRL off: pods down ms'] = pods_wait('bottom'); run(300)
-light(flash=1); PT['flash at OFF: pods up ms'] = pods_wait('top'); run(300); light(flash=0); PT['flash released: down ms'] = pods_wait('bottom'); run(500)
-phase_ok('lights and pop-ups')
-runs = [(round(b_ - a_)) for p in PODS for a_, b_ in p.runs if b_]
-check('pop-ups: up on DRL + key and on head / flash, down at OFF only when nothing asks up; each motor stops at its own limit contact '
-      '(half turn 1.0 s + up to 40 ms), both in step', PT['tail: pods stay down'] and PT['DRLs on with the pods up'] and PT['head: low on, DRL off']
-      and PT['OFF with DRL on: pods stay up'] and all(900 <= x <= 1060 for x in runs) and all(v <= 1200 for k, v in PT.items() if k.endswith('ms')),
-      dict(PT, runs_ms=runs))
+light('off'); run(1500); PT['OFF with DRL on: raise relay stays on'] = bool(PIN[4])
+sw('drl', 0); run(300); PT['OFF, DRL off: raise relay off'] = not PIN[4]
+light(flash=1); run(500); PT['flash: low on, no raise (the stalk works the factory relay itself)'] = bool(PIN[21] and not PIN[4]); light(flash=0); run(500)
+phase_ok('lights and pop-up raise')
+check('pop-up raise relay (an ordinary output): on with the DRL switch and the key within 32 ms, whatever the head lamps do; off with the DRL switch',
+      all(PT.values()) and PT['DRL + key: raise relay on ms'] <= 32, PT)
 
 # ================================================================== 6. turn signals, hazard
 phase('turn signals + hazard')
@@ -506,7 +478,7 @@ steady = [g for g in OUT if g not in (11, 12, 13, 14) and before[g] != PIN[g]]
 check('ECU CAN silent 3 s while driving (the ECU keeps its relays): no PDM output changes (the PDM reads no ECU frame), no fault',
       not steady and len(FAULTS) == f0, (steady, FAULTS[f0:f0 + 3]))
 S['win'] = 0; light(high=0); run(2500)
-sw('defog_sw', 1); run(200); sw('defog_sw', 0); light('off'); pods_wait('bottom'); run(500)
+sw('defog_sw', 1); run(200); sw('defog_sw', 0); light('off'); run(1500)
 
 # ================================================================== 12. low battery, engine off, key on
 phase('low battery, engine off')
@@ -523,7 +495,7 @@ sw('defog_sw', 1); run(200); sw('defog_sw', 0); run(500)
 
 # ================================================================== 13. key off: ECU after-run hold, low battery during it, release
 phase('key off: ECU after-run hold')
-sw('drl', 1); run(1500)                                               # DRLs on (Bus 2): they follow the ECU's hold too
+sw('drl', 1); run(1500)                                               # DRLs + pop-up raise relay on (Bus 2): they follow the ECU's hold too
 t_off = now_ms(); f0 = len(FAULTS); S['ign'] = 0; wire(16, 0); update()
 run(2000); set_vbat(11.5); update(); run(SHED_MS + 5000)              # the ECU holds K-EFI 37 s (ETB park, its fans on its own relays), the battery sags
 hold_ok = PIN[7] and PIN[8] and PIN[3] and not any(MUTED.values()) and not ASLEEP_AT
