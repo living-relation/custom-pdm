@@ -4,7 +4,7 @@ components; every component carries its part number + description). Dan 2026-11-
 the same designs (no per-rev folders, copies or rev letters in names) and every reference points at the newest version.
 Fasteners (Dan 2026-11-20): screws / set screws that SR Fasteners offers are NOT part designs: they are placed with Dan's SR
 Fasteners code (SRFastener/fastener_place.place_stack) inside the subassembly / top assembly as local bodies, on hole edges
-found in code from the build's screw list (meta.json "screws": head-seat point + axis) and the set-screw placements. The STEP
+found in code from the build's screw list (meta.json "screws": head-seat point + axis). The STEP
 and BOM already carry the SR Fasteners part numbers (sr_fasteners.py); meta.json "sr_fasteners" gives each one's family, size,
 length and finish, so Fusion places exactly the part the BOM names.
 Fasteners SR lacks (M6 stud S6X20FSS, standoffs, inserts) stay linked part designs.
@@ -16,7 +16,7 @@ Each step is resumable and kept short (MCP calls time out at about 80 s):
     set_props(st)           # repeat until 0 left: PN + description on every part design
     build_harness(st)       # repeat until 0 left: revE harness design CPDM-HAR-200, native round wires from check/harness_paths.json
     build_subassembly(st)   # repeat until 0 left: heat-sink subassembly design (linked sink, gap pads, fans, tie mounts)
-    sr_place(st, sub=True)  # repeat until 0 left: SR fan screws, tie-mount screws, set-screw studs in the subassembly
+    sr_place(st, sub=True)  # repeat until 0 left: SR fan screws and tie-mount screws in the subassembly
     build_assembly(st)      # repeat until 0 left: top assembly = subassembly + every other linked part
     sr_place(st, sub=False) # repeat until 0 left: every other SR screw in the top assembly
     check_refs(st); compare_tree(st)   # [] = newest versions only; Fusion tree == STEP tree (SR local bodies allowed)
@@ -47,7 +47,7 @@ IDS = globals().get("IDS") or os.path.join(REL, "fusion_designs.json")
 SR_HOME = globals().get("SR_HOME") or r"C:\Users\Administrator\Projects\active\sr-tools"   # sr-tools checkout (set SR_HOME before exec on another PC)
 SR_PN = {}                                                       # SR part number -> family / size / L / finish (meta.json "sr_fasteners", filled by load())
 SR_FAM = {"4762": "SSH-M", "7380": "SBH-M"}
-MATERIAL = {"24294": "Stainless Steel", "005.13.908": "Stainless Steel", "SNSS-M3-8-SD": "Stainless Steel", "HSTTK25-48-Q": "Plastic, Transparent"}
+MATERIAL = {"24294": "Stainless Steel", "005.13.908": "Stainless Steel", "SNSS-M3-8-SD": "Stainless Steel", "HSTTK25-48-Q": "Plastic, Transparent", "RX-M3x5.7": "Brass"}
 # Fusion Material Library entry a NEW part design gets (CAD-RULES 27: nearest one, the library has no 1.4305, SUSXM7 or PVDF); the real
 # material is the BOM's: in the description and in the root component's attribute custompdm / material
 HARNESS = "CPDM-HAR-200"                                         # built natively (build_harness), not uploaded from its STEP
@@ -251,7 +251,7 @@ def _design(st, name, pn, desc, folder=None):
     return doc, rc
 def _linked(rc): return sum(1 for i in range(rc.occurrences.count) if rc.occurrences.item(i).isReferencedComponent)
 def _places(st, items):
-    """linked-part placements [(pn, m)]; SR-standing PNs (screws, set-screw studs) are SR bodies (sr_place), not linked parts.
+    """linked-part placements [(pn, m)]; SR-standing PNs (screws) are SR bodies (sr_place), not linked parts.
     Picked by PN, not by name: the DIN 976 rod placement is named screws_M6_stud_20_* but is a linked part design."""
     return [(st["meta"]["placements"][nm]["pn"], m) for nm in items if st["meta"]["placements"][nm]["pn"] not in SR_PN
             for m in st["meta"]["placements"][nm]["m"]]
@@ -419,19 +419,12 @@ def _sr():
     from SRFastener import fastener_place as fp, fastener_core as fc
     return fp, fc, fc.load_catalog()
 def sr_jobs(st, sub):
-    """[(key, family, size, L, at_mm, axis, off_mm)]: sub=True -> fan + tie screws and the set-screw studs (heat-sink
-    subassembly), sub=False -> every other screw (top assembly). Set screws: SR origin = top face, so off = top above the boss face."""
+    """[(key, family, size, L, at_mm, axis, off_mm)]: sub=True -> fan + tie screws (heat-sink subassembly), sub=False -> every
+    other screw (top assembly)."""
     m = st["meta"]; jobs = []
     for i, s in enumerate(m["screws"]):
         if (s.get("grp") in ("fan", "tie")) != sub: continue
         jobs.append((f"screw{i}", SR_FAM[s.get("fam", "4762")], s["size"], float(s["L"]), s["at"], s["axis"], 0.0))
-    if sub:
-        for nm, pl in m["placements"].items():
-            if not nm.startswith("standoff-studs-"): continue
-            s_ = SR_PN[pl["pn"]]; size, L = s_["size"], s_["L"]; zmin = st["geom"][pl["pn"]]["bbox"][2]
-            for j, mm in enumerate(pl["m"]):
-                top = mm[11] + zmin + L                                      # set-screw top face (world z, mm)
-                jobs.append((f"{nm}#{j}", "SSC-M", size, L, [mm[3], mm[7], m["Z_BOT"]], [0.0, 0.0, 1.0], round(top - m["Z_BOT"], 4)))
     return jobs
 def _hole_edge(des, at_mm, axis, d_mm, L_mm, tol_cm=0.01):
     """the bolt-hole edge for a screw whose head seats at at_mm: a circular edge on the screw axis (within 0.1 mm), normal

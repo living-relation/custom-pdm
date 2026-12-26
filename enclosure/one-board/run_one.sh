@@ -28,7 +28,9 @@ grep -E 'head rule|lug_' "$L/lugcheck_v2c_F1.log"; tail -3 "$L/bomcheck_v2c_F1.l
 # 3) nothing but the boards differs from the 3-board enclosure: BASE = a finished 3-board run folder of the same source (<RUN_DIR>/F1)
 if [ -n "${BASE:-}" ]; then "$CAD_PY" "$SCR/one/compare_outside.py" "$BASE" "$RUN_DIR/F1" > "$L/compare_outside_F1.log" 2>&1; echo "rc=$?" >> "$L/compare_outside_F1.log"; grep -a 'compared\|largest\|FAIL\|fails\|rc=' "$L/compare_outside_F1.log"; fi
 # 3b) the standoffs with a built-in stud (Dan N3 b): hex at any turn, thread in the post, overlaps, driver room
-"$CAD_PY" "$SCR/one/standoff_check_one.py" "$RUN_DIR/F1" > "$L/standoff_check_F1.log" 2>&1; echo "rc=$?" >> "$L/standoff_check_F1.log"; grep -a 'FAIL\|fails\|Error\|rc=' "$L/standoff_check_F1.log"
+"$CAD_PY" "$SCR/src/standoff_check_v2c.py" "$RUN_DIR/F1" > "$L/standoff_check_F1.log" 2>&1; echo "rc=$?" >> "$L/standoff_check_F1.log"; grep -a 'FAIL\|fails\|Error\|rc=' "$L/standoff_check_F1.log"
+# 3b2) every screw, stud, standoff and insert has a thread to go into and a seat to stand on; every hole is whole, with wall round it
+( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" fastener_check_v2c.py F1 "$RUN_DIR" ) > "$L/fastener_check_F1.log" 2>&1; echo "rc=$?" >> "$L/fastener_check_F1.log"; grep -a '^FAIL\|^KNOWN\|^fasteners\|Error\|rc=' "$L/fastener_check_F1.log"
 # 3c) the build order (storyboard_v2c.py): every part goes in along its path, every screw can be reached. The drawing refuses a run that has not passed.
 ( cd "$SCR/src" && PYTHONPATH="$SCR/src" "$CAD_PY" order_check_v2c.py F1 "$RUN_DIR" ) > "$L/order_check_F1.log" 2>&1; echo "rc=$?" >> "$L/order_check_F1.log"; grep -a '^HIT\|^TOOL\|^assembly order\|Error\|rc=' "$L/order_check_F1.log"
 "$CAD_PY" "$SCR/src/bar_drop_v2c.py" "$RUN_DIR/F1/xref/Parts" > "$L/bar_drop_F1.log" 2>&1; grep -a 'drop' "$L/bar_drop_F1.log"

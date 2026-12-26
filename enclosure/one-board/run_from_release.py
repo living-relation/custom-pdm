@@ -38,7 +38,7 @@ NAMES = {
     "3240083": lambda x, y, z: "ring-lugs-T5-8" if z < 12 else "ring-lugs-OUT1-4", "CPDM-HAR-201": "wires-OUT1-4-10AWG", "CPDM-ENC-103": "input-deck",
     "CPDM-HAR-200": "harness-CPDM-HAR-200", "43025-1200": "microfit-housings-43025-1200", "GHR-12V-S": "gh-housings-GHR-12V-S",
     "D-436-37": "splices-CAN-D-436-37", "GENERIC-SOLDER-SPLICE": "splices-fan-solder", "RNF-100-3-16-0-SP": "fan-lead-sleeve",
-    "CPDM-ENC-102": "lid", "RX-M4x8.1": "heat-set-inserts-M4", "SNSS-M3-8-SD": "screws_SNSS-M3x8_board",
+    "CPDM-ENC-102": "lid", "RX-M4x8.1": "heat-set-inserts-M4", "RX-M3x5.7": "heat-set-inserts-M3-deck", "SNSS-M3-8-SD": "screws_SNSS-M3x8_board",
     "SSH-M3-0.5 x 12" + SR: "screws_ISO4762-M3x12_feet", "SSH-M3-0.5 x 16" + SR: "screws_ISO4762-M3x16_fan", "SSH-M2.5-0.45 x 12" + SR: "screws_ISO4762-M2.5x12_hub",
     "SSH-M6-1 x 10" + SR: "screws_ISO4762-M6x10", "SSH-M6-1 x 14" + SR: "screws_ISO4762-M6x14", "SSH-M4-0.7 x 8" + SR: "screws_ISO4762-M4x8",
     "SSH-M3-0.5 x 6" + SR: "screws_ISO4762-M3x6", "SSH-M4-0.7 x 6" + SR: "screws_ISO4762-M4x6", "SBH-M3-0.5 x 6" + SR: "screws_ISO7380-M3x6_tie",

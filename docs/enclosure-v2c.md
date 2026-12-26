@@ -301,7 +301,7 @@ Sources, read 2026-12-24: https://datasheets.tdx.henkel.com/BERGQUIST-GAP-PAD-TG
 
 ## 7e. One-board enclosure: standoffs with a built-in stud (2026-12-24, Dan N3 b, ADR-2026-12-24-stud-standoff-parts)
 
-Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on set screws. The 8 set screws are gone; each standoff now screws through the board into the heat-sink post.
+First only on CPDM-ENC-200-F1; the 3-board enclosure has the same standoffs since its rev H (7h). The 8 set screws are gone; each standoff now screws through the board into the heat-sink post.
 
 | Place | Part | Hex | Body | Stud | Thread in the post | Thread for the screw on top |
 |---|---|---|---|---|---|---|
@@ -313,7 +313,7 @@ Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on
 - **Torque: max 0.3 N*m, our figure.** Neither maker publishes one. Bossard's A2-50 maximum for M3 is 0.37 at friction 0.1 (section 7b); the undercut stud is thinner than a full M3, so less. At 0.3: about 0.7 kN of clamp load and about 250 MPa in the smallest undercut. The M3 screw in the top of a standoff has the same maximum, because tightening it also turns the standoff; when undoing it, hold the hex where a wrench reaches.
 - **Hex beside the pad:** the board pads are dia 5.7. Hex corners reach 2.89 (5.0) and 3.18 (5.5) from the hole centre; the nearest copper is 3.20 (a +3V3 track at A1 / A2 H1) and 3.60 (carrier holes). The flat seat is about as wide as the hex across flats, inside the pad.
 - **CAD:** drawn from the makers' published sizes, not maker CAD (vendor/README.md). End chamfers are ASSUMED. The Keystone STEP can replace the drawn part once it is at hand; Ettinger has none.
-- **Heat-sink subassembly:** CPDM-ENC-220-F1 = CPDM-ENC-120-F1 without the 8 set screws. A new number because the 3-board enclosure still uses 120.
+- **Heat-sink subassembly:** CPDM-ENC-220-F1 = CPDM-ENC-120-F1 without the 8 set screws. A new number because the 3-board enclosure still had its set screws. Since 3-board rev H / one-board rev D (7h) both use CPDM-ENC-120-F1, now without set screws; 220 is not used any more.
 - **Buying:** Ettinger sells 005.13.908 in packs of 100 (39.10 EUR, read 2026-12-24); 2 are needed.
 - **Checked 2026-12-24 (one-board build with sleeves, all pass):** clashes only where expected (each stud only in its own post); screw heads 0 of 48; access, wires, lugs, BOM / part files 0; machining 9 of 9; outside the same to 0.0. `standoff_check_one.py`: with the board on, each hex turns freely, sleeve on (next line) and a dia 9.25 nut driver (ASSUMED size) fits over the top 6 mm of all 8, tightest free room dia 11.2. The access check knows screws only; standoff access is covered by this script alone.
 - **Two standoffs beside live +12 V (N4, default taken 2026-12-24, ADR-2026-12-24-n4-standoff-sleeve):** at A1 H1 and A2 H1 the bare M6 power terminal is 3.433 from the standoff axis. The hex stops where the thread stops, so a bare corner could end up 0.55 from it (a flat 0.93). All 6 long standoffs (input deck) now wear an insulating sleeve, all six so none can be mixed up:
@@ -325,7 +325,7 @@ Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on
   - **Board ring:** the bare copper ring under the standoff was dia 5.7, 0.58 from the terminal whatever stood on it (the earlier "0.84 with the old hex" was true above the board only). PR 225 made it 4.6 at A1 H1, A2 H1 and B H1: 1.13. The standoff seat overhangs it by 0.2 and is now the closest metal. Boards A and B of the 3-board design still have 5.7.
 - **Board B H1, small-head screw (default 2026-12-24, ADR-2026-12-24-bh1-small-head-screw):** the normal M3 x 8 board screw has a 5.5 head, 0.68 from the bare +12 V terminal J3001. At this one hole: NBK SNSS-M3-8-SD, stainless A2-70, head 4.5 x 3.0, hex 2.5 (same key). Head **1.18** from the terminal, ring 1.13: meets 0.8 in air and 1.10 along the surface. Same length, so 6.23 of thread in the post. The head stands inside the 4.6 ring; it presses on about 7.9 mm2 (head less the 3.2 hole). Max 0.3 N*m, our figure: about 0.5 kN (friction factor 0.2 ASSUMED) and 65 MPa under the head; NBK itself warns to check that pressure. Sold in packs of 10 (USD 23.72, read 2026-12-24). It must not be swapped with the other board screws: step 3 of the drawing says so. SR Fasteners has no small-head screw; NBK's CAD needs a sign-in, so it is drawn from the table.
 - Rejected for these three places: a slimmer stainless standoff (hex 4.5 or round) with an 8 mm stud: none found (RAF, Fascomp and McMaster hex 4.5 have a 4.76 stud; the RAF, Lyn-Tron and full Ettinger lists did not open); TE RNF-100 1/4 (wall 0.65 +/-0.3 nominal: could touch the terminal); a nylon screw at B H1 (stainless works); DIN 7984, ISO 14580 and ultra-low heads (all still 5.5 wide).
-- **3-board enclosure unchanged:** all 28 build scripts are identical, and a build before and one after give 120 of 123 files byte for byte the same (file dates left out). The other three have the same size in bytes and the same content in another order: lid, wire harness and flat assembly compare shape for shape with difference 0.0 (flat assembly: all 1276 solids: volume, area, face and edge count, bounding box, centre; all 61 placements equal).
+- **3-board enclosure unchanged (until its rev H, 7h):** all 28 build scripts are identical, and a build before and one after give 120 of 123 files byte for byte the same (file dates left out). The other three have the same size in bytes and the same content in another order: lid, wire harness and flat assembly compare shape for shape with difference 0.0 (flat assembly: all 1276 solids: volume, area, face and edge count, bounding box, centre; all 61 placements equal).
 
 Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `enclosure/v2c/vendor/README.md`; Bossard as in section 7b.
 
@@ -395,9 +395,62 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 
 **Known item, 3-board only (ADR-2026-12-25-3board-h1-known-gap):** at hole H1 of boards A1, A2 and B the bare ring (dia 5.7) is 0.58 mm from the live +12 V terminal; at board B the screw head is 0.68 mm from it. The standoff corners at A1 and A2 are 0.90 mm away at the worst turn. Meets IEC 60664-1 pollution degree 2, not 3 (0.8 in air, 1.10 along the surface): drawing note 9. No board was changed for it.
 
+## 7h. 3-board rev H and one-board rev D: every screw holds on to something (2026-12-25)
+
+Dan rejected the one-board rev C drawing on 2026-12-25: standoffs that "screw into nothing", a screw hole through the edge of the plate under the input boards, sections cut from no view, a parts list in two directions, a standoff numbered as heat shrink. The first two were real faults in the model, in **both** enclosures and since before rev F. ADR-2026-12-25-deck-holes, ADR-2026-12-25-mf-standoffs-3board, ADR-2026-12-25-drawing-like-f03.
+
+**What was wrong in the model, and the fix (inside the box only):**
+
+| Place | Before | Now |
+|---|---|---|
+| Input deck CPDM-ENC-103, six holes over the standoffs | two holes fully in an open window, one at a window edge (35 % of its rim left), one with 78 % of its rim, one with 0.31 of plastic, one whole | windows stop 5.5 from each standoff axis; all six holes whole, full seat under each head |
+| Same deck, six input-board screws M3 x 8 | plain holes, nothing for the thread to hold on to | six M3 thread inserts ruthex RX-M3x5.7 in 4.0 bores 7.0 deep, 5.7 of thread used |
+| Heat sink CPDM-ENC-101-F1, fan screws | three of six tapped holes half open (cut before the fins were joined to the plate) | cut last: all six whole |
+| Heat sink and foot CPDM-ENC-112, foot screw beside a board screw | 0.2 of metal between the two drills | foot screws turned to 35 degrees: 1.6 |
+| 3-board: female-female standoffs on set screws | set screw 5.0 in the boss | one-piece male-female standoffs, as on the one-board (7e): stud 6.23 in the boss |
+
+![Input deck before and after, cut from the models](diagrams/enclosure-input-deck-before-after.png)
+
+![Fan screw holes in the heat sink before and after, cut from the models](diagrams/enclosure-fan-holes-before-after.png)
+
+![Foot screw and board screw in the heat sink before and after, cut from the models](diagrams/enclosure-foot-screw-before-after.png)
+
+**Why no check saw it:** every check until now asked whether parts touch or come too close. A screw in the air touches nothing, and a hole in a window is no overlap. Two checks now run with every build and fail on the old models (28 fails on rev G and on rev C):
+- `fastener_check_v2c.py`: for each of the 99 fasteners the thread it goes into, how deep, the least depth with its source, and a full seat under the head; for each of the 144 holes in our own parts whether it is whole and how much material is round it. The table is `fasteners.md` in the run folder.
+- `standoff_check_v2c.py` (was one-board only): the male-female standoffs, their sleeves, and the small-head screw.
+- Least thread: 1.5 x D in aluminium (handbuilt-cad CNC thread rule), all of the terminal's thread at the Wurth terminals, 1.0 x D in brass and stainless (ASSUMED). Least wall: 0.762 in metal and 1.52 in glass-epoxy (handbuilt-cad CNC rules), 1.5 in printed parts, and round a thread insert what ruthex asks (1.6 for M3, 2.1 for M4; RX data sheet 2022-08-15).
+- **Known, not changed:** the lid keeps 1.70 of plastic round its M4 inserts where ruthex asks 2.1. A thicker post would meet the board edge (BACKLOG 2026-12-25).
+
+**New boards (PR 249).** The four new resistors of the 3-board (R63 on A1 and A2, R82 and R83 on B) and the four of the one-board stand at the places given, 0805 size, and nothing else moved. Smallest gap to anything in the box, same in both enclosures:
+
+| Resistor | Nearest part | Nearest wire |
+|---|---|---|
+| R63 (A1, A2) | heat sink 5.73 | 6.72 |
+| R82 (B) | short standoff of the riser carrier 4.78 | 13.38 |
+| R83 (B) | ribbon plug housing 4.88 | 7.18 |
+
+**Rev G used old board models.** Its boards A and B were exports of 2026-11-21: 0.25 smaller at the left and 1.55 at the top than the real boards (ADR-2026-12-01-presfit-edge), and without the four driver chips of board B. Rev H is built and checked on the true outlines: nothing new touches. Board to board is 1.75 (was 2.0), board B to the nearest lid insert 1.75 (was 2.0). The input board file now brings its own Micro-Fit socket J2; it is taken out there, because J2 is its own part in the assembly.
+
+**Hole H1, 3-board (drawing note 9).** The bare ring is 4.6 on boards A and B too (read from the board files: pad 4.6, solder mask opening the same). What is left at each place, in mm to the bare +12 V terminal:
+
+| Place | rev G | rev H |
+|---|---|---|
+| bare ring, top side (A1, A2, B) | 0.58 | 1.13 |
+| B: screw head | 0.68 (head 5.5) | 1.18 (small head 4.5, NBK SNSS-M3-8-SD) |
+| A1, A2: standoff, along its length | 0.90 at the worst turn | sleeve: 0.25 of air plus the sleeve wall |
+| A1, A2: standoff foot on the board | | 0.93, about 0.74 if the end of the sleeve sits loose |
+
+All the same as on the one-board now (7e), so both drawings carry the same note: known item, sleeve must sit down on the board. Other ways for the last place: a smaller standoff with an 8 mm stud was not found (7e); leaving it bare would be 0.55 at a corner.
+
+**Checks on the released builds (2026-12-26), both enclosures:** build order 27 steps, 0 hits, 0 blocked tools (221 rigid parts 3-board, 217 one-board); 99 fasteners and 144 holes, 0 fails, 1 known; overlaps and gaps of every part pair: nothing unwanted, only the changed parts differ from rev G / rev C; wires 0 fails; tool access 0 fails; screw heads 0 of 47; outside of the two boxes the same (59 items compared). Lid on its way down: 1.0 to the ground bar and the carrier, 1.05 to the deck, 1.3 to the battery bar. Copper bars, 150 A over the full length: 7.2 mV on BATT+ and 8.3 mV on GND, hottest spot 0.4 K over the terminals, as before. Fusion tree 278 of 278 and 276 of 276; release STEP against the build 0 differences.
+
+- Machining check of 101, 103 and 112: no wall under its limit. The thinnest metal, 0.79 under a blind hole for the USB hub, was the same in rev G.
+- The new board models put the power terminals 0.008 higher, so the copper bars sit that much higher and the copper terminal posts CPDM-ENC-106 come out that much shorter. Far under any tolerance: no new part.
+
 ## 8. Open items
 
-- **DO NOT BUILD one-board rev A and 3-board rev F (drawings to F.05):** their lid cannot be fitted (7f). **One-board: use rev C. 3-board: use rev G** (7g).
+- **DO NOT BUILD anything before 3-board rev H and one-board rev D.** 3-board rev G and one-board rev B and C: screws with nothing to hold on to and broken holes (7h). 3-board rev F (drawings to F.05) and one-board rev A: the lid cannot be fitted either (7f). **3-board: use rev H. One-board: use rev D.**
+- **3-board rev H and one-board rev D (2026-12-26):** Fusion `custom-pdm-enclosure-v2c-F1` v7 (was v5) and `custom-pdm-enclosure-one-board-F1` v16 (was v13); CPDM-ENC-101-F1 v2, CPDM-ENC-103 v3, CPDM-ENC-112 v2, boards CPDM-PCB-A, -B, -IN and -ONE v2, heat-sink subassembly CPDM-ENC-120-F1 v10 (now in both boxes), new design RX-M3x5.7 v1. Both trees equal the build, all links newest. The drawings are review copies until Dan approves them. Records: the `release/README.md` of each.
 - **3-board rev G and one-board rev C (2026-12-25):** Fusion `custom-pdm-enclosure-v2c-F1` v5 (was v3) and `custom-pdm-enclosure-one-board-F1` v13 (was v10); CPDM-ENC-103 v2, CPDM-ENC-105 v3, CPDM-ENC-109 v2, heat-sink subassembly CPDM-ENC-120-F1 v7 (its 16 screws now carry their real part numbers; the larger pads were already in it), CPDM-ENC-220-F1 v3 and CPDM-HAR-200 v6 not changed. Tree 274 of 274 and 270 of 270, all links newest, release STEP against the build 0 differences on both. Both drawings are review copies until Dan approves.
 - **One-board enclosure, rev B (2026-12-25):** Fusion `custom-pdm-enclosure-one-board-F1` v10 with the ground bar CPDM-ENC-105 v2 and the harness CPDM-HAR-200 v6; all other parts as in rev A. Tree 270 of 270, all links newest, release STEP against the build 0 differences. The 3-board assembly was not opened: still v3 (its link to the bar and the harness will show as out of date until rev G). The drawing is a review copy until Dan approves it. Records: `enclosure/one-board/release/README.md`.
 - **One-board enclosure, rev A (2026-12-24, do not build, see above):** Fusion `custom-pdm-enclosure-one-board-F1` v7 with CPDM-ENC-220-F1 v3 and the new designs 24294, 005.13.908, HSTTK25-48-Q and SNSS-M3-8-SD; tree 270 of 270, release STEP against the build 0 differences. Records: `enclosure/one-board/release/README.md`. The 3-board assembly was not opened: still v3, its CPDM-ENC-120-F1 still v5.
