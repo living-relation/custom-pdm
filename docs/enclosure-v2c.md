@@ -413,6 +413,8 @@ Dan rejected the one-board rev C drawing on 2026-12-25: standoffs that "screw in
 
 ![Fan screw holes in the heat sink before and after, cut from the models](diagrams/enclosure-fan-holes-before-after.png)
 
+![Foot screw and board screw in the heat sink before and after, cut from the models](diagrams/enclosure-foot-screw-before-after.png)
+
 **Why no check saw it:** every check until now asked whether parts touch or come too close. A screw in the air touches nothing, and a hole in a window is no overlap. Two checks now run with every build and fail on the old models (28 fails on rev G and on rev C):
 - `fastener_check_v2c.py`: for each of the 99 fasteners the thread it goes into, how deep, the least depth with its source, and a full seat under the head; for each of the 144 holes in our own parts whether it is whole and how much material is round it. The table is `fasteners.md` in the run folder.
 - `standoff_check_v2c.py` (was one-board only): the male-female standoffs, their sleeves, and the small-head screw.
