@@ -107,10 +107,10 @@ A270_NOTES += PAD_NOTE
 assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 # note 8 (3 lines) fits sheet 1 only because note 1 is one line: known item, accepted for release and under review (docs/enclosure-v2c.md 7d "Not fixed by this", measured on the board files)
 A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOSSES UNDER THE BOARDS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP IT CLEAN AND DRY."]
+H1_TEXT = "+12 V AT A1 H1, A2 H1. SEAT"   # kept on one line (no-break spaces, put in where the notes are drawn), so both lines of note 9 stay short: room beside it for two revision triangles
 # note 9: the round foot of the standoff at H1 of boards A, beside the +12 V terminal: 0.93 along the board, 0.74 if the sleeve's end sits loose (docs/enclosure-v2c.md 7e, 7h)
 FROM_SHEET = ["24294", "005.13.908", "SNSS-M3-8-SD", "HSTTK25-48-Q", "RX-M3x5.7"]
-# (the no-break spaces keep both lines short: room beside the note for two revision triangles)
-A270_NOTES += ["KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE " + "+12 V AT A1 H1, A2 H1.".replace(" ", "\u00a0") + " SEAT THE SLEEVE ON THE BOARD.",
+A270_NOTES += [f"KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE {H1_TEXT} THE SLEEVE ON THE BOARD.",
                f"ITEMS {_items(FROM_SHEET)}: DRAWN FROM MAKER DATA SHEETS."]
 NOTES_UP = 22   # room for notes 9 and 10: the notes start higher, in the free space under the lid-off view
 
@@ -134,7 +134,7 @@ spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, r
             rev_marks=REV_MARKS)
 joint_views.install(asm, BOOK, INST, no, meta["m6_joint"]["bar_screw_in_terminal"], meta["m4_joint"]["lugs_T5_T8"]["thread_used"], 6.23, "WIRES AND RIBBON PLUGS")
 _nb = asm.notes_block
-asm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + NOTES_UP, notes, **k)
+asm.notes_block = lambda sh, x, y, notes, **k: _nb(sh, x, y + NOTES_UP, [n.replace(H1_TEXT, H1_TEXT.replace(" ", "\u00a0")) for n in notes], **k)
 ck = asm.make_assembly(spec, os.path.join(OUT, APN + ".pdf"), os.path.join(OUT, APN + "_preview"))
 res = json.load(open(os.path.join(OUT, APN + ".checks.json")))
 print(json.dumps({k: res.get(k) for k in ("ok", "not_ballooned", "sheets", "sheet_order", "bom_sheets", "layout_overlaps", "sheet_refs", "sheet_ref_problems", "ortho_sheet", "ortho_scale", "ortho_warnings", "rev_marks", "rev_marks_unplaced", "rev_marks_missing", "revlog_date_problems", "units", "units_source", "units_warnings", "company_row", "dim_crossings", "fastener_finish_warnings")}, default=str)[:3000])
