@@ -13,7 +13,7 @@
 # Then (ADR-2026-11-20-d2-move): tools/d2_tvs.py lib / sch / pcb - DO-218 load-dump TVS D2 in its new spot.
 # Last (hwprotect, ADR-2026-11-20-presim-findings): tools/hw_protect.py sch / pcb - NRST / VDDA caps, USB ESD diodes.
 # Then (tlvunused, 2026-11-23): tools/tlv_unused.py sch / pcb - unused TLV9004 channels U7 A, U12 A / B as followers, IN+ to GND.
-# Then (boardproof, 2026-12-26, Dan U1 a): tools/pf_pulldown.py sch / pcb - pull-down on PF_IN1 (off while the MCU resets); tools/h1_ring.py - 4.6 mm ring at H1.
+# Then (boardproof, 2026-12-25, Dan U1 a): tools/pf_pulldown.py sch / pcb - pull-down on PF_IN1 (off while the MCU resets); tools/h1_ring.py - 4.6 mm ring at H1.
 param([string]$Out = "$env:LOCALAPPDATA\Workstation\claude-fusion\kicad9", [switch]$NoInputs)
 $repo = Split-Path $PSScriptRoot -Parent
 $py9 = "$env:LOCALAPPDATA\Programs\KiCad\9.0\bin\python.exe"
@@ -99,7 +99,7 @@ try {
     if ($LASTEXITCODE) { throw 'pcb_presfit_edge.py failed' }
     & $py9 "$repo\tools\pcb_stackup.py" DingoPDM.kicad_pcb A   # orderprep 2026-11-22: stackup copper = the ordered copper (tools/copper_order.py)
     if ($LASTEXITCODE) { throw 'pcb_stackup.py failed' }
-    # boardproof 2026-12-26 (Dan U1 a, ADR-2026-12-26-board-change-u1): last parts of the board. The schematic stage runs after
+    # boardproof 2026-12-25 (Dan U1 a, ADR-2026-12-25-board-change-u1): last parts of the board. The schematic stage runs after
     # every earlier netlist export, so the earlier PCB stages see the same nets and parts as before.
     & $py9 "$repo\tools\pf_pulldown.py" sch A
     if ($LASTEXITCODE) { throw 'pf_pulldown.py sch failed' }

@@ -6,7 +6,7 @@ run in this job on DansPC, from own scratch copies (WSL `~/scratch/finalcheck`, 
 
 ## Verdict
 
-**No known circuit fault left in the board and order files (2026-12-26), both designs.** The two faults of 2026-12-24
+**No known circuit fault left in the board and order files (2026-12-25), both designs.** The two faults of 2026-12-24
 (`docs/board-faults-2026-12.md`) are fixed, the files are remade and checked again (`docs/board-proof-2026-12.md`). The
 verdicts below are older and stay as the record.
 

@@ -95,7 +95,7 @@ ran items 1-8; DansPC WSL ran the Renode bench (Renode 1.17.0, arm-none-eabi-gcc
 
 Pins: 42 / 42 (A) and 48 / 48 (B) firmware pins land on their PCB nets; CAN1 AF9, I2C1 AF4, OTG FS AF10, SWD AF0
 match ST's table; all 8 / 12 ADC slots read their own nets; PA4 / PA5 (TC, not 5 V tolerant) carry only on-board
-signals; BOOT0 / BOOT1 fine. Board B PA15 (JTDI pull-up at reset) drives PROFET IN7: held low by R83 since 2026-12-26 (the old "harmless glitch" was wrong, docs/board-faults-2026-12.md);
+signals; BOOT0 / BOOT1 fine. Board B PA15 (JTDI pull-up at reset) drives PROFET IN7: held low by R83 since 2026-12-25 (the old "harmless glitch" was wrong, docs/board-faults-2026-12.md);
 NRST has no capacitor (both boards, stock). Clocks: VCO 288 MHz, SYSCLK 144, USB 48.00, APB1 36 MHz: PASS. CAN
 1 Mbit/s: 18 tq, sample point 88.9 %, SJW 1, oscillator tolerance +-2778 ppm vs about +-110 ppm crystal, bus up to
 about 40 m: PASS. Watchdog: none (stock): WARN -> built (fwsafety): IWDG 1.00 / 1.47 / 2.77 s at LSI 47 / 32 / 17 kHz, refreshed only when all five essential threads ran (longest gap 251 ms host sim, 362 ms Renode), RTC-refreshed in sleep. FRAM: written only on a config save: PASS.

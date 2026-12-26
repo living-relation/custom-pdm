@@ -3,7 +3,7 @@ solder-mask openings. Hole (3.2 mm) and every position stay as they are.
 
   <python with pcbnew 9> tools/h1_ring.py <board.kicad_pcb> [HOLE=TERMINAL ...]     default H1=J1 (boards A and B)
 The one-board calls shrink() for H1001 / H2001 / H3001 (tools/one_board_pcb.py, PR 225). On boards A and B it is the last
-change of build_board_a / build_board_b.ps1 (Dan's yes to U1, ADR-2026-12-26-board-change-u1).
+change of build_board_a / build_board_b.ps1 (Dan's yes to U1, ADR-2026-12-25-board-change-u1).
 
 Why: the ring sits at heat-sink potential (standoff / screw / boss). At 5.7 mm it is 0.583 mm from the terminal's bare 10 x 10 body
 (Wuerth 7461084); 4.6 mm gives 1.133, which meets the damp-dirt target of docs/enclosure-v2c.md 7e (0.8 mm in air, 1.10 along the

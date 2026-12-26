@@ -1,5 +1,5 @@
 """Pull-down resistors on the output-switch inputs that a resetting or unprogrammed control chip would turn on
-(docs/board-faults-2026-12.md fault 1; Dan's yes to U1, ADR-2026-12-26-board-change-u1; late stage of build_board_a / build_board_b.ps1).
+(docs/board-faults-2026-12.md fault 1; Dan's yes to U1, ADR-2026-12-25-board-change-u1; late stage of build_board_a / build_board_b.ps1).
 
   python               tools/pf_pulldown.py sch A|B                          (from the board folder, last schematic stage)
   python.exe (KiCad 9) tools/pf_pulldown.py pcb <board.kicad_pcb> <netlist.net> A|B       (last PCB stage)

@@ -8,7 +8,7 @@ default, 1 oz / 2 oz on 4-layer boards). The assembly (PCBA) fields only show af
 not checked live; the page changes now and then, so a name may read a little differently. Not checked here: prices, and
 JLCPCB's live stock (needs your login).
 
-> **Order files remade 2026-12-26, both designs** (ADR-2026-12-26-board-change-u1, `docs/board-faults-2026-12.md`). They now hold the
+> **Order files remade 2026-12-25, both designs** (ADR-2026-12-25-board-change-u1, `docs/board-faults-2026-12.md`). They now hold the
 > pull-down resistors that keep every output off while a control chip restarts, and boards A and B have the smaller ring at hole H1.
 > All board and order-file checks pass. Any Gerber zip, BOM or CPL made before that date is out of date: do not use it.
 >
@@ -22,9 +22,9 @@ JLCPCB's live stock (needs your login).
 
 ## One-board main board (the order Dan picked; 2 assembled = 1 PDM + 1 spare)
 
-Board files settled 2026-12-26: four 4.7 kOhm resistors added (R1063, R2063, R3082, R3083), so BOM and placement changed too. The
+Board files settled 2026-12-25: four 4.7 kOhm resistors added (R1063, R2063, R3082, R3083), so BOM and placement changed too. The
 smaller rings at three screw holes (1.133 mm from the +12 V terminals) are in since 2026-12-24 (PR #225). Make the Gerber zip from
-main at or after the 2026-12-26 merge.
+main at or after that merge.
 
 Source for every value: `hardware/fab/one-board/fab-notes.md`. Landed estimate for both orders together: about
 USD 1,200 (`docs/assembled-order-plan.md`, 2026-12-23; not a quote: the live page gives the real price).

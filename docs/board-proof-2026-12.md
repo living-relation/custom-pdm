@@ -9,7 +9,7 @@ plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows ar
 - **No board has been built, so nothing here is proof that a real board works.** It shows that the design is right as far
   as calculation and simulation can show it.
 - The review found **two real faults in both designs** that all the earlier tests had missed (`docs/board-faults-2026-12.md`):
-  1. Some outputs switch on by themselves while a control chip restarts. **Fixed on the boards 2026-12-26: a small resistor per output.**
+  1. Some outputs switch on by themselves while a control chip restarts. **Fixed on the boards 2026-12-25: a small resistor per output.**
   2. The 3.3 V supply could rise past the chip's limit while a board sleeps. **Fixed in the firmware.**
 - Both had been missed for the same reason: the tests took it for granted that every chip pin is low in reset, and that the
   3.3 V supply stays at 3.3 V. Both are now tested.
