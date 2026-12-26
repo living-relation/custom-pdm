@@ -20,4 +20,4 @@ Updated: 2026-12-26 -- Claude Code (enclosure faults thread): both enclosures fi
 - Backlog: BACKLOG.md
 - Latest_ADR: ADR-2026-12-25-deck-holes, ADR-2026-12-25-mf-standoffs-3board, ADR-2026-12-25-drawing-like-f03
 - Last_Cleanup: 2026-12-24 @ 68b9fde
-- Question_Counter: N7
+- Question_Counter: N8
