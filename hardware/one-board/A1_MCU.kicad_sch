@@ -12633,4 +12633,218 @@
 		)
 		(uuid "7ec81c24-a745-5604-aee1-1f6b4d62538f")
 	)
+	(symbol
+		(lib_id "Device:R_Small_US")
+		(at 154.94 88.9 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4e3b410b-38e9-537c-8271-ada1f0581eca")
+		(property "Reference" "R1063"
+			(at 157.48 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7K"
+			(at 157.48 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
+			(at 157.48 92.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 157.48 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 157.48 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17673"
+			(at 154.94 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI-ROYAL"
+			(at 154.94 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0805W8F4701T5E"
+			(at 154.94 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5d3375f3-fd36-54ef-8e7e-029023bad3d3")
+		)
+		(pin "2"
+			(uuid "56099a39-a2e3-5e77-9d1c-fe58647c652f")
+		)
+		(instances
+			(project "one-board"
+				(path "/cea7d56b-0ba4-585c-a001-2b5e08a93f72/b67d25d2-534c-5f01-83cf-f580f30fac3d/b914325f-d5ad-5258-907e-95e5d141e7f4"
+					(reference "R1063")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "A1_PF_IN1"
+		(shape input)
+		(at 154.94 86.36 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "0c9e1d14-be01-5e63-9288-b5ec53afe018")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 154.94 91.44 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "c72636ab-a1b7-50df-a0d6-849f5c85cead")
+		(property "Reference" "#PWR1114"
+			(at 148.59 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 151.6888 91.567 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" ""
+			(at 154.94 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 154.94 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 154.94 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "86815e6a-080a-5ab8-86c4-4f7b9798f016")
+		)
+		(instances
+			(project "one-board"
+				(path "/cea7d56b-0ba4-585c-a001-2b5e08a93f72/b67d25d2-534c-5f01-83cf-f580f30fac3d/b914325f-d5ad-5258-907e-95e5d141e7f4"
+					(reference "#PWR1114")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "pf_pulldown: R63 holds PF_IN1 low while the chip is in reset, unprogrammed or in its bootloader."
+		(exclude_from_sim no)
+		(at 147.32 73.66 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "098268c6-68eb-55ba-9fd6-c231eec1414d")
+	)
 )

@@ -1,6 +1,6 @@
 # Confidence report - are the boards worth ordering?
 
-> **2026-12-24: two circuit faults were found after this report, in both designs: `docs/board-faults-2026-12.md`. Not ready to build. Every function and its newest proof: `docs/board-proof-2026-12.md`.**
+> **Two circuit faults were found after this report, in both designs (2026-12-24), and both are fixed: one in the firmware, one on the boards (2026-12-25): `docs/board-faults-2026-12.md`. Every function and its newest proof: `docs/board-proof-2026-12.md`.**
 
 Job confidence, 2026-11-23, on `main` a422adf. Written for Dan's go / no-go (c7 = a, ADR-2026-11-23-order-gates).
 Question (Dan, 2026-11-23 09:01): "I'm not satisfied yet that we've proven it will work beyond reasonable doubt. How do

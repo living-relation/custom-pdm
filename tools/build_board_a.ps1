@@ -13,6 +13,7 @@
 # Then (ADR-2026-11-20-d2-move): tools/d2_tvs.py lib / sch / pcb - DO-218 load-dump TVS D2 in its new spot.
 # Last (hwprotect, ADR-2026-11-20-presim-findings): tools/hw_protect.py sch / pcb - NRST / VDDA caps, USB ESD diodes.
 # Then (tlvunused, 2026-11-23): tools/tlv_unused.py sch / pcb - unused TLV9004 channels U7 A, U12 A / B as followers, IN+ to GND.
+# Then (boardproof, 2026-12-25, Dan U1 a): tools/pf_pulldown.py sch / pcb - pull-down on PF_IN1 (off while the MCU resets); tools/h1_ring.py - 4.6 mm ring at H1.
 param([string]$Out = "$env:LOCALAPPDATA\Workstation\claude-fusion\kicad9", [switch]$NoInputs)
 $repo = Split-Path $PSScriptRoot -Parent
 $py9 = "$env:LOCALAPPDATA\Programs\KiCad\9.0\bin\python.exe"
@@ -98,6 +99,15 @@ try {
     if ($LASTEXITCODE) { throw 'pcb_presfit_edge.py failed' }
     & $py9 "$repo\tools\pcb_stackup.py" DingoPDM.kicad_pcb A   # orderprep 2026-11-22: stackup copper = the ordered copper (tools/copper_order.py)
     if ($LASTEXITCODE) { throw 'pcb_stackup.py failed' }
+    # boardproof 2026-12-25 (Dan U1 a, ADR-2026-12-25-board-change-u1): last parts of the board. The schematic stage runs after
+    # every earlier netlist export, so the earlier PCB stages see the same nets and parts as before.
+    & $py9 "$repo\tools\pf_pulldown.py" sch A
+    if ($LASTEXITCODE) { throw 'pf_pulldown.py sch failed' }
+    & $kc10 sch export netlist -o "$Out\board-a-pf.net" DingoPDM.kicad_sch | Out-Null
+    & $py9 "$repo\tools\pf_pulldown.py" pcb DingoPDM.kicad_pcb "$Out\board-a-pf.net" A 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # output 1 stays off while the MCU resets or is loaded
+    if ($LASTEXITCODE) { throw 'pf_pulldown.py pcb failed' }
+    & $py9 "$repo\tools\h1_ring.py" DingoPDM.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # 4.6 mm ring at H1: 1.13 mm to the +12 V terminal
+    if ($LASTEXITCODE) { throw 'h1_ring.py failed' }
     Remove-Item -Force "$b\BTS700n_1EPP.kicad_sch"
     & $kc10 sch erc -o "$Out\erc.rpt" DingoPDM.kicad_sch | Select-Object -Last 2
     & $kc10 pcb drc --schematic-parity -o "$Out\drc.rpt" DingoPDM.kicad_pcb | Select-Object -Last 3

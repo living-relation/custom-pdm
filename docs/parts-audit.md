@@ -208,7 +208,7 @@ Per PDM = 2 x A + 1 x B.
 | 220 pF, 27 pF 0805 | Yageo, FH | 4, 2 | 8, 2 | 16, 6 | C576920, C1808 | |
 | 1.2 kohm 0805 (sense) | FOJAN FRC0805J122 (5 %) | 4 | 8 | 16 | C2933520 | P10 |
 | 47 ohm 1206 | FOJAN FRC1206J470 (5 %, 0.25 W) | 4 | 8 | 16 | C2907508 | switch ground resistors |
-| 4.7 kohm 0805 | Uniroyal 0805W8F4701T5E (1 %) | 28 | 36 | 92 | C17673 | |
+| 4.7 kohm 0805 | Uniroyal 0805W8F4701T5E (1 %) | 29 | 38 | 96 | C17673 | |
 | 120 ohm 0805 | Yageo AC0805JR-07120RL (5 %) | 7 (+2 DNP: R12, R3) | 11 (+1 DNP: R3) | 25 | C229076: **0** | P14. R12 on A and R3 (power LED, both boards, since 2026-11-14) are "do not fit" |
 | 10 kohm, 1 kohm, 5.1 kohm 0805 | Uniroyal, Uniroyal, Viking | 4, 1, 2 | 4, 1, 2 | 12, 3, 6 | C17414, C17513, C218638 | |
 | 47 kohm 0805 | Yageo RT0805DRD0747KL (0.5 %) | 1 | 1 | 3 | C327035: **0** | P14. Battery-voltage divider top resistor |
@@ -454,7 +454,7 @@ Per PDM = 2 x A + 1 x B + 3 x input board. "short" = JLCPCB stock below one PDM'
 | Nexperia PDZ3.3B,115 | C426855 | ext | 5561 | 3 | A B | - |
 | Nexperia PDZ5.1B,115 | C85392 | ext | LCSC 6230 (2026-11-20) | 16 | A B | - |
 | YAGEO RT0805DRD0747KL | C327035 | ext | 52 | 3 | A B | UNI-ROYAL 0805W8F4702T5E (1 %, LCSC C17713, basic) |
-| UNI-ROYAL 0805W8F4701T5E | C17673 | basic | 4625794 | 92 | A B | - |
+| UNI-ROYAL 0805W8F4701T5E | C17673 | basic | 4625794 | 96 | A B | - |
 | Murata GRM21BR6YA106KE43L | C162422 | ext | 14573 | 3 | A B | - |
 | Samsung Electro-Mechanics CL21A226MAQNNNE | C45783 | basic | 3907161 | 3 | A B | - |
 | Samsung Electro-Mechanics CL21A106KAYNNNE | C15850 | basic | 8829911 | 3 | A B | - |

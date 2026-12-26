@@ -8,15 +8,12 @@ default, 1 oz / 2 oz on 4-layer boards). The assembly (PCBA) fields only show af
 not checked live; the page changes now and then, so a name may read a little differently. Not checked here: prices, and
 JLCPCB's live stock (needs your login).
 
-> **NOT READY TO BUILD (2026-12-24): the order files of BOTH designs, one-board and 3-board, are on hold.** Two faults were
-> found in the circuit both designs share (details: `docs/board-faults-2026-12.md`):
-> 1. **An output switches on by itself while the control chip restarts**: board B OUT7 (board B's section on the one-board),
->    about 3 ms at every power-up, watchdog reset and wake-up, and for good on a chip with no firmware. Needs a small
->    board change (question U1).
-> 2. **The 3.3 V supply rises above the control chip's 4.0 V limit while a board sleeps with a 12 V input switched on.**
->    Being fixed in the firmware; a chip without firmware stays unprotected.
+> **Order files remade 2026-12-25, both designs** (ADR-2026-12-25-board-change-u1, `docs/board-faults-2026-12.md`). They now hold the
+> pull-down resistors that keep every output off while a control chip restarts, and boards A and B have the smaller ring at hole H1.
+> All board and order-file checks pass. Any Gerber zip, BOM or CPL made before that date is out of date: do not use it.
 >
-> The steps below stay correct for the board files as they are now. Do not use them until this note is gone.
+> **First power-up of every board: put the firmware on it before any switch input is wired to 12 V.** A chip without firmware does not
+> hold the 3.3 V supply down (fault 2 in the same document).
 
 > **Route and design picked (Dan, 2026-12-23): assembled boards, the ONE-BOARD design** (ADR-2026-12-23-assembled-order,
 > ADR-2026-12-23-one-board-order). Dan places **two orders** at JLCPCB: the one-board main board (section "One-board
@@ -25,8 +22,9 @@ JLCPCB's live stock (needs your login).
 
 ## One-board main board (the order Dan picked; 2 assembled = 1 PDM + 1 spare)
 
-Board files settled 2026-12-24 (PR #225: smaller rings at three screw holes, 1.133 mm from the +12 V terminals; holes, parts,
-BOM and placement unchanged). Make the Gerber zip from main at or after that merge.
+Board files settled 2026-12-25: four 4.7 kOhm resistors added (R1063, R2063, R3082, R3083), so BOM and placement changed too. The
+smaller rings at three screw holes (1.133 mm from the +12 V terminals) are in since 2026-12-24 (PR #225). Make the Gerber zip from
+main at or after that merge.
 
 Source for every value: `hardware/fab/one-board/fab-notes.md`. Landed estimate for both orders together: about
 USD 1,200 (`docs/assembled-order-plan.md`, 2026-12-23; not a quote: the live page gives the real price).

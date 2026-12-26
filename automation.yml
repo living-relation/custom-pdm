@@ -12,7 +12,7 @@ automations:
               tools/sch_board_power.py, tools/pcb_board_power.py, tools/sch_digikey.py, tools/pcb_digikey.py,
               tools/sch_tp_orphans.py, tools/sch_bom_fields.py, tools/pcb_bom_fields.py, tools/pcb_hole_keepout.py,
               tools/d2_tvs.py, tools/hw_protect.py, tools/hw_5v_module.py, tools/pcb_dfm_spark.py, tools/pcb_presfit_edge.py, tools/pcb_stackup.py, tools/copper_order.py,
-              tools/drc_erc_waivers.py, tools/tlv_unused.py]
+              tools/drc_erc_waivers.py, tools/tlv_unused.py, tools/pf_pulldown.py, tools/h1_ring.py]
     trigger: manual
     reads: ["tools/*_board_a.py"]   # plus the baseline commit 542b3b9 of hardware/board-a
     writes: ["hardware/board-a/*.kicad_sch", hardware/board-a/DingoPDM.kicad_pcb]
@@ -108,7 +108,8 @@ automations:
     helpers: [tools/sch_board_b.py, tools/pcb_board_b.py, tools/route_board_b.py, tools/tidy_board_b.py, tools/board_b_geom.py, tools/check_board_b.py, tools/netlist_pins.py,
               tools/sch_board_fix.py, tools/board_fix_pcb.py, tools/sch_board_power.py, tools/pcb_board_power.py,
               tools/sch_digikey.py, tools/pcb_digikey.py, tools/sch_bom_fields.py, tools/pcb_bom_fields.py, tools/pcb_hole_keepout.py,
-              tools/d2_tvs.py, tools/hw_protect.py, tools/hw_5v_module.py, tools/pcb_dfm_spark.py, tools/pcb_presfit_edge.py, tools/drc_erc_waivers.py]
+              tools/d2_tvs.py, tools/hw_protect.py, tools/hw_5v_module.py, tools/pcb_dfm_spark.py, tools/pcb_presfit_edge.py, tools/drc_erc_waivers.py,
+              tools/pf_pulldown.py, tools/h1_ring.py]
     trigger: manual
     reads: [tools/sch_board_b.py, tools/pcb_board_b.py, tools/route_board_b.py, tools/tidy_board_b.py, tools/check_board_b.py,
             tools/pcb_feed_board_b.py, tools/pcb_stackup.py, tools/copper_order.py, tools/pcb_models_board_b.py, tools/tsdso24_model.py]   # + baseline fe19c28 of hardware/board-b-max; not thermal_board_b.py (own entry, never run by the build)
@@ -545,23 +546,23 @@ automations:
   - id: board-pf-pulldown
     script: tools/pf_pulldown.py
     helpers: [tools/hw_protect.py, tools/board_fix_pcb.py, tools/netlist_pins.py]
-    trigger: manual                 # trial stage: becomes part of build_board_a / build_board_b once the owner says yes to U1
+    trigger: manual                 # late stage of build_board_a / build_board_b; by hand only where the .ps1 builds cannot run (cloud)
     reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb]
-    writes: []                      # run on a scratch copy of the board folders until then
+    writes: []                      # changes the board files of the build that calls it (listed there)
     committed: no
     auto_commit: false
-    enabled: false
+    enabled: true
     run_cmd: python tools/pf_pulldown.py sch A|B   # then: <KiCad 9 python> tools/pf_pulldown.py pcb <board> <netlist> A|B
     owner: claude
   - id: pcb-h1-ring
     script: tools/h1_ring.py
     helpers: []
-    trigger: manual                 # used by one-board-build; on boards A / B a trial stage until the owner says yes to U1
+    trigger: manual                 # used by one-board-build, last change of build_board_a / build_board_b
     reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb]
-    writes: []                      # run on a scratch copy of the board folders until then
+    writes: []                      # changes the board files of the build that calls it (listed there)
     committed: no
     auto_commit: false
-    enabled: false
+    enabled: true
     run_cmd: python tools/h1_ring.py <board.kicad_pcb>   # KiCad 9 python
     owner: claude
   - id: pcb-verify-layout
@@ -620,7 +621,7 @@ automations:
     owner: claude
   - id: presim-mcu
     script: tools/verify_mcu.py
-    helpers: [tools/presim_parts.py]
+    helpers: [tools/presim_parts.py, tools/verify_fault_states.py]
     trigger: manual                 # docs/system-verification.md 4
     reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb, "firmware/boards/custompdm_*/board.h", "firmware/boards/custompdm_*/port.*", "firmware/boards/custompdm_a/cfg/*.h", firmware/core/config_ext.cpp]
     writes: []                      # ST pin XML cache in %TEMP%/presim-st (STM32_open_pin_data, BSD-3; not committed)
