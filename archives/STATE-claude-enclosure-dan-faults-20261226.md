@@ -13,7 +13,7 @@ Updated: 2026-12-26 -- Claude Code
 - Detail: none. Fusion done 2026-12-26: 3-board v7, one-board v16, lock released
 
 ## Next Single Step
-- [NEXT] Open the PR for rev H and rev D (filed in the models folder 2026-12-26), then pr-closeout and merge when green
+- [NEXT] Dan approves or marks up the drawings of 3-board rev H and one-board rev D (enclosure/v2c/release/README.md)
 
 ## Pointers
 - Branch_States: none
