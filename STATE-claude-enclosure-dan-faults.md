@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: claude/enclosure-dan-faults
 Last_Verified_SHA: 73d1a45
-Updated: 2026-12-25 -- Claude Code
+Updated: 2026-12-26 -- Claude Code
 
 ## Current Goal
 - Objective: fix the faults Dan found in the rejected one-board rev C drawing in both enclosures, take in the PR 249 boards, redraw both in the F.03 pattern
@@ -10,14 +10,13 @@ Updated: 2026-12-25 -- Claude Code
 
 ## Active Blocker
 - Status: NONE
-- Detail: Fusion step waits for the fusion-desktop lock (held by rtr-large-test on 2026-12-25)
+- Detail: none. Fusion done 2026-12-26: 3-board v7, one-board v16, lock released
 
 ## Next Single Step
-- [NEXT] Input deck CPDM-ENC-103: solid material round all 6 standoff holes (2 of 6 stood in an open window, 3 of 6 at a window edge, since before rev F), then the fastener and hole-edge check
-- [NEXT] 3-board: male-female standoffs, sleeves and the small-head screw as on the one-board (Dan 2026-12-25)
-- [NEXT] Rebuild both with C:\Users\Administrator\Projects\_scratch\encl-revH\in\boards, all checks, Fusion, drawings, release, PR
+- [NEXT] One-board and 3-board drawing: look at every sheet as the builder, fix, make again; then the overlap check of both final builds
+- [NEXT] AP242 release from the two Fusion exports (C:\Users\Administrator\Projects\_scratch\encl-revH\fout3, fout1), file rev H / rev D, PR
 
 ## Pointers
 - Branch_States: none
 - Backlog: BACKLOG.md
-- Latest_ADR: none
+- Latest_ADR: ADR-2026-12-25-mf-standoffs-3board, ADR-2026-12-25-deck-holes, ADR-2026-12-25-drawing-like-f03
