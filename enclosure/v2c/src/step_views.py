@@ -131,6 +131,7 @@ class Storyboard:
             if st.get("only"): e["hide"] = "rest"                              # the engine's own step check (DRAWING-RULES 31a) works on item numbers; view_of has checked every piece
             elif st["_out"]: e["hide"] = sorted(st["_out"])
             if st.get("fine"): e["fine"] = True
+            if st.get("tips"): e["tips"] = [(next(p.no for p, _, _ in st["new"] if sel(p)), band) for sel, band in st["tips"]]
             if st.get("balloon"): e["balloon_base"] = sorted({p.no for p in s.before(st) if st["balloon"](p) and any(g[0](p) for g in st["again"])})
             if st.get("view"): e["view"] = st["view"]
             sheets.setdefault(st["sheet"], []).append(e)
@@ -171,6 +172,19 @@ def _runs(poly, tree, step=0.4):
     return out
 
 
+def _tips(st, moving):
+    """what the balloons may point at. A step with `tips` = [(selector, (from, to))], mm from the top of the part, shows several parts that go in as one
+    unit: their balloons all point at the same unit, the one nearest the viewer, each only at its own bare stretch. Every other part: all of it"""
+    if not st.get("tips"): return moving
+    import dwg
+    cam = np.array(dwg.VIEWDIR["iso"][0], float); mid = lambda s: np.array(tuple(s.bounding_box().center())); own = {n for n, _ in st["tips"]}
+    at = max((mid(m) for n, m in moving if n == st["tips"][0][0]), key=lambda c: c @ cam); out = [q for q in moving if q[0] not in own]
+    for n, (lo, hi) in st["tips"]:
+        m = min((s for k, s in moving if k == n), key=lambda s: np.hypot(*(mid(s) - at)[:2])); b = m.bounding_box(); assert np.hypot(*(mid(m) - at)[:2]) < 0.1, "tips: the parts are not one unit"
+        out.append((n, m & Solid.make_box(b.size.X + 2, b.size.Y + 2, hi - lo, Plane(origin=(b.min.X - 1, b.min.Y - 1, b.max.Z + lo)))))
+    return out
+
+
 def install(asm, cache=None):
     """teach this process's asm module the two things the step sheets need: `fitted` parts (thin lines) and dotted lines that
     stop at a solid. Only inside add_stage_sheets; every other view of the engine is untouched. cache = folder for finished views."""
@@ -182,7 +196,7 @@ def install(asm, cache=None):
 
     class StepView(Base):
         def __init__(s, shape, view, scale, **k):
-            own = [m for _, m in cur["moving"]]; f = cur["file"]
+            own = [m for _, m in cur["moving"]]; f = cur["file"]; s.fine = cur["fine"]      # kept per view: the engine makes every view of a sheet before it draws the first
             if f and os.path.exists(f):
                 d = pickle.load(open(f, "rb")); super().__init__(None, view, scale, polys=(d["vis"], [], d["basis"], d["tan"])); s.parts, s.dots, s.stats = d["parts"], d["dots"], d.get("stats", {}); return
             super().__init__(shape, view, scale, **k)
@@ -203,7 +217,7 @@ def install(asm, cache=None):
 
         def draw(s, sh, *a, **k):
             if s.stats.get("covered_unchecked"): sh.covered_unchecked.append(dict(view=str(s.view), **s.stats["covered_unchecked"]))      # the engine's own report of lines it could not check
-            for mine, p in sorted(s.parts, key=lambda q: q[0]): sh.pl([s.uv2pg(q) for q in p], (MED if cur["fine"] else "vis") if mine else THIN)
+            for mine, p in sorted(s.parts, key=lambda q: q[0]): sh.pl([s.uv2pg(q) for q in p], (MED if s.fine else "vis") if mine else THIN)
             for p in s.tan: sh.pl([s.uv2pg(q) for q in p], "tan")
             for p in s.dots: sh.pl([s.uv2pg(q) for q in p], "expl")
 
@@ -214,7 +228,7 @@ def install(asm, cache=None):
         key = hashlib.sha256(repr((st["no"], st.get("view"), [(i, v) for i, _, v in st["custom"] + st.get("again", [])], [[tuple(map(float, q)) for q in l] for l in st["lines"]],
                                    [tuple(round(x, 3) for x in (*s.bounding_box().min, *s.bounding_box().max, s.volume, len(s.faces()))) for s in shs])).encode()).hexdigest()[:20]
         cur.update(fine=bool(st.get("fine")), moving=moving + group, lines=st["lines"], drawn=shs, file=os.path.join(cache, f"step-{st['no']}-{key}.pkl") if cache else None)
-        return shs, moving + [g for g in group if g[0] in st.get("balloon_base", ())], []                       # no centre-to-centre lines: StepView draws the checked ones
+        return shs, _tips(st, moving) + [g for g in group if g[0] in st.get("balloon_base", ())], []                       # no centre-to-centre lines: StepView draws the checked ones
 
     def add_stage_sheets(*a, **k):
         asm.View, asm.exploded_shapes = StepView, exploded_shapes

@@ -103,7 +103,21 @@ def draw(dwg, sh, book, inst, no, j6, j4, js, words):
            (f"STUD OF THE STANDOFF: {js:.1f} OF THREAD\nIN THE HEAT SINK BOSS", (c.X + 1.4, c.Y, 1.0), 1, 19), (f"HEAT SINK ({no('heat-sink')}) WITH ITS RAISED BOSS", (c.X + 6, c.Y, -3.0), 1, 6)], "STANDOFF", over=True)
 
 
+def sleeve_view(dwg, sh, inst, no, at, scale):
+    """one long standoff with its heat-shrink sleeve from the side, enlarged, beside the step that fits them; the sleeve is cut away on the right half, so
+    it reads as a thin sleeve over the hex and not as a hex part of its own. at = the middle of the view on the page"""
+    ST, SL = "standoffs-M3x25-MF", "standoff-sleeves-M3x25"; so = inst[ST][0].solids()[0]; c = so.bounding_box().center(); q = so.bounding_box(); slv = near(inst[SL], c.X, c.Y, 1.5)[0]; b = slv.bounding_box()
+    quarter = lambda y: Solid.make_box(9, 9, b.size.Z + 2, Plane(origin=(c.X, y, b.min.Z - 1))); keep, = solids(slv - quarter(c.Y - 9)); wall, = solids(slv & quarter(c.Y + 0.01))
+    v = dwg.View(Compound([so, keep]), "front", scale); v.place(*at); v.draw(sh)
+    hatch(sh, v, dwg.section_view(wall, "front", (c.X, c.Y + 0.02, 0), scale, "SLEEVE").hatches, 45, 0.5)
+    x = v.bbox()[2] + 7
+    for words, pt in ((f"BARE HEX OF THE STANDOFF ({no(ST)})", (c.X + 2.0, c.Y, q.max.Z - 3)), (f"HEAT-SHRINK SLEEVE ({no(SL)}),\nTHIN, OVER THE HEX", (b.max.X, c.Y, b.center().Z)), ("STUD, PART OF THE STANDOFF", (c.X + 1.4, c.Y, q.min.Z + 3))):
+        dwg.leader(sh, v.P(pt), (x, v.P(pt)[1]), words, h=2.2, side=1)
+    sh.txt(x + 27, v.P((c.X, c.Y, q.min.Z))[1] + 1, f"ONE STANDOFF WITH ITS SLEEVE ON,\nSLEEVE CUT AWAY ON ONE SIDE\nSCALE {scale:g}:1", h=2.6, bold=True, va="top")
+
+
 JOINTS = "joints"
+SLEEVE_AT, SLEEVE_SCALE = (226.0, 76.0), 2.0      # page place of the enlarged standoff: the free corner under the step view
 
 
 def group(no_):
@@ -116,7 +130,9 @@ def install(asm, book, inst, no, j6, j4, js, words):
     nxt = asm.add_stage_sheets
 
     def add_stage_sheets(sheets, items, groups, ctx, info, nsheets, *a, **k):
-        assert groups[-1][0].get("key") == JOINTS; nxt(sheets, items, groups[:-1], ctx, info, nsheets, *a, **k)
+        assert groups[-1][0].get("key") == JOINTS; first = len(sheets); nxt(sheets, items, groups[:-1], ctx, info, nsheets, *a, **k)
+        n = next(v["no"] for v in book.steps if v["key"] == "standoffs"); i = next(i for i, g in enumerate(groups) if any(s["no"] == n for s in g))
+        sleeve_view(dwg, sheets[first + i], inst, no, SLEEVE_AT, SLEEVE_SCALE)
         sh = asm.Sheet(); draw(dwg, sh, book, inst, no, j6, j4, js, words)
         asm.frame(sh, dict(info, scale="1:1"), len(sheets) + 1, nsheets); sheets.append(sh)
     asm.add_stage_sheets = add_stage_sheets
