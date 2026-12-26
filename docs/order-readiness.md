@@ -6,8 +6,9 @@ run in this job on DansPC, from own scratch copies (WSL `~/scratch/finalcheck`, 
 
 ## Verdict
 
-**NOT READY (2026-12-24, thread "Prove the PDM boards will work"), both designs.** Two circuit faults:
-`docs/board-faults-2026-12.md`. This overrides every verdict below.
+**No known circuit fault left in the board and order files (2026-12-26), both designs.** The two faults of 2026-12-24
+(`docs/board-faults-2026-12.md`) are fixed, the files are remade and checked again (`docs/board-proof-2026-12.md`). The
+verdicts below are older and stay as the record.
 
 **ON HOLD (2026-11-23, coordinator; updated by drift repair chore/drift-repair-1123b).** Do not order until the
 gates below have merged and pass; then Dan decides go / no-go (c7 = a, ADR-2026-11-23-order-gates).

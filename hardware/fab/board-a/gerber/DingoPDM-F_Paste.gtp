@@ -1,4 +1,4 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.7*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9-10.0.9~ubuntu24.04.1*%
 %TF.ProjectId,DingoPDM,44696e67-6f50-4444-9d2e-6b696361645f,v7.5*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Paste,Top*%
@@ -728,6 +728,10 @@ X17756500Y-49022000D03*
 X19581500Y-49022000D03*
 %TD*%
 D24*
+%TO.C,R63*%
+X7802500Y-25500000D03*
+X5977500Y-25500000D03*
+%TD*%
 %TO.C,R55*%
 X-20931500Y-55575200D03*
 X-22756500Y-55575200D03*

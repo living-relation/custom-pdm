@@ -1,4 +1,4 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9-10.0.9~ubuntu24.04.1*%
+%TF.GenerationSoftware,KiCad,Pcbnew,9.0.9-9.0.9~ubuntu24.04.1*%
 %TF.ProjectId,one-board,6f6e652d-626f-4617-9264-2e6b69636164,rev?*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Copper,L2,Inr*%
@@ -2983,8 +2983,8 @@ X6985000Y-53568600D03*
 X188288000Y-12700000D03*
 X-32000000Y19500000D03*
 %TD*%
-%TO.N,A2_USB_VBUS*%
 D25*
+%TO.N,A2_USB_VBUS*%
 X183081000Y-44704000D02*
 X182573000Y-45212000D01*
 %TO.N,A1_USB_D+*%

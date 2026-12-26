@@ -7,6 +7,7 @@
 #        (schematic side: tools\d2_tvs.py lib / sch after sch_bom_fields.py: DO-218 D2 footprint; then tools\hw_protect.py sch B)
 #        -> tools\hw_protect.py pcb (NRST / VDDA caps, USB ESD diodes; ADR-2026-11-20-presim-findings)
 #        -> ... tools\pcb_dfm_spark.py -> tools\pcb_presfit_edge.py (outline: Wurth 3 mm from the press-fit holes to the edge)
+#        -> tools\pf_pulldown.py sch / pcb (pull-downs on PF_IN6 / PF_IN7) -> tools\h1_ring.py (4.6 mm ring at H1); boardproof 2026-12-26, Dan U1 a
 param([switch]$SchOnly, [switch]$NoRoute)
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path $PSScriptRoot -Parent
@@ -94,6 +95,15 @@ try {
     Run-Py9 (Join-Path $Repo "tools\pcb_presfit_edge.py") $Pcb                 # presfit-edge 2026-12-01: outline grows so the 7461084 press-fit holes keep Wurth's 3 mm to the edge (Dan H2)
     Run-Py9 (Join-Path $Repo "tools\pcb_models_board_b.py") $Pcb               # orderprep 2026-11-22: U8-U11 3D body = Models/PG-TSDSO-24_bestguess.step (tools/tsdso24_model.py)
     Run-Py9 (Join-Path $Repo "tools\pcb_stackup.py") $Pcb B                    # orderprep 2026-11-22: stackup copper = the ordered copper (Dan c1 = a: 1 oz inner)
+    # boardproof 2026-12-26 (Dan U1 a, ADR-2026-12-26-board-change-u1): last parts of the board, schematic stage after every other stage
+    Push-Location $B
+    try {
+        python (Join-Path $Repo "tools\pf_pulldown.py") sch B                   # outputs 6 and 7 stay off while the MCU resets or is loaded
+        if ($LASTEXITCODE) { throw "pf_pulldown.py sch failed" }
+    } finally { Pop-Location }
+    & $Cli sch export netlist (Join-Path $B "dingoPDM-Max.kicad_sch") -o "$Out\board-b-pf.net" | Out-Null
+    Run-Py9 (Join-Path $Repo "tools\pf_pulldown.py") pcb $Pcb "$Out\board-b-pf.net" B
+    Run-Py9 (Join-Path $Repo "tools\h1_ring.py") $Pcb                         # 4.6 mm ring at H1: 1.13 mm to the +12 V terminal
     python (Join-Path $Repo "tools\drc_erc_waivers.py") B                      # drcclean 2026-11-23: DRC / ERC review stage (last; docs/drc-erc-review.md)
     if ($LASTEXITCODE) { throw "drc_erc_waivers.py B failed" }
 

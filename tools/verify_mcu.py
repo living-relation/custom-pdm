@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import presim_parts as P  # noqa: E402
+from verify_fault_states import ohms  # noqa: E402
 
 RES = []
 ST_RAW = "https://raw.githubusercontent.com/STMicroelectronics/STM32_open_pin_data/master/mcu/"
@@ -228,8 +229,15 @@ def pin_audit(cache):
             "board A: PB2 drives PROFET DEN through 4.7k (the DEN input has an internal pull-down: BOOT1 reads 0); "
             "board B: PB2 on its own 10k (R81)")
         # JTAG reset pull-ups on pins that drive a PROFET IN / DEN
-        risky = [f"{p} ({JTAG_PULLUP[p]}) -> {used[p][0]}" for p in JTAG_PULLUP if p in used and re.match(r"LINE_PF\d+(_\d+)?_(IN|DEN)", used[p][0])]
-        add("Pins", f"board {brd.upper()}: JTAG pins with a reset pull-up that drive a PROFET", "; ".join(risky) or "none",
+        to_gnd = {r for r, _ in bynet.get("GND", [])}
+
+        def held_low(net):      # a resistor from the pin's own net to GND that beats the 30k pull-up: 3.6 V * R / (R + 30k) < 0.8 V
+            rs = [(r, ohms(v)) for r, v in bynet.get(net, []) if r.startswith("R") and r in to_gnd]
+            return next((r for r, o in rs if o and 3.6 * o / (o + 30e3) < 0.8), None)
+        drives = [p for p in JTAG_PULLUP if p in used and re.match(r"LINE_PF\d+(_\d+)?_(IN|DEN)", used[p][0])]
+        risky = [f"{p} ({JTAG_PULLUP[p]}) -> {used[p][0]}" for p in drives if not held_low(used[p][1])]
+        safe = [f"{p} -> {used[p][0]}, held low by {held_low(used[p][1])}" for p in drives if held_low(used[p][1])]
+        add("Pins", f"board {brd.upper()}: JTAG pins with a reset pull-up that drive a PROFET", "; ".join(risky + safe) or "none",
             "none (or a pull-down that holds IN below 0.8 V)", "FAIL" if risky else "PASS",
             "the pull-up also works while reset lasts (about 3 ms with 100 nF on NRST): the output is on that long at every "
             "start; numbers and pull-down check in tools/verify_fault_states.py, docs/board-faults-2026-12.md" if risky else "")

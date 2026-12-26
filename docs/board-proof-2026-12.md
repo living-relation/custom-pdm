@@ -9,12 +9,12 @@ plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows ar
 - **No board has been built, so nothing here is proof that a real board works.** It shows that the design is right as far
   as calculation and simulation can show it.
 - The review found **two real faults in both designs** that all the earlier tests had missed (`docs/board-faults-2026-12.md`):
-  1. Some outputs switch on by themselves while a control chip restarts. **Open: needs a small resistor per output (question U1).**
+  1. Some outputs switch on by themselves while a control chip restarts. **Fixed on the boards 2026-12-26: a small resistor per output.**
   2. The 3.3 V supply could rise past the chip's limit while a board sleeps. **Fixed in the firmware.**
 - Both had been missed for the same reason: the tests took it for granted that every chip pin is low in reset, and that the
   3.3 V supply stays at 3.3 V. Both are now tested.
 - Everything else passed, or is a limit that was already known and accepted (listed below).
-- The one-board uses the same circuit as the 3 boards: all 499 parts have the same value and every connection matches
+- The one-board uses the same circuit as the 3 boards: all 503 parts have the same value and every connection matches
   one to one. So each circuit result below counts for both designs. Copper and rule checks were run on each layout separately.
 
 ## Every function
@@ -30,7 +30,7 @@ plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows ar
 | 5 V and 3.3 V supplies | start-up, 6 V while cranking, 24 V jump start (re-run) | Pass | start-up with all capacitors; the maker's module is modelled, not its exact control loop |
 | 3.3 V while asleep | switch inputs at 12 V (new) | **Fault 2**, fixed: stays 3.30 V | measure it once |
 | Outputs on and off | 24 outputs, each one, in software and on emulated chips (re-run) | Pass | each output with a real load |
-| Outputs while a chip resets, is empty or is being loaded | every output pin (new) | **Fault 1**: board B outputs 6 and 7, board A output 1 | look for the 3 ms blip after the resistors are in |
+| Outputs while a chip resets, is empty or is being loaded | every output pin (new) | **Fault 1** (board B outputs 6 and 7, board A output 1), fixed: all 24 outputs stay off | look at board B output 7 during power-up once |
 | Overload and short circuit | trip time, retries, final cut-off, the switch's own limit (re-run) | Pass | a real short on one output |
 | Switching off coils | energy in the switch (re-run) | Pass on board B (diodes fitted). A horn or solenoid with no diode on a **board A** output fails with assumed coil values; the car setup has the horns on board B | measure the coils |
 | Dimming and motor speed | heat from fast switching (re-run) | Lamps pass with lower limits; motors only at the low speeds the presets use (22 to 64 Hz) | motor heat |
@@ -47,7 +47,7 @@ plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows ar
 | Chip pins | every used pin against ST's tables (re-run) | Pass. Two switch types and the memory chip were checked against earlier notes, not a fresh data sheet | none planned |
 | Wiring of the made boards | copper and drill files turned back into a circuit and compared with the drawings (new) | Pass on all 4 boards: no shorts, no breaks | the board house's own electrical test |
 | Layout rules | the drawing program's rules and the board house's limits (re-run) | Pass: 0 open items on all boards | - |
-| Part positions | 369 parts laid over the assembler's own library (re-run) | Pass; the 2 crystals have no entry there and fit either way round | look at the first board |
+| Part positions | 372 parts laid over the assembler's own library (re-run) | Pass; the 2 crystals have no entry there and fit either way round | look at the first board |
 | Heat | sink, fans, 60 C cabin (design-leftovers thread, 2026-12-24) | Pass with fans on. Fans failed: the car's loads pass; at 150 A the 104 C cut-off has to act first | thermocouples |
 | PC tool | all screens against the simulated boards and the new firmware (re-run) | Pass, 487 of 487 tests | a real USB-CAN adapter |
 | Fan, box and wiring | not part of this review | The released boxes cannot be closed (enclosure thread, 2026-12-24) | - |
