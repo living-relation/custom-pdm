@@ -13,8 +13,7 @@ Updated: 2026-12-26 -- Claude Code
 - Detail: none. Fusion done 2026-12-26: 3-board v7, one-board v16, lock released
 
 ## Next Single Step
-- [NEXT] One-board and 3-board drawing: look at every sheet as the builder, fix, make again; then the overlap check of both final builds
-- [NEXT] AP242 release from the two Fusion exports (C:\Users\Administrator\Projects\_scratch\encl-revH\fout3, fout1), file rev H / rev D, PR
+- [NEXT] TASK.md step 1: look at every sheet of the one-board drawing (_scratch\encl-revH\g1d\runs\F1\drawings) as the builder, fix, make it again
 
 ## Pointers
 - Branch_States: none
