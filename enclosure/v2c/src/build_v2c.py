@@ -46,6 +46,9 @@ VAR = sys.argv[1] if len(sys.argv) > 1 else "F1"
 #   wires end on the real TE cavity map (cavity_maps_v2c.json); the loom is laid by harness_comb_v2c.py (+ hand data) under the
 #   reduced rules of wirecheck_v2c.py (wire-on-wire is counted, only gross pile-ups fail); wire-end parts: T5-T8 ring lugs,
 #   Micro-Fit 43025-1200 / JST GHR-12V-S housings and splices (drawn best guesses), TE RNF-100 fan-lead sleeve.
+# Rev H (2026-12-25; the one-board copy: rev D), from the faults Dan found in the drawing: deck windows clear of its screw holes, M3 thread inserts for
+#   the input boards, one-piece male-female standoffs with sleeves (replace the set screws and female-female standoffs above) and the small-head
+#   screw at board B H1 in both enclosures, fan and foot tap holes whole; checks fastener_check_v2c.py and standoff_check_v2c.py.
 REV = "v2c"
 BOARDS = os.environ["BOARDS"]; VENDOR = os.environ["VENDOR"]
 OUT = os.path.join(os.environ.get("RUN_DIR", "/tmp/v2c"), VAR)
@@ -170,8 +173,8 @@ part("CPDM-PCB-B", stepB, "Main board B (4 x 31 A + 4 x 15 A outputs)", "dingoPD
 # since 2026-11-24 the KiCad board carries J2's maker model too (hardware/input-board/Models/430451200.stp). J2 stays its own part here
 # (vendor-J2, below), so take it out of the board or it is in the box twice.
 _j2 = [s for s in stepI.solids() if s.bounding_box().max.Z > 8.0 and s.volume > 500]
-assert len(_j2) == 1 and abs(_j2[0].bounding_box().center().Y + 16.5) < 0.1, ("input board: J2 body", len(_j2))
-stepI = Compound([s for s in stepI.solids() if s.volume != _j2[0].volume or s.bounding_box().max.Z <= 8.0])
+assert len(_j2) <= 1 and all(abs(s.bounding_box().center().Y + 16.5) < 0.1 for s in _j2), ("input board: J2 body", len(_j2))      # none: a board file taken back from a release
+if _j2: stepI = Compound([s for s in stepI.solids() if s.volume != _j2[0].volume or s.bounding_box().max.Z <= 8.0])
 part("CPDM-PCB-IN", stepI, "Input board (8 inputs)", "KiCad hardware/input-board, STEP by export_boards.ps1; J2 Molex 43045-1200 placed as its own part",
      "FR4 PCB assembly", "board", source="hardware/input-board/input-board.kicad_pcb")
 item("board-B", "CPDM-PCB-B", [L(X0["B"] + 37.846, -33.274, Z_BOT)], (0.1, 0.45, 0.15))

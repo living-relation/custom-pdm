@@ -301,7 +301,7 @@ Sources, read 2026-12-24: https://datasheets.tdx.henkel.com/BERGQUIST-GAP-PAD-TG
 
 ## 7e. One-board enclosure: standoffs with a built-in stud (2026-12-24, Dan N3 b, ADR-2026-12-24-stud-standoff-parts)
 
-Only CPDM-ENC-200-F1. The 3-board enclosure keeps its female-female standoffs on set screws. The 8 set screws are gone; each standoff now screws through the board into the heat-sink post.
+First only on CPDM-ENC-200-F1; the 3-board enclosure has the same standoffs since its rev H (7h). The 8 set screws are gone; each standoff now screws through the board into the heat-sink post.
 
 | Place | Part | Hex | Body | Stud | Thread in the post | Thread for the screw on top |
 |---|---|---|---|---|---|---|
@@ -394,6 +394,51 @@ Sources, read 2026-12-24: the Keystone, Ettinger, Panduit and NBK pages in `encl
 **Build order check:** 3-board 26 steps, 210 rigid parts, 72 tools; one-board 26 steps, 204 rigid parts, 71 tools; no hit, no blocked tool. The same check on rev F and on rev B stops at the lid, as it must. Pages: `enclosure/v2c/BUILD-ORDER.md`, `enclosure/one-board/BUILD-ORDER.md`.
 
 **Known item, 3-board only (ADR-2026-12-25-3board-h1-known-gap):** at hole H1 of boards A1, A2 and B the bare ring (dia 5.7) is 0.58 mm from the live +12 V terminal; at board B the screw head is 0.68 mm from it. The standoff corners at A1 and A2 are 0.90 mm away at the worst turn. Meets IEC 60664-1 pollution degree 2, not 3 (0.8 in air, 1.10 along the surface): drawing note 9. No board was changed for it.
+
+## 7h. 3-board rev H and one-board rev D: every screw holds on to something (2026-12-25)
+
+Dan rejected the one-board rev C drawing on 2026-12-25: standoffs that "screw into nothing", a screw hole through the edge of the plate under the input boards, sections cut from no view, a parts list in two directions, a standoff numbered as heat shrink. The first two were real faults in the model, in **both** enclosures and since before rev F. ADR-2026-12-25-deck-holes, ADR-2026-12-25-mf-standoffs-3board, ADR-2026-12-25-drawing-like-f03.
+
+**What was wrong in the model, and the fix (inside the box only):**
+
+| Place | Before | Now |
+|---|---|---|
+| Input deck CPDM-ENC-103, six holes over the standoffs | two holes fully in an open window, one at a window edge (35 % of its rim left), one with 78 % of its rim, one with 0.31 of plastic, one whole | windows stop 5.5 from each standoff axis; all six holes whole, full seat under each head |
+| Same deck, six input-board screws M3 x 8 | plain holes, nothing for the thread to hold on to | six M3 thread inserts ruthex RX-M3x5.7 in 4.0 bores 7.0 deep, 5.7 of thread used |
+| Heat sink CPDM-ENC-101-F1, fan screws | three of six tapped holes half open (cut before the fins were joined to the plate) | cut last: all six whole |
+| Heat sink and foot CPDM-ENC-112, foot screw beside a board screw | 0.2 of metal between the two drills | foot screws turned to 35 degrees: 1.6 |
+| 3-board: female-female standoffs on set screws | set screw 5.0 in the boss | one-piece male-female standoffs, as on the one-board (7e): stud 6.23 in the boss |
+
+![Input deck before and after, cut from the models](diagrams/enclosure-input-deck-before-after.png)
+
+![Fan screw holes in the heat sink before and after, cut from the models](diagrams/enclosure-fan-holes-before-after.png)
+
+**Why no check saw it:** every check until now asked whether parts touch or come too close. A screw in the air touches nothing, and a hole in a window is no overlap. Two checks now run with every build and fail on the old models (28 fails on rev G and on rev C):
+- `fastener_check_v2c.py`: for each of the 99 fasteners the thread it goes into, how deep, the least depth with its source, and a full seat under the head; for each of the 144 holes in our own parts whether it is whole and how much material is round it. The table is `fasteners.md` in the run folder.
+- `standoff_check_v2c.py` (was one-board only): the male-female standoffs, their sleeves, and the small-head screw.
+- Least thread: 1.5 x D in aluminium (handbuilt-cad CNC thread rule), all of the terminal's thread at the Wurth terminals, 1.0 x D in brass and stainless (ASSUMED). Least wall: 0.762 in metal and 1.52 in glass-epoxy (handbuilt-cad CNC rules), 1.5 in printed parts, and round a thread insert what ruthex asks (1.6 for M3, 2.1 for M4; RX data sheet 2022-08-15).
+- **Known, not changed:** the lid keeps 1.70 of plastic round its M4 inserts where ruthex asks 2.1. A thicker post would meet the board edge (BACKLOG 2026-12-25).
+
+**New boards (PR 249).** The four new resistors of the 3-board (R63 on A1 and A2, R82 and R83 on B) and the four of the one-board stand at the places given, 0805 size, and nothing else moved. Smallest gap to anything in the box, same in both enclosures:
+
+| Resistor | Nearest part | Nearest wire |
+|---|---|---|
+| R63 (A1, A2) | heat sink 5.73 | 6.72 |
+| R82 (B) | short standoff of the riser carrier 4.78 | 13.38 |
+| R83 (B) | ribbon plug housing 4.88 | 7.18 |
+
+**Rev G used old board models.** Its boards A and B were exports of 2026-11-21: 0.25 smaller at the left and 1.55 at the top than the real boards (ADR-2026-12-01-presfit-edge), and without the four driver chips of board B. Rev H is built and checked on the true outlines: nothing new touches. Board to board is 1.75 (was 2.0), board B to the nearest lid insert 1.75 (was 2.0). The input board file now brings its own Micro-Fit socket J2; it is taken out there, because J2 is its own part in the assembly.
+
+**Hole H1, 3-board (drawing note 9).** The bare ring is 4.6 on boards A and B too (read from the board files: pad 4.6, solder mask opening the same). What is left at each place, in mm to the bare +12 V terminal:
+
+| Place | rev G | rev H |
+|---|---|---|
+| bare ring, top side (A1, A2, B) | 0.58 | 1.13 |
+| B: screw head | 0.68 (head 5.5) | 1.18 (small head 4.5, NBK SNSS-M3-8-SD) |
+| A1, A2: standoff, along its length | 0.90 at the worst turn | sleeve: 0.25 of air plus the sleeve wall |
+| A1, A2: standoff foot on the board | | 0.93, about 0.74 if the end of the sleeve sits loose |
+
+All the same as on the one-board now (7e), so both drawings carry the same note: known item, sleeve must sit down on the board. Other ways for the last place: a smaller standoff with an 8 mm stud was not found (7e); leaving it bare would be 0.55 at a corner.
 
 ## 8. Open items
 
