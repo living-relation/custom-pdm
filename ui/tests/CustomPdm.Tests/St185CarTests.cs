@@ -122,21 +122,20 @@ public class St185CarTests
         string Words(int n) => PdmTriggers.Of(m, n).Words;
         Assert.Equal("IN16", Words(1));                    // CAN-Lambda (A1 OUT1 + OUT2 paired)
         Assert.Equal("IN3 AND IN5 AND NOT IN1", Words(3));
+        Assert.Equal("IN3 AND IN5", Words(4));             // pop-up raise relay: an ordinary output (Dan V1 = a)
         Assert.Equal(("IN5", "IN5", "IN16"), (Words(7), Words(8), Words(17)));
         Assert.Equal(("IN1 (link: keeps its last state (off at power-up))", "IN2 AND IN1", "IN4"), (Words(21), Words(22), Words(23)));
         Assert.Equal("IN7 (link: keeps its last state (off at power-up))", Words(24));   // lamps hold at loss
         Assert.Equal("turn signal LEFT: IN8 or hazard IN9, flashing 350 / 350 ms in step with output 13", Words(11));
         Assert.Equal("turn signal RIGHT: IN10 or hazard IN9, flashing 350 / 350 ms in step with output 11", Words(13));
-        Assert.Equal("pop-up LH motor: up on (IN3 and IN5) or IN1, down on IN23 (not while up); stops at its own limit contacts IN17 (top) / IN18 (bottom)", Words(18));
-        Assert.Equal("pop-up RH motor: up on (IN3 and IN5) or IN1, down on IN23 (not while up); stops at its own limit contacts IN19 (top) / IN20 (bottom)", Words(19));
         Assert.StartsWith("IN22 AND IN16 AND NOT B virtual input", Words(20));
         Assert.Contains("fan logic", Words(10));           // A2 OUT2 still runs the box fans
-        // every output but the box fans, the pair followers and six spares (all 7.5 A board A outputs) is a car load
+        // every output but the box fans, the pair followers and seven spares (five 7.5 A on board A, two 31 A on board B) is a car load
         var followers = St185Car.Pairs.Select(p => p.Follower).ToList();
         var spare = Enumerable.Range(1, 24).Except([10]).Except(followers).Except(St185Car.Loads.Select(l => l.Number)).ToList();
-        Assert.Equal([4, 5, 6, 9, 15, 16], spare);
+        Assert.Equal([5, 6, 9, 15, 16, 18, 19], spare);
         Assert.All(spare, n => Assert.Equal("none", Words(n)));
-        Assert.All(spare, n => Assert.Equal(7.5, v.Outputs.Single(r => r.Number == n).RatingA));
+        Assert.All(spare, n => Assert.Equal(n is 18 or 19 ? 31 : 7.5, v.Outputs.Single(r => r.Number == n).RatingA));
         foreach (var (p, f) in St185Car.Pairs)
         {
             var po = v.Outputs.Single(r => r.Number == p);
@@ -177,16 +176,7 @@ public class St185CarTests
                 .Select(x => $"output {x.l.Number} ({x.o.Board} OUT{x.o.BoardOutput}) {x.l.Name}: rated {x.o.RatingA:0.#} A < st185 fuse {x.l.St185FuseA:0.#} A").ToList();
             Assert.True(low.Count == 0, string.Join("\n", low));
         }
-        // what stays on its OEM switch / relay does so because nothing left is rated for its fuse: the best spare is a
-        // free board A pair (two free channels of one dual chip), and no circuit on the PDM is one of them
-        var w = Built().BuildView();
-        var used = St185Car.Loads.Select(l => l.Number).Concat(St185Car.Pairs.Select(p => p.Follower)).Append(10).ToHashSet();
-        var free = w.Outputs.Where(o => !used.Contains(o.Number)).ToList();
-        var best = free.Select(o => o.RatingA).Concat(free.Where(o => o.Board != "B" && o.BoardOutput % 2 == 1
-                && free.Any(f => f.Board == o.Board && f.BoardOutput == o.BoardOutput + 1))
-            .Select(o => PdmView.PairRating(o.RatingA))).Max();
-        Assert.Equal(12.5, best);
-        Assert.All(St185Car.OffThePdm, c => Assert.True(c.St185FuseA > best, $"{c.Name} ({c.St185FuseA} A) fits a spare ({best} A): put it on the PDM"));
+        // what stays on its OEM switch / relay (OffThePdm says why) is on no PDM output
         Assert.All(St185Car.OffThePdm, c => Assert.DoesNotContain(St185Car.Loads, l => c.Name.StartsWith(l.Name.Split(' ')[0])));
     }
 

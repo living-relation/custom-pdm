@@ -17,7 +17,7 @@ Nothing on the boards was changed. Counts are PASS / WARN / FAIL (INFO not count
 | s3 features | pro-PDM feature parity (logic, timers, flashers, wipers, PWM, keypads, protection, tables) | host sim, one board A per scenario | 2026-11-23 | 111 of 111, 0 XFAIL | `firmware/sim/s3_features.py` |
 | s4 CAN system | whole car bus: response-time analysis and the real boards with the dummy car traffic, unplug / replug | Davis et al. 2007 RTA + host sim | 2026-11-23 | 10 of 10 | `firmware/sim/s4_can_system.py` |
 | **s5 drive cycle (new)** | a day in the car on all three boards with the ST185 starter (section 2) | host sim, three boards + dummy ECU / keypad / car traffic + PC tool, load models, 1 ms pin checks | 2026-11-23 (configfix) | 34 of 34, 0 XFAIL; 16 of 16 mutants RED | `firmware/sim/s5_drive_cycle.py` |
-| **s5 car (carsim; re-sized fusesize 2026-11-25)** | a day in the ST185 with the FULL car config (`docs/st185-car-config.dummy.md`, DUMMY): 14 car loads on outputs rated for their st185 fuses (3 on board A output pairs), pop-up motors with limit contacts, ECU after-run hold, battery shed, auto sleep and key-off wakes (section 5) | host sim, three boards + the ECU's main relay output + car traffic, load and motor models, 1 ms pin checks | 2026-11-25 | 31 of 31, 0 XFAIL; mutants: section 5 | `firmware/sim/s5_car_cycle.py` |
+| **s5 car (carsim; re-sized fusesize 2026-11-25; pop-ups on the factory relay 2026-12-25)** | a day in the ST185 with the FULL car config (`docs/st185-car-config.dummy.md`, DUMMY): 13 car loads on outputs rated for their st185 fuses (3 on board A output pairs), the DRL pop-up raise relay, ECU after-run hold, battery shed, auto sleep and key-off wakes (section 5) | host sim, three boards + the ECU's main relay output + car traffic, load and motor models, 1 ms pin checks | 2026-12-25 | 31 of 31, 0 XFAIL; mutants: section 5 | `firmware/sim/s5_car_cycle.py` |
 | Renode bench | the real ARM binaries of A1, A2, B on an emulated STM32F446 (CAN, ADC, I2C, FRAM, IWDG, option bytes) | Renode 1.17.0 + Robot tests | 2026-11-23 | see section 3 | `firmware/sim/renode/` |
 | UI tests | the PC app (dingoConfig copy): one-PDM view, Write All, presets, faults, live tests against the sim | xUnit; live tests drive the host sim through `ui/tests/sim_bridge.py` | 2026-11-23 | see section 3 | `ui/tests/CustomPdm.Tests` |
 | Starter export (new) | the ST185 starter as the wire values the app writes, for s5 | xUnit test that writes / checks the file | 2026-11-23 | PASS | `ui/tests/CustomPdm.Tests/StarterParamsExportTests.cs`, `firmware/sim/data/st185-starter.params.dummy.tsv` |
@@ -166,9 +166,9 @@ pump, EPS, fans, heater, A/C, ETB, pedal, boost, injectors, coils stay on their 
 (map `ui/tests/CustomPdm.Tests/St185Car.cs`), wire values `firmware/sim/data/st185-car.params.dummy.tsv`, run
 `firmware/sim/s5_car_cycle.py <so dir> [--mutants]`. Sim .so built from an LF `git archive` of origin/main (no firmware
 change on the branch). Result (fusesize, 2026-11-25: every output rated for its circuit's st185 fuse, see the car
-config doc; stop / back-up lamps, wipers and washer back on their OEM switches): **31 of 31 PASS, 0 XFAIL**; mutants:
+config doc; stop / back-up lamps, wipers and washer back on their OEM switches; re-run 2026-12-25 with the pop-ups on the factory relay): **31 of 31 PASS, 0 XFAIL**; mutants:
 **13 of 13 RED**, each by a failed check (shed level / delay / operator, horn and tail inputs, windows and CSB3 trigger,
-pop-up limit contact, flasher time, mute, an unpaired follower, defogger latch, A1 wake mask). UI tests 487 of 487 with
+pop-up raise relay trigger, flasher time, mute, an unpaired follower, defogger latch, A1 wake mask). UI tests 487 of 487 with
 the live sim (first run, 2026-11-23: 32 of 32 with the 20-load map).
 
 | Phase | Checked (measured) |
@@ -177,7 +177,7 @@ the live sim (first run, 2026-11-23: 32 of 32 with the 20-load map).
 | Parked | every board mutes 10 s after IN5 / IN7 / IN9 are off and sleeps 30 s after the bus went quiet |
 | Key on | B wakes on its ignition input, A1 / A2 on bus activity; CAN-Lambda (A1 pair, over CAN), windows, CSB3, cluster on |
 | Crank 6 V / 9.6 V | no reset, nothing switches, no shed |
-| Lights and pop-ups | pods (B studs, limit contacts on B) up on DRL + key (1.09 s) and on head / flash, down at OFF (1.04 s); each motor stops on its own limit contact (runs 0.96-1.00 s; the model closes the contact at the end, but the real one opens there and the motor also coasts: not valid for the car, BACKLOG popups 2026-12-24); DRL off with the head lamps; low / high beams on B over CAN 36-100 ms |
+| Lights and pop-up raise | the pop-up raise relay (A1 OUT4, an ordinary output) is on 26 ms after the DRL switch with the key on, stays on with the head lamps, off with the DRL switch; the factory relay runs the pop-up motors, so they are not in this run (ADR-2026-12-25-popups-factory-relay); DRL off with the head lamps; low / high beams on B over CAN 125 ms |
 | Turn / hazard | first flash 28-29 ms, 352 / 352 ms (A2 pairs) |
 | Horn | B OUT7, its switch on A1 over CAN: 100 ms |
 | Defogger | push on, push off (latched input) |

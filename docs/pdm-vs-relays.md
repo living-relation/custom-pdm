@@ -15,6 +15,10 @@ output pairs joined in a splice behind X1, front and rear tail lamps on one outp
 lamps, back-up lamps, wipers / washer) are gone: no free output is rated for their 15 / 20 A fuses, so they stay on
 their OEM switches on both routes (`docs/st185-car-config.dummy.md`).
 
+**Not re-run since 2026-12-25 (ADR-2026-12-25-popups-factory-relay):** the factory pop-up relay R8, its RTR 30 A fuse, K-POD and D1 / D2
+now stay on the PDM route too, so move M1 saves less than shown: the "gone" entries for R8 and RTR below no longer hold,
+and the four end-switch wires and two motor wires to the PDM are not needed. The verdict (no drastic cut) does not change.
+
 ## Verdict (for the board-order go / no-go, c7 = a)
 
 - **Harness savings do not justify the board order on their own. At no point does the PDM drastically cut length or

@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 07a614d
-Updated: 2026-12-25 -- claude (board-proof thread): Dan's U1 a is done: pull-down resistors (both designs) and the smaller H1 ring (boards A, B) are on the boards and in the board builds; order files of both designs remade, every check passes; parts list CSV has the new resistors too
+Last_Verified_SHA: 7fe87d9
+Updated: 2026-12-25 -- claude (pop-up thread): Dan's V1 a is done: the factory relay keeps the pop-up motors, one ordinary output raises them with the DRLs, the pop-up helper is out of the PC tool; UI tests 487 of 487, car simulation 31 of 31
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -19,6 +19,6 @@ Updated: 2026-12-25 -- claude (board-proof thread): Dan's U1 a is done: pull-dow
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-25-board-change-u1, ADR-2026-12-25-lid-gap-1mm, ADR-2026-12-25-3board-h1-known-gap
+- Latest_ADR: ADR-2026-12-25-popups-factory-relay, ADR-2026-12-25-board-change-u1, ADR-2026-12-25-lid-gap-1mm
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N7

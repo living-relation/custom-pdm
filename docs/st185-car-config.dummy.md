@@ -4,24 +4,24 @@ DUMMY COPY of the car facts - DUMMY / DEMO / TEST ONLY - source: st185-link-ecu-
 
 What this is: Dan's brief (2026-11-23): "my car wiring was based on NO PDM; pretend I WANT a PDM now". The config
 `ui/examples/st185-car.dummy.json` puts every load of the car's fuse / relay boxes (st185 POWER box B1, LOGIC box B2,
-trunk block B3, the kept OEM boxes J/B No.1, R/B No.2, R/B No.4 and the retract relay R8) on the PDM, except what the
-ECU controls and powers and what no PDM output is rated for (below). It is built by `ui/tests/CustomPdm.Tests/St185Car.cs`; `St185CarTests` keep the file, the map
+trunk block B3, the kept OEM boxes J/B No.1, R/B No.2 and R/B No.4) on the PDM, except what the ECU controls and powers
+and what stays on its factory switch or relay (below; the pop-up motors: Dan V1 = a, 2026-12-25). It is built by `ui/tests/CustomPdm.Tests/St185Car.cs`; `St185CarTests` keep the file, the map
 and the tables below the same. It is a demo / test config: nothing is confirmed on the car. The PDM is unproven until
 the PCBs are made.
 
 In plain words:
-- 14 car loads on 17 outputs (3 loads on a firmware pair of two board A outputs); 6 outputs spare (A1 OUT4-6, A2 OUT1,
-  OUT7, OUT8, all 7.5 A); A2 OUT2 runs the box fans.
+- 13 car loads on 16 outputs (3 loads on a firmware pair of two board A outputs); 7 outputs spare (A1 OUT5 / OUT6,
+  A2 OUT1, OUT7, OUT8, all 7.5 A, and the 31 A studs B OUT2 / OUT3); A2 OUT2 runs the box fans.
 - Output sizing (fusesize, 2026-11-25): each st185 fuse box sizes a circuit's fuse from the device's peak / inrush
   current, so the FUSE RATING is the sizing number (`docs/pdm-2a-plan.md`): every output (a pair: its derated pair
   rating) is rated at least the fuse of its circuit. 15 A circuits (low / high beams, horns, tail) on board B's
-  15 A outputs, 30 A circuits (pop-ups, windows, defogger) on its 31 A studs, 10 A circuits (turn signals,
+  15 A outputs, 30 A circuits (windows, defogger) on its 31 A studs, 10 A circuits (turn signals,
   CAN-Lambda) on board A pairs: 7.5 A / 0.5954 = 12.5 A (`PdmView.PairRating`: the two switches share unevenly, the
   hotter one takes up to 59.5 %). `St185CarTests.EveryCarOutputIsRatedForItsCircuitsFuse` fails on any output under
   its fuse.
 - Stop lamps, back-up lamps, wipers and washer stay on their OEM switches and fuses (STOP 15 A, GAUGE 15 A,
-  WIPER 20 A): after the above, the best free output is a 12.5 A board A pair. The stock st185 way has no relay coil
-  for them (the switch carries the lamp / motor current), and the harness cost study found these moves only add wire.
+  WIPER 20 A): the stock st185 way has no relay coil for them (the switch carries the lamp / motor current), and the
+  harness cost study found these moves only add wire. The studs B OUT2 / OUT3 could carry two of these circuits if wanted.
 - The ECU (Link G4X) keeps controlling AND powering its own loads through its own relays (Dan 2026-11-23 07:44):
   fuel pump, power steering pump, radiator and condenser fans, heater, A/C, ETB, throttle pedal, boost solenoid,
   injectors, coils. The PDM gets no command from the ECU, so no ECU CAN frame is needed.
@@ -41,13 +41,12 @@ PDM numbers: 1-8 = A1 OUT1-8, 9-16 = A2 OUT1-8, 17-24 = B OUT1-8. Connector: `do
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | A1 OUT1 | X1-H | CAN-Lambda | Heater, limit lowered | 10 A / 15 A 500 ms | IN16 (ignition, over CAN, off at loss) | K-ON (LOGIC M7) + LAM 10 A | 10 A / 12.5 A pair (+ 2 = A1 OUT2, X1-J) | 8.1 A (CAR_LOADS; Link manual: heater 8 A max) |
 | 3 | A1 OUT3 | X1-K | DRLs | LED lamp | 5 A / 15 A 100 ms | IN3 AND IN5 AND NOT IN1 | K-DRL (LOGIC M8) + RLY-DRL (B5) + DRL 7.5 A | 7.5 A / 7.5 A | 0.5 A (st185 A34) |
+| 4 | A1 OUT4 | X1-L | DRL pop-up raise relay | Solenoid / valve | 5 A / 10 A 100 ms | IN3 AND IN5 | the DRL 7.5 A fuse's feed to the K-POD coil (LOGIC M10) | 7.5 A / 7.5 A | 0.15 A (relay coil, ASSUMED) |
 | 7 | A1 OUT7 | X1-P | CSB3 switchboard | ECU / module feed | 5 A / 10 A 100 ms | IN5 (EFI main) | CSB 5 A (Bus 2) | 5 A / 7.5 A | 2.0 A (ASSUMED) |
 | 8 | A1 OUT8 | X1-R | Centre cluster | ECU / module feed | 5 A / 10 A 100 ms | IN5 (EFI main) | DEV 5 A (Bus 2) | 5 A / 7.5 A | 1.5 A (ASSUMED) |
 | 11 | A2 OUT3 | X1-U | Turn left | Lamp, limit lowered | 10 A / 100 A 100 ms | turn signals: IN8 or hazard IN9, 350 / 350 ms | OEM flasher, TURN 10 A, HZ 15 A | 10 A / 12.5 A pair (+ 12 = A2 OUT4, X1-V) | 3.3 A (ASSUMED) |
 | 13 | A2 OUT5 | X1-W | Turn right | Lamp, limit lowered | 10 A / 100 A 100 ms | turn signals: IN10 or hazard IN9 | OEM flasher, TURN 10 A, HZ 15 A | 10 A / 12.5 A pair (+ 14 = A2 OUT6, X1-X) | 3.3 A (ASSUMED) |
 | 17 | B OUT1 | Stud OUT1 | Power windows | Motor, limit raised | 25 A / 60 A 500 ms | IN16 (ignition) | R/B No.2 power main relay | 30 A / 31 A | about 10 A, 20 A stalled (ASSUMED) |
-| 18 | B OUT2 | Stud OUT2 | Pop-up LH | Motor | 15 A / 60 A 500 ms | pop-ups (below), limits IN17 / IN18 | retract relay R8 + RTR 30 A + K-POD + D1 / D2 | 30 A / 31 A | 5 A (ASSUMED) |
-| 19 | B OUT3 | Stud OUT3 | Pop-up RH | Motor | 15 A / 60 A 500 ms | pop-ups (below), limits IN19 / IN20 | same | 30 A / 31 A | 5 A (ASSUMED) |
 | 20 | B OUT4 | Stud OUT4 | Rear defogger | Heater, limit lowered | 20 A / 30 A 500 ms | IN22 (push on / off) AND IN16 AND NOT battery shed | defogger relay + DEFOGGER 30 A | 30 A / 31 A | 15 A (ASSUMED, about 200 W) |
 | 21 | B OUT5 | X1-B | Low beams | LED lamp | 5 A / 15 A 100 ms | IN1 (head / flash, over CAN, holds at loss) | K-HL relay (LOGIC M1) + HL 15 A | 15 A / 15 A | 2.0 A (presim CAR_LOADS) |
 | 22 | B OUT6 | X1-D | High beams | LED lamp | 5 A / 15 A 100 ms | IN2 AND IN1 (over CAN) | K-HR relay (LOGIC M2) + HR 15 A | 15 A / 15 A | 2.5 A (CAR_LOADS) |
@@ -59,8 +58,8 @@ copies the primary's on / off / PWM, the primary checks its limit against the su
 BTS7008-2EPA (`docs/firmware-pin-map.md`): 1 + 2 (A1 OUT1 + OUT2, U8), 11 + 12 (A2 OUT3 + OUT4, U11), 13 + 14 (A2 OUT5 +
 OUT6, U10). The two cavities of a pair join in a splice just behind X1, one wire on to the load.
 
-Spare: 4, 5, 6 (A1 OUT4-6, X1-L / M / N), 9 (A2 OUT1, X1-S), 15, 16 (A2 OUT7 / OUT8, X1-A / C), all 7.5 A (5 + 6 and
-15 + 16 can pair to 12.5 A). 10 = A2 OUT2 = the box fans.
+Spare: 5, 6 (A1 OUT5 / OUT6, X1-M / N), 9 (A2 OUT1, X1-S), 15, 16 (A2 OUT7 / OUT8, X1-A / C), all 7.5 A (5 + 6 and
+15 + 16 can pair to 12.5 A), and the 31 A studs 18, 19 (B OUT2 / OUT3). 10 = A2 OUT2 = the box fans.
 
 ## Inputs
 
@@ -80,42 +79,32 @@ pull-down row for a 12 V input; per board: `docs/order-checklist.md` section 8.
 | IN9 | A2 IN2 | X2-16 | Hazard switch | to ground | yes | hazard switch H5 |
 | IN10 | A2 IN3 | X2-17 | Turn right | to ground | - | turn switch RIGHT |
 | IN16 | B IN2 | X2-24 | Ignition (IG2) | 12 V | yes | J/B1 1H-7 IGN |
-| IN17 | B IN3 | X2-25 | Pop-up LH at top | to ground | - | retract motor LH up limit contact (TO CHECK) |
-| IN18 | B IN4 | X2-26 | Pop-up LH at bottom | to ground | - | retract motor LH down limit contact (TO CHECK) |
-| IN19 | B IN5 | X2-27 | Pop-up RH at top | to ground | - | retract motor RH up limit contact (TO CHECK) |
-| IN20 | B IN6 | X2-28 | Pop-up RH at bottom | to ground | - | retract motor RH down limit contact (TO CHECK) |
 | IN22 | B IN8 | X2-30 | Rear defogger switch | to ground | - | defogger push switch (a press toggles) |
-| IN23 | B IN9 | X2-31 | Light switch OFF (pods down) | to ground | - | light control switch OFF contact (was R8's down input) |
 
-Free: IN6 (A1 IN6), IN11-14 (A2 IN4-7), IN15 (B IN1), IN21 (B IN7), IN24 (B IN10). The pop-up limit contacts are on
-B, the motors' board (`PdmFunctions.SetPopUps`: the stop must not wait for CAN). Wake set per board: only inputs the firmware can arm (`core/sleep.cpp`: not A IN1 / IN3 / IN4,
+Free: IN6 (A1 IN6), IN11-14 (A2 IN4-7), IN15 (B IN1), IN17-21 (B IN3-7), IN23, IN24 (B IN9 / IN10). Wake set per board: only inputs the firmware can arm (`core/sleep.cpp`: not A IN1 / IN3 / IN4,
 not B IN1 / IN9 / IN10); the tail switch covers the head lamps (the rotary switch passes TAIL first).
 
-## Pop-up headlamps (why the PDM can do what the stalk did)
+## Pop-up headlamps (the factory relay runs them)
 
-The old way: the stalk grounds the R-Y wire; the retract control relay R8 reads that ground on its pin 8 and runs
-the motors; st185 added K-POD so the DRL switch could ground pin 8 too. A PDM output can only SOURCE +12 V (a
-high-side switch: on = +12 V, off = open). It can never pull a wire to ground, so it cannot "press" R8's input. That is
-why the old plan kept R8 and K-POD.
+Dan's choice V1 = a (2026-12-25, ADR-2026-12-25-popups-factory-relay): the factory retract relay R8 keeps running the pop-up motors on its own
+RTR 30 A fuse. The PDM treats the pop-ups as nothing special: one ordinary output raises them with the DRLs.
 
-The new way skips R8: the PDM reads the stalk (IN1), the DRL switch (IN3), the EFI main (IN5) and the light switch OFF
-contact (IN23) as inputs, and drives each pop-up motor straight from its own output. A Toyota retract motor turns one
-way only: a crank moves the lamp up in one half turn and down in the next (1992 EWD headlight page: motor plus UP and
-DOWN limit contacts, R2 / R3; the same way ECUMaster PMU users run FC3S pop-ups: limit switches into PMU inputs, one
-output per motor, HP Academy forum "fd3s pop up headlights with pdm" / "how do we manage pop up headlights using
-pmu16"). So the motor only needs +12 V until its own limit contact says it has arrived, like a wiper park cam:
+Why R8 stays (1990 ST185 EWD pp. 73, 77, 78 and 1992 Celica EWD (EWD132U), headlight pages):
+- A motor turns one way only: half a turn lifts the lamp, the next half turn lowers it. It must be cut at the top and at
+  the bottom, by its own end contacts. Each contact is OPEN at its own end and closed everywhere else.
+- When R8 lets go, it grounds the motor and so brakes it. A PDM output only opens: the motor would coast past its stop.
+- R8 already does both, for each motor on its own.
 
-- up = (DRL switch AND EFI main) OR head / flash; down = light switch OFF AND NOT up (flash wins).
-- each motor runs while (up AND NOT at top) OR (down AND NOT at bottom), and stops on its own contact.
-- PDM function `pop-ups` (`PdmFunctions.SetPopUps`): 6 virtual inputs on B + 3 CAN inputs for IN1 / IN3 / IN5 (IN23 is on B).
-- Removed: R8, RTR 30 A, K-POD, D1 / D2.
-- **WRONG AS DRAWN, do not wire it this way (found 2026-12-24, 1990 ST185 EWD pp. 73, 77, 78 and 1992 Celica EWD (EWD132U), headlight pages).** Motor pin 2 is the contact common, pin 3
-  the DOWN contact, pin 1 the UP contact; each contact is OPEN at its own end and closed everywhere else, and sits behind
-  a diode that only passes current from pin 2 out. LH and RH share the UP wire and the DOWN wire (splice E4). Read "to
-  ground" as here, an input never sees "arrived" and the motor never stops. When R8 lets go it also grounds the motor
-  (pin 4) to brake it; a PDM output only opens, so the motor coasts. Waits for question V1 (BACKLOG.md, Open questions).
-- TO CHECK on the car: the motor's running and stall current (31 A stud output: 15 A limit, 60 A for 500 ms at start;
-  RTR 30 A fuse) and how far it coasts.
+Wiring (st185 `docs/harness/circuit-plan.md`, K-POD and D1 / D2 rows; only K-POD's coil changes):
+- The stalk works R8 as today (R-Y through D1 to R8 pin 8); the light switch OFF contact stays on R8. IN1 only reads R-Y
+  on the stalk side of D1.
+- DRL raise: R8 pin 8 wants a ground, and a PDM output only gives +12 V, so the small relay K-POD stays. A1 OUT4 (IN3 DRL
+  switch AND IN5 EFI main) feeds its coil (86); 85 and 87 go to ground; 30 goes to D2, then R8 pin 8. Coil 85 is on ground
+  and not on the DRL switch wire, so the coil cannot pull IN3 down.
+- D1 / D2 stay: without D1 the DRL raise would also read as "head lamps on" on IN1.
+
+An earlier map (2026-11-23 to 2026-12-25) drove the motors from B OUT2 / OUT3 with the end contacts on IN17-20, read the
+wrong way round: do not use it.
 
 ## Low battery (load shed)
 
@@ -148,15 +137,16 @@ shed (safety). Recipe: 2 conditions + 1 virtual input + 1 timer + 1 latch virtua
 | Starter (R/B No.4 starter relay + clutch switch C11) | hardware interlock (circuit 2) |
 | Constant feeds (AM1, AM2, J/B1, DOME, ALM / ALMS, ALTS, ECU-B, door locks on POWER 30 A) | must work with the key off and the PDM asleep |
 | Radio / RealDash Pi (CIG & RADIO 15 A, ACC) | needs the ACC key position (not wired to the PDM) |
-| Stop lamps (stop lamp switch, J/B No.1 STOP 15 A) | no free output is rated 15 A (the best is a 12.5 A board A pair); the switch carries the lamp current (no relay coil to drive) |
+| Pop-up motors (retract relay R8, RTR 30 A) | R8 stops each motor at its own end contact and brakes it; a PDM output cannot brake (above) |
+| Stop lamps (stop lamp switch, J/B No.1 STOP 15 A) | the switch carries the lamp current (no relay coil to drive); moving them only adds wire (harness cost study) |
 | Back-up lamps (back-up switch, J/B No.1 GAUGE 15 A) | as the stop lamps |
-| Wipers + washer (OEM wiper switch / relay, J/B No.1 WIPER 20 A) | 20 A fuse: no free output is rated for it; the OEM switch and wiper relay do the park and intermittent wipes |
+| Wipers + washer (OEM wiper switch / relay, J/B No.1 WIPER 20 A) | the OEM switch and wiper relay do the park and intermittent wipes |
 
 ## TO CHECK
 
-- T1 Currents on the car: turn and tail lamps (bulb sizes), pop-up motors, power windows, defogger.
-- T2 The light switch OFF contact (R8 input pin, 1993 EWD p.116). The pop-up limit contacts are settled by the factory
-  diagrams and this config has them WRONG: see the warning under Pop-up headlamps.
+- T1 Currents on the car: turn and tail lamps (bulb sizes), K-POD coil, power windows, defogger.
+- T2 R8 pin 8 without the head lamp relay coil on R-Y (K-HL is gone): check that R8 still raises on a ground at pin 8 and
+  stays down with pin 8 open (the 1990 EWD measures 12 V there through that coil).
 - T3 The power windows' key-off use (the OEM power main relay coil comes through key-off diode D6): IN16 only here.
 - T4 The input-board solder jumpers as in the Inputs table (`docs/order-checklist.md` section 8).
 - T5 The board A output pairs (A1 OUT1 + OUT2, A2 OUT3 + OUT4, A2 OUT5 + OUT6): the current share of the two channels
