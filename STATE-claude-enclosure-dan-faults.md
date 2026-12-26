@@ -13,7 +13,7 @@ Updated: 2026-12-26 -- Claude Code
 - Detail: none. Fusion done 2026-12-26: 3-board v7, one-board v16, lock released
 
 ## Next Single Step
-- [NEXT] TASK.md step 1: look at every sheet of the 3-board drawing (_scratch\encl-revH\g3h\runs\F1\drawings) as the builder; the one-board drawing is finished
+- [NEXT] Open the PR for rev H and rev D (filed in the models folder 2026-12-26), then pr-closeout and merge when green
 
 ## Pointers
 - Branch_States: none

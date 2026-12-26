@@ -440,6 +440,11 @@ Dan rejected the one-board rev C drawing on 2026-12-25: standoffs that "screw in
 
 All the same as on the one-board now (7e), so both drawings carry the same note: known item, sleeve must sit down on the board. Other ways for the last place: a smaller standoff with an 8 mm stud was not found (7e); leaving it bare would be 0.55 at a corner.
 
+**Checks on the released builds (2026-12-26), both enclosures:** build order 27 steps, 0 hits, 0 blocked tools (221 rigid parts 3-board, 217 one-board); 99 fasteners and 144 holes, 0 fails, 1 known; overlaps and gaps of every part pair: nothing unwanted, only the changed parts differ from rev G / rev C; wires 0 fails; tool access 0 fails; screw heads 0 of 47; outside of the two boxes the same (59 items compared). Lid on its way down: 1.0 to the ground bar and the carrier, 1.05 to the deck, 1.3 to the battery bar. Copper bars, 150 A over the full length: 7.2 mV on BATT+ and 8.3 mV on GND, hottest spot 0.4 K over the terminals, as before. Fusion tree 278 of 278 and 276 of 276; release STEP against the build 0 differences.
+
+- Machining check of 101, 103 and 112: no wall under its limit. The thinnest metal, 0.79 under a blind hole for the USB hub, was the same in rev G.
+- The new board models put the power terminals 0.008 higher, so the copper bars sit that much higher and the copper terminal posts CPDM-ENC-106 come out that much shorter. Far under any tolerance: no new part.
+
 ## 8. Open items
 
 - **DO NOT BUILD anything before 3-board rev H and one-board rev D.** 3-board rev G and one-board rev B and C: screws with nothing to hold on to and broken holes (7h). 3-board rev F (drawings to F.05) and one-board rev A: the lid cannot be fitted either (7f). **3-board: use rev H. One-board: use rev D.**
