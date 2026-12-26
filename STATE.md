@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 2f88a72
-Updated: 2026-12-25 -- claude (board-proof thread): Dan's U1 a is done: pull-down resistors (both designs) and the smaller H1 ring (boards A, B) are on the boards and in the board builds; order files of both designs remade, every check passes
+Last_Verified_SHA: 07a614d
+Updated: 2026-12-25 -- claude (board-proof thread): Dan's U1 a is done: pull-down resistors (both designs) and the smaller H1 ring (boards A, B) are on the boards and in the board builds; order files of both designs remade, every check passes; parts list CSV has the new resistors too
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
