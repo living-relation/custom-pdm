@@ -143,8 +143,9 @@ def views(items):
              + ("SECTION " if one else "") + "B. THEN THE HUB ON ITS SPACERS WITH M2.5 x 12, AND ITS THREE CABLES", hide=dict(loose), again=[(nm("board-"), (0, 0, 26), None)], balloon=nm("board-"),
              fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 50), "axis"), (nm("hub-standoffs"), (0, 0, 18), None), (both(nm("vendor-hub"), wire(HUB_CABLES)), (0, 0, 40), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 64), "axis")]),
         dict(key="standoffs", steps=("t5-t8", "standoffs"), title="LUGS ON T5 TO T8, STANDOFFS", text="LUGS WITH M4 x 6, NOT LONGER: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. MALE-FEMALE STANDOFFS, ONE PIECE EACH: THE STUD GOES THROUGH THE BOARD INTO THE "
-             "HEAT SINK BOSS ({sheet:step:@JOINTS}, SECTION C-C). SHRINK THE SLEEVE ON EACH LONG ONE FIRST, FLUSH WITH THE STUD END, TOP 6 BARE. MAX 0.3 N·m", hide=dict(loose),
-             fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 26), None), (nm("screws_ISO4762-M4x6"), (0, 0, 45), "axis"), (nm("standoffs-", "standoff-sleeves-"), (0, 0, 40), "axis")]),
+             "HEAT SINK BOSS ({sheet:step:@JOINTS}, SECTION C-C). SHRINK THE HEAT-SHRINK SLEEVE ON EACH LONG ONE FIRST, FLUSH WITH THE STUD END, TOP 6 BARE. MAX 0.3 N·m", hide=dict(loose),
+             fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 26), None), (nm("screws_ISO4762-M4x6"), (0, 0, 45), "axis"), (nm("standoffs-"), (0, 0, 40), "axis"),
+                  (nm("standoff-sleeves-"), (0, 0, 70), "axis")]),   # the sleeve hangs above its standoff: drawn on it, the two read as one part
         dict(key="risers", steps=("ribbons", "risers", "carrier"), title="RIBBON CABLES, RISERS, CARRIER", text="BEFORE THE COPPER BARS, WHICH COVER THEM. LOWER RIBBON PLUGS IN, TOP ENDS HANG FREE. RISERS ON T1 TO T4 WITH M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. "
              "CARRIER OVER THE RISERS, M3 x 6 INTO THE SHORT STANDOFFS", fine=True, hide=dict(loose),
              fit=[(both(GH_UP, wire(RIBBONS)), (0, 0, 25), None), (GH_FLAT, (-3, 0, 25), None), (nm("copper-risers"), (0, 0, 24), None), (HEAD_M4X8_FOOT, (0, 0, 44), "axis"), (nm("carrier-"), (0, 0, 66), None), (nm("screws_ISO4762-M3x6"), (0, 0, 84), "axis")]),

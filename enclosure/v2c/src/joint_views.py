@@ -33,9 +33,10 @@ def hatch(sh, view, loops, angle, gap):
                 if l.geom_type == "LineString" and l.length > 0.2: sh.pl(np.array(l.coords), "thin")
 
 
-def joint(dwg, sh, parent, letter, parts, screw, at, half, z, scale, ytop, labels, caption):
+def joint(dwg, sh, parent, letter, parts, screw, at, half, z, scale, ytop, labels, caption, over=False):
     """one section on the plane y = at[1], straight below `parent` (a top view), and its cutting line there. parts = [(shape, lining angle, gap)];
-    labels = [(words, model point, side, height above the section's foot on the page)]"""
+    labels = [(words, model point, side, height above the section's foot on the page)]; over = the
+    cutting line's letters stand over the arrow heads, where the place under the line is taken"""
     lo, hi = Vector(at[0] - half[0], at[1] - half[1], z[0]), Vector(at[0] + half[0], at[1] + half[1], z[1])
     box = Solid.make_box(*(hi - lo), Plane(origin=lo)); local = [(solids(s & box), a, g) for s, a, g in parts]
     assert all(q for q, _, _ in local), f"section {letter}: a part is not in the box"
@@ -49,10 +50,10 @@ def joint(dwg, sh, parent, letter, parts, screw, at, half, z, scale, ytop, label
     assert abs(sec.P((at[0], at[1], z[0]))[0] - px) < 0.05, f"section {letter} is not in line with its view"
     for h, a, g in cut:                                                       # section_view refuses a cut that is not a closed solid
         for s in h: hatch(sh, sec, dwg.section_view(s, "front", (at[0], at[1] + 0.02, 0), scale, letter).hatches, a, g)
-    w = half[0] * parent.scale + 2
+    w = half[0] * parent.scale + 1
     sh.line((px - w, py), (px + w, py), "cut")
     for q in (px - w, px + w):                                                # looking to y+: arrows point up the page
-        sh.line((q, py), (q, py + 5), "dim"); sh.arrow((q, py + 6), (q, py)); sh.txt(q, py - 2.8, letter, h=3.2, bold=True)
+        sh.line((q, py), (q, py + 5), "dim"); sh.arrow((q, py + 6), (q, py)); sh.txt(q, py + (8 if over else -2.8), letter, h=3.2, bold=True)
     for words, pt, side, yp in labels:
         dwg.leader(sh, sec.P(pt), ((sec.bbox()[2] + 8) if side > 0 else (sec.bbox()[0] - 8), yp + sec.bbox()[1]), words, h=2.2, side=side)
     sh.txt(px, sec.bbox()[1] - 3, f"SECTION {letter}-{letter}: {caption}\nSCALE {scale:g}:1", h=2.8, bold=True, va="top")
@@ -88,9 +89,9 @@ def draw(dwg, sh, book, inst, no, j6, j4, js, words):
     S6, S4, ST, SL = "screws_ISO4762-M6x14", "screws_ISO4762-M4x6", "standoffs-M3x25-MF", "standoff-sleeves-M3x25"; top = v.P((0, y0, 0))[1] - 9
     scr = near(inst[S4], 106.2, -33.0, 1.5)[0]; c = scr.bounding_box().center(); t = near([Compound(term)], c.X, c.Y, 1.0)[0]; tz = t.bounding_box(); bn, pcb = board_at(c.X, c.Y)
     lug = [s for s in inst["ring-lugs-T5-8"] if abs(s.bounding_box().center().Y - c.Y) < 6][0]; lz = lug.bounding_box()
-    joint(dwg, sh, v, "A", [(lug, 45, 0.9), (t, -45, 1.1), (pcb, 45, 0.9)], scr, (c.X, c.Y), (9, 6.0), (2.0, 16), 2.0, top,
+    joint(dwg, sh, v, "A", [(lug, 45, 0.9), (t, -45, 1.1), (pcb, 45, 0.9)], scr, (c.X, c.Y), (7, 6.0), (2.0, 16), 2.0, top,
           [(f"M4 x 6 SCREW ({no(S4)})", (c.X - 2, c.Y - 2.5, lz.min.Z + 4), -1, 26), (f"RING LUG ({no('ring-lugs-T5-8')})", (c.X - 3.4, c.Y, lz.min.Z + 0.5), -1, 19),
-           (f"THREADED M4 POWER TERMINAL\nWURTH 74650074R, ON THE BOARD:\n{j4:.1f} OF THREAD IN USE", (c.X - 3.0, c.Y, tz.max.Z - 1.2), -1, 10), (f"BOARD ({no(bn)})", (c.X - 8, c.Y, pcb.bounding_box().center().Z), -1, 1)], "M4 JOINT")
+           (f"THREADED M4 POWER TERMINAL\nWURTH 74650074R, ON THE BOARD:\n{j4:.1f} OF THREAD IN USE", (c.X - 3.0, c.Y, tz.max.Z - 1.2), -1, 10), (f"BOARD ({no(bn)})", (c.X - 6, c.Y, pcb.bounding_box().center().Z), -1, 1)], "M4 JOINT")
     scr = near(inst[S6], 200.9, -60.5, 1.5)[0]; c = scr.bounding_box().center(); t = near([Compound(term)], c.X, c.Y, 1.0)[0]
     bar = inst["copper-bar-BATT"][0]; bz = bar.bounding_box(); tz = t.bounding_box(); bn, pcb = board_at(c.X, c.Y)
     joint(dwg, sh, v, "B", [(bar, 45, 1.5), (t, -45, 1.1), (pcb, 45, 0.7)], scr, (c.X, c.Y), (12, 7.0), (2.0, 32), 2.0, top,
@@ -99,7 +100,7 @@ def draw(dwg, sh, book, inst, no, j6, j4, js, words):
     so = near(inst[ST], 252.3, -54.86, 1.5)[0]; c = so.bounding_box().center(); q = so.bounding_box(); bn, pcb = board_at(c.X, c.Y); slv = near(inst[SL], c.X, c.Y, 1.5)[0]; sink = inst["heat-sink"][0]; zb = pcb.bounding_box()
     joint(dwg, sh, v, "C", [(slv, 45, 0.5), (pcb, 45, 0.9), (sink, -45, 1.5)], so, (c.X, c.Y), (8.5, 7.0), (-7.0, q.max.Z), 2.0, top,
           [(f"MALE-FEMALE STANDOFF ({no(ST)}),\nONE PIECE WITH ITS STUD", (c.X + 2.4, c.Y - 1, q.max.Z - 3), 1, 74), (f"HEAT-SHRINK SLEEVE ({no(SL)})", (c.X + 3.1, c.Y, zb.max.Z + 10), 1, 50), (f"BOARD ({no(bn)})", (c.X + 6, c.Y, zb.center().Z), 1, 30),
-           (f"STUD OF THE STANDOFF: {js:.1f} OF THREAD\nIN THE HEAT SINK BOSS", (c.X + 1.4, c.Y, 1.0), 1, 19), (f"HEAT SINK ({no('heat-sink')}) WITH ITS RAISED BOSS", (c.X + 6, c.Y, -3.0), 1, 6)], "STANDOFF")
+           (f"STUD OF THE STANDOFF: {js:.1f} OF THREAD\nIN THE HEAT SINK BOSS", (c.X + 1.4, c.Y, 1.0), 1, 19), (f"HEAT SINK ({no('heat-sink')}) WITH ITS RAISED BOSS", (c.X + 6, c.Y, -3.0), 1, 6)], "STANDOFF", over=True)
 
 
 JOINTS = "joints"

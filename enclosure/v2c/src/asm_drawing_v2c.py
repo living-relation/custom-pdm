@@ -106,12 +106,12 @@ PAD_NOTE = ["GAP PADS OVERHANG THE BLOCKS ON PURPOSE (INSULATION): DO NOT TRIM."
 A270_NOTES += PAD_NOTE
 assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 # note 8 (3 lines) fits sheet 1 only because note 1 is one line: known item, accepted for release and under review (docs/enclosure-v2c.md 7d "Not fixed by this", measured on the board files)
-A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOSSES UNDER THE BOARDS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP THE BOX CLEAN AND DRY INSIDE."]
+A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOSSES UNDER THE BOARDS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP IT CLEAN AND DRY."]
 # note 9: the round foot of the standoff at H1 of boards A, beside the +12 V terminal: 0.93 along the board, 0.74 if the sleeve's end sits loose (docs/enclosure-v2c.md 7e, 7h)
 FROM_SHEET = ["24294", "005.13.908", "SNSS-M3-8-SD", "HSTTK25-48-Q", "RX-M3x5.7"]
 A270_NOTES += ["KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. THE SLEEVE MUST SIT DOWN ON THE BOARD.",
                f"ITEMS {_items(FROM_SHEET)}: DRAWN FROM MAKER DATA SHEETS."]
-NOTES_UP = 19   # room for notes 9 and 10: the notes start higher, in the free space under the lid-off view
+NOTES_UP = 22   # room for notes 9 and 10: the notes start higher, in the free space under the lid-off view
 
 
 def bom_top_down(sh, rows, rh, x1, ybase, colw=asm.BOM_COLS, h=2.0, note=None):
@@ -128,7 +128,7 @@ spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, r
             model_units="mm", units="mm",   # units follow the model: build_v2c.py is designed in mm (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block
             open_hide=[no("lid"), no("heat-set-inserts-M4")] + [no(nm) for nm in scr("lid")], open_label="TRIMETRIC - LID REMOVED",
             iso_balloons={"open": []}, stage_sheets=STEPS, bom_h=1.5,
-            notes=[f"BUILD IN THE ORDER OF THE STEPS, {{sheets:step:1..step:{len(VIEWS)}}}.", f"MALE-FEMALE STANDOFFS (ITEMS {_items(['24294', '005.13.908'])}): STUD THROUGH THE BOARD, 6.2 INTO THE HEAT SINK BOSS. THEY AND THE SCREWS IN THEM: MAX 0.3 N·m.",
+            notes=[f"BUILD IN THE ORDER OF THE STEPS, {{sheets:step:1..step:{len(VIEWS)}}}.", f"MALE-FEMALE STANDOFFS (ITEMS {_items(['24294', '005.13.908'])}): STUD THROUGH THE BOARD, 6.2 INTO THE HEAT SINK BOSS. MAX 0.3 N·m, SCREWS TOO.",
                    "LUGS, RISERS, BARS BOLT TO THREADED TERMINALS IN THE BOARD (WURTH 7461084 M6, 74650074R M4), NEVER TO THE BARE BOARD: SEE {sheet:step:%d}. OF THE OTHER BOARD PARTS ONLY PLUG SOCKETS ARE SHOWN." % JNO, "MODEL: build_v2c.py (build123d). THE STEP FILES GOVERN." if RELEASED else "REVIEW COPY, NOT RELEASED. MODEL: build_v2c.py; STEP FILES GOVERN."] + A270_NOTES,
             rev_marks=REV_MARKS)
 joint_views.install(asm, BOOK, INST, no, meta["m6_joint"]["bar_screw_in_terminal"], meta["m4_joint"]["lugs_T5_T8"]["thread_used"], 6.23, "WIRES AND RIBBON PLUGS")
