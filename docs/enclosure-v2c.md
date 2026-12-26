@@ -447,9 +447,16 @@ All the same as on the one-board now (7e), so both drawings carry the same note:
 - Machining check of 101, 103 and 112: no wall under its limit. The thinnest metal, 0.79 under a blind hole for the USB hub, was the same in rev G.
 - The new board models put the power terminals 0.008 higher, so the copper bars sit that much higher and the copper terminal posts CPDM-ENC-106 come out that much shorter. Far under any tolerance: no new part.
 
+### Drawing issues H.01 and D.01 (2026-12-26, drawing only)
+
+The first drawings of rev H and rev D hung each heat-shrink sleeve above its standoff, so it read as a second standoff with a heat-shrink number, and showed all bench wires in one small view. Models, parts lists and sizes are unchanged (ADR-2026-12-26-drawing-sleeves-wires).
+- Step 6 (was step 4): each long standoff comes down with its sleeve on it; one balloon on the sleeve, one on the bare hex. Beside it one standoff at 2:1, the sleeve cut away on one side.
+- Step 1 and the bench wires stand at 1:1, one view to a sheet: X1 (step 2), X2 (step 3), CAN and fan supply (step 4). 14 step views, 12 sheets.
+- Drawn from the released part files, not from a new build: a new build puts the M6 terminals, and with them the copper bars and posts, 0.008 mm off the release. `run_from_release.py --onto` makes such a run and checks it against the release.
+
 ## 8. Open items
 
-- **DO NOT BUILD anything before 3-board rev H and one-board rev D.** 3-board rev G and one-board rev B and C: screws with nothing to hold on to and broken holes (7h). 3-board rev F (drawings to F.05) and one-board rev A: the lid cannot be fitted either (7f). **3-board: use rev H. One-board: use rev D.**
+- **DO NOT BUILD anything before 3-board rev H and one-board rev D.** 3-board rev G and one-board rev B and C: screws with nothing to hold on to and broken holes (7h). 3-board rev F (drawings to F.05) and one-board rev A: the lid cannot be fitted either (7f). **3-board: use rev H with drawing H.01. One-board: use rev D with drawing D.01.**
 - **3-board rev H and one-board rev D (2026-12-26):** Fusion `custom-pdm-enclosure-v2c-F1` v7 (was v5) and `custom-pdm-enclosure-one-board-F1` v16 (was v13); CPDM-ENC-101-F1 v2, CPDM-ENC-103 v3, CPDM-ENC-112 v2, boards CPDM-PCB-A, -B, -IN and -ONE v2, heat-sink subassembly CPDM-ENC-120-F1 v10 (now in both boxes), new design RX-M3x5.7 v1. Both trees equal the build, all links newest. The drawings are review copies until Dan approves them. Records: the `release/README.md` of each.
 - **3-board rev G and one-board rev C (2026-12-25):** Fusion `custom-pdm-enclosure-v2c-F1` v5 (was v3) and `custom-pdm-enclosure-one-board-F1` v13 (was v10); CPDM-ENC-103 v2, CPDM-ENC-105 v3, CPDM-ENC-109 v2, heat-sink subassembly CPDM-ENC-120-F1 v7 (its 16 screws now carry their real part numbers; the larger pads were already in it), CPDM-ENC-220-F1 v3 and CPDM-HAR-200 v6 not changed. Tree 274 of 274 and 270 of 270, all links newest, release STEP against the build 0 differences on both. Both drawings are review copies until Dan approves.
 - **One-board enclosure, rev B (2026-12-25):** Fusion `custom-pdm-enclosure-one-board-F1` v10 with the ground bar CPDM-ENC-105 v2 and the harness CPDM-HAR-200 v6; all other parts as in rev A. Tree 270 of 270, all links newest, release STEP against the build 0 differences. The 3-board assembly was not opened: still v3 (its link to the bar and the harness will show as out of date until rev G). The drawing is a review copy until Dan approves it. Records: `enclosure/one-board/release/README.md`.

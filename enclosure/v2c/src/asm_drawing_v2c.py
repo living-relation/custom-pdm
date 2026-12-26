@@ -114,15 +114,6 @@ A270_NOTES += [f"KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE {H1_TEXT} THE SLE
                f"ITEMS {_items(FROM_SHEET)}: DRAWN FROM MAKER DATA SHEETS."]
 NOTES_UP = 22   # room for notes 9 and 10: the notes start higher, in the free space under the lid-off view
 
-
-def bom_top_down(sh, rows, rh, x1, ybase, colw=asm.BOM_COLS, h=2.0, note=None):
-    """sheet 1's parts list where the engine puts it (on the title block, away from the rev log), but reading down with item 1 on top, as its other
-    sheets do and as on drawing F.03. The engine stacks this one table upward, so one drawing read in two directions (Dan 2026-12-25)."""
-    y0 = ybase + (asm.bom_note_h() if note else 0); top = y0 + rh * 1.2 + sum(q[2] for q in rows)
-    asm.bom_draw(sh, rows, rh, x1, top, colw, h, note=note); return top
-
-
-asm.bom_draw_up = bom_top_down
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source=os.path.basename(meta["assembly"]["file"]),   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)

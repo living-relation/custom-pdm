@@ -3,6 +3,12 @@ released model itself (no build, no Fusion, no board or vendor CAD needed).
 
     $CAD_PY run_from_release.py <released rev folder> <RUN_DIR>/F1
 
+    $CAD_PY run_from_release.py <released rev folder> <new RUN_DIR>/F1 --onto <finished build run>/F1        (either enclosure)
+
+With --onto the new run is the build run with every part file and every place taken from the release; only the SR Fasteners screws, which the release
+holds inside its assembly file, stay the build's own twins. For a drawing-only revision of a release that a PC does not rebuild to the last hundredth
+(2026-12-26: the M6 terminal top, read off the board STEP, came out 0.008 higher than in rev H / rev D). Run order_check_v2c.py on it, then the drawing.
+
 Reads <rev>/*-assembly.step (tree, places, SR Fasteners screw bodies) and Parts/, after checking every file against MANIFEST.sha256.
 Writes meta.json (item names as build_v2c.py / build_one.py give them, placements, screw axes), the released BOM and xref/Parts/.
 Stops when a part number is unknown, a count differs from the released BOM, or a part file does not sit where the assembly has it."""
@@ -76,12 +82,38 @@ def screw_axis(s):
     v = [0.0, 0.0, 0.0]; v[i] = 1.0 if (c.X, c.Y, c.Z)[i] > (mid.X, mid.Y, mid.Z)[i] else -1.0; return v
 
 
-def main():
-    rel, run = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+def released(rel):
+    """the assembly file of a filed release, after checking every file of the folder against its MANIFEST"""
     for ln in open(os.path.join(rel, "MANIFEST.sha256"), encoding="utf-8"):
         h, f = ln.strip().split(None, 1); f = f.lstrip("*")
         assert hashlib.sha256(open(os.path.join(rel, f), "rb").read()).hexdigest() == h, f"{f} is not the released file"
-    asm, = glob.glob(os.path.join(rel, "*-assembly.step")); PD = os.path.join(run, "xref", "Parts"); os.makedirs(PD, exist_ok=True)
+    asm, = glob.glob(os.path.join(rel, "*-assembly.step")); return asm
+
+
+def onto(rel, build, run):
+    """the build run `build` with the released part files and places (see the top of this file)"""
+    asm = released(rel); meta = json.load(open(os.path.join(build, "meta.json"))); PD = os.path.join(run, "xref", "Parts"); os.makedirs(PD, exist_ok=True)
+    at, far, n, own = {}, 0.0, 0, set()
+    for pn, m, _ in tree(asm)[1]: at.setdefault(pn, []).append(m)
+    for nm, p in meta["placements"].items():
+        f = os.path.join(rel, "Parts", p["pn"] + ".stp")
+        if not os.path.exists(f):
+            assert nm.startswith("screws_ISO"), f"{nm}: {p['pn']} is not in the release"
+            shutil.copyfile(os.path.join(build, "xref", "Parts", p["pn"] + ".stp"), os.path.join(PD, p["pn"] + ".stp")); own.add(p["pn"]); continue
+        shutil.copyfile(f, os.path.join(PD, p["pn"] + ".stp"))
+        for i, m in enumerate(p["m"]):
+            d = [float(np.linalg.norm(np.subtract(m[:12], q))) for q in at[p["pn"]]]; k = int(np.argmin(d)); assert d[k] < 0.05, f"{nm}: no such place in the release, nearest {d[k]:.3f}"
+            p["m"][i] = list(at[p["pn"]].pop(k)) + list(m[12:]); far = max(far, d[k]); n += 1
+    left = {pn: len(q) for pn, q in at.items() if q and pn not in own}; assert not left, f"in the release, not in the build: {left}"
+    for f in glob.glob(os.path.join(build, "BOM-*.csv")): shutil.copyfile(f, os.path.join(run, os.path.basename(f)))
+    json.dump(meta, open(os.path.join(run, "meta.json"), "w"), indent=1)
+    print(f"done: {n} places and their part files from {os.path.basename(rel)} (largest shift {far:.4f} mm); the build's own screws: {sorted(own)}")
+
+
+def main():
+    rel, run = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+    if "--onto" in sys.argv: return onto(rel, os.path.abspath(sys.argv[sys.argv.index("--onto") + 1]), run)
+    asm = released(rel); PD = os.path.join(run, "xref", "Parts"); os.makedirs(PD, exist_ok=True)
     top, leaves = tree(asm); PL = {}; screws = []; own = {}
     for pn, m, shp in leaves:
         nm = NAMES[pn]; nm = nm(m[3], m[7], m[11]) if callable(nm) else nm
