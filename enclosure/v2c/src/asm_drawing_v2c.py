@@ -92,10 +92,10 @@ REV_MARKS = ([dict(rev="B", note=4)]
              + _rows("E", "CPDM-HAR-200", "CPDM-PCB-A", "CPDM-PCB-B")
              + _rows("F", "CPDM-HAR-200", "CPDM-ENC-101", "5997", "3240083", "43025-1200", "D-436-37", "GENERIC-SOLDER-SPLICE", "GHR-12V-S", "RNF-100") + _rows_nm("F", "screws_ISO4762-M2.5")
              # G: the four changed made parts and the pads; every screw, set screw and stud (stainless, new part numbers); the wires; notes 1, 3 and 5 to 9
-             + _rows("G", "CPDM-ENC-103", "CPDM-ENC-105", "CPDM-ENC-109", "CPDM-ENC-110", "CPDM-HAR-200") + _rows_nm("G", "screws_", "standoff-studs-")
+             + _rows("G", "CPDM-ENC-103", "CPDM-ENC-105", "CPDM-ENC-109", "CPDM-ENC-110", "CPDM-HAR-200") + [m for m in _rows_nm("G", "screws_", "standoff-studs-") if m["bom"] != NO.get("SNSS-M3-8-SD")]   # the small-head screw is new in H
              + [dict(rev="G", note=n) for n in (1, 3, 5, 6, 7, 8, 9)]
-             # H: the deck and its inserts, heat sink and foot, the standoffs with their sleeves and studs, the small-head screw, the boards; notes 2, 9 and 10
-             + _rows("H", "CPDM-ENC-101", "CPDM-ENC-103", "CPDM-ENC-112", "CPDM-PCB-", "RX-M3", "24294", "005.13.908", "HSTTK25", "SNSS") + [dict(rev="H", note=n) for n in (2, 9, 10)])
+             # H: the deck and its inserts, heat sink and foot, the standoffs with their sleeves and studs, the small-head screw (one normal M3 x 8 less), the boards; notes 2, 9 and 10
+             + _rows("H", "CPDM-ENC-101", "CPDM-ENC-103", "CPDM-ENC-112", "CPDM-PCB-", "RX-M3", "24294", "005.13.908", "HSTTK25", "SNSS", "SSH-M3-0.5 x 8") + [dict(rev="H", note=n) for n in (2, 9, 10)])
 # after note 4 (the rev B triangle marks note 4); item numbers from the BOM, never typed (ADR-2026-12-23-terminal-screws-a270)
 def _items(pns): ns = [str(n) for n in sorted(NO[p] for p in pns)]; return ns[0] if len(ns) == 1 else ", ".join(ns[:-1]) + " AND " + ns[-1]
 STUD6 = PL[pick("screws_M6_stud")[0]]["pn"]; M6N = [STUD6] + [p for p in meta["a270"] if "-M6-" in p]; M4N = [p for p in meta["a270"] if "-M4-" in p]
@@ -109,7 +109,8 @@ assert 4 + len(A270_NOTES) == 7, "step 1 points at note 7"
 A270_NOTES += ["KNOWN ITEM: LIVE 12 V COPPER UNDER SOLDER MASK 0.55-0.6 FROM THE 14 HEAT SINK BOSSES UNDER THE BOARDS. MEETS IPC-2221 (COATED) AND IEC 60664-1 POLLUTION DEGREE 2, NOT 3: KEEP IT CLEAN AND DRY."]
 # note 9: the round foot of the standoff at H1 of boards A, beside the +12 V terminal: 0.93 along the board, 0.74 if the sleeve's end sits loose (docs/enclosure-v2c.md 7e, 7h)
 FROM_SHEET = ["24294", "005.13.908", "SNSS-M3-8-SD", "HSTTK25-48-Q", "RX-M3x5.7"]
-A270_NOTES += ["KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE +12 V AT A1 H1, A2 H1. THE SLEEVE MUST SIT DOWN ON THE BOARD.",
+# (the no-break spaces keep both lines short: room beside the note for two revision triangles)
+A270_NOTES += ["KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE " + "+12 V AT A1 H1, A2 H1.".replace(" ", "\u00a0") + " SEAT THE SLEEVE ON THE BOARD.",
                f"ITEMS {_items(FROM_SHEET)}: DRAWN FROM MAKER DATA SHEETS."]
 NOTES_UP = 22   # room for notes 9 and 10: the notes start higher, in the free space under the lid-off view
 
