@@ -1,0 +1,20 @@
+@using domain.CustomPdm
+@using domain.Devices
+
+@* custom-pdm faultline (domain/CustomPdm/PdmFaults.cs Warnings): an output that is on without its load, a CAN message a
+   board waits for that has stopped. Yellow, under the red fault box: nothing is switched off for these. *@
+@{ var warnings = PdmFaults.Warnings(View, IsConnected); }
+@if (warnings.Count > 0)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-2" id="pdm-warnings">
+        @foreach (var line in warnings)
+        {
+            <MudText Typo="Typo.body2" Class="pdm-warning-line">@line</MudText>
+        }
+    </MudAlert>
+}
+
+@code {
+    [Parameter, EditorRequired] public PdmView View { get; set; } = null!;
+    [Parameter] public Func<FwDevice, bool>? IsConnected { get; set; }   // null = the live connection (tests set it)
+}

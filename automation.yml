@@ -365,13 +365,13 @@ automations:
     owner: claude
   - id: pr-closeout
     script: .github/workflows/pr-closeout.yml
-    helpers: [.github/pr-closeout-check.py]   # workstation-core template 7b63200b7814
+    helpers: [.github/pr-closeout-check.py]   # workstation-core template 7342b5837348
     trigger: pr-check
     reads: [the PR body and labels, the git diff of the PR against its base]
     writes: []
     committed: yes
     auto_commit: false
-    enabled: true                   # blocks a PR into main with no State: line, no archived branch state file or a badly formed STATE.md
+    enabled: true                   # blocks a PR into main with no State: line, no archived branch state file or a badly formed STATE.md, a new "## " decision without a test line, a doubled rule or an overlong rule file
     run_cmd: python3 .github/pr-closeout-check.py --repo living-relation/custom-pdm --pr <n>
     owner: claude
   - id: pr-base-watch

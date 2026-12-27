@@ -48,7 +48,8 @@ public static class PdmEcu
     private static PdmBoard BoardOf(PdmView v, PdmOutputRow o) => v.Boards.Single(b => ReferenceEquals(b.Device, o.Device));
 
     // an ID used by a board of this PDM (its cyclic / config block base .. base + 0x3F)
-    public static bool IsPdmId(PdmView v, int id) => v.Boards.Any(b => id >= b.Device.BaseId && id < b.Device.BaseId + 0x40);
+    public static bool IsPdmId(PdmView v, int id) => v.Boards.Any(b => IsBoardId(b, id));
+    public static bool IsBoardId(PdmBoard b, int id) => id >= b.Device.BaseId && id < b.Device.BaseId + 0x40;
 
     public static bool IsCmdShape(PdmView v, CanInput c) =>
         c is { Enabled: true, Ide: false, BitLength: 8, Factor: 1.0, Offset: 0.0, ByteOrder: ByteOrder.LittleEndian, Signed: false,

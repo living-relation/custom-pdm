@@ -54,7 +54,7 @@ Counts per board (A and B): 16 virtual inputs (VI, 3 terms each), 32 conditions,
 | 28 | Trip delay / I2t / thermal model | n/f | filtered Output Load, 20-50 s time constant (M p.23, 26-28) | Trip Time (L configuration) | **yes** (trip time, no I2t): 0x7D00 + o sub 0 (P1), factory 50 ms, 0 = one sample | S3 F12 "P1: a 20 ms spike to 8 A ... is ridden through", "P1: five 40 ms spikes", "P1: 8 A held ... trips 50 ms", "P1: above the inrush limit ... trips at once", "P1: trip time 0 = stock", "P1: trip time 1000 ms", "P1 factory default"; Renode "Overcurrent Trip Time 50 ms" | built (P1) |
 | 29 | Retry count / delay / forever | Retry count, Retry every, Retry forever (E p.76) | Number of Retries, Retry Delay (M p.24) | Retry Limit + Delay, Fuse Mode (L) | **yes**: output sub 5 / 6 / 7 (None / Count / Endless) | S0 retry; S3 F12 "stuck 8 A load", "endless retry" | wording: our reset limit 3 = 3 trips in all (2 retries); MoTeC "3 retries" = 3 after the first trip. dingoConfig shows "3 trips in all (first try + 2 retries)" (Output Protection panel) |
 | 30 | Retry count reset when the input cycles | n/f | yes (M p.24) | n/f | **yes** | S3 F12 "switching the input off between trips" | none |
-| 31 | Undercurrent / open load | Min current -> UNDERCURRENT, output keeps running (E p.76, 100) | n/f | n/f | **yes**: 0x7D00 + o sub 1 min current (factory 0 = off), sub 2 time (500 ms); flag var per output (P2) | S3 F12 "P2: open load ... the flag sets 500 ms", "P2: the flag clears as soon as the current is back", "P2: no flag while the output is off", "P2: a 300 ms dip", "P2: 0.3 A for 600 ms", "P2: flag time 100 ms", "P2: an output with min current 0", "P2 factory default" | built (P2) |
+| 31 | Undercurrent / open load | Min current -> UNDERCURRENT, output keeps running (E p.76, 100) | n/f | n/f | **yes**: 0x7D00 + o sub 1 min current (factory 0 = off), sub 2 time (500 ms); flag var per output (P2) | S3 F12 "P2: open load ... the flag sets 500 ms", "P2: the flag clears as soon as the current is back", "P2: no flag while the output is off", "P2: a 300 ms dip", "P2: 0.3 A for 600 ms", "P2: flag time 100 ms", "P2: an output with min current 0", "P2 factory default", "P2 on CAN" | built (P2); shown on /pdm and sent in msg 3 since 2026-12-27 |
 | 32 | Short circuit / driver fault | yes (E p.29) | yes (M p.23) | Latch Off Fast above 60 A (L) | **partly**: the PROFET protects itself (own retries, latches after 2 retry cycles); IS at the ADC full scale is a hard overcurrent: after the inrush window it trips at once (no trip time), then retries per the output's settings | S3 F12 "driver fault", "PROFET fault after the inrush window", "PROFET fault from switch-on", "factory reset time 1000 ms" | see "Found" (`nIS > 30000`) |
 | 33 | Over-temperature per output | thermal shutdown status (E p.70) | thermal overload (M p.6, 23) | Over-Temp Limit per pin (L) | **partly**: PROFET internal shutdown (hardware); board temperature warn / critical / exempt mask (custom) | S1 S4 | per-pin temperature: hardware has none, out of scope |
 | 34 | Output pairing (parallel channels) | up to 3 pins (E p.8, 30, 76) | same type, common channel (M p.6, 22-23) | n/f | **yes**: output sub 17 (primary); follower mirrors on / off / PWM, primary reports the summed current | S3 F13 "pairing" | none |
@@ -125,8 +125,8 @@ with every earlier layout change): Write All again. Config: A 4812 -> 5148 bytes
 
 Changes from the proposal: T1 checks the x order at run time (an unsorted / short table outputs 0, like a disabled
 math block) instead of refusing a write: Write All and ApplyTempParams write one value at a time, so a per-write check
-would refuse a good table half-way through. P2 has no fixed status-frame bit (msg 37 is full, msg 3 byte 7 has 5 free
-bits for 8 outputs): send the flag var with a CAN output stream (0x2000). The sense noise floor still limits P2:
+would refuse a good table half-way through. P2 is in every cyclic msg 3 since 2026-12-27 (bytes 6 / 7 bits 4-7 = OUT1-4 / OUT5-8,
+ADR-2026-12-27-warning-bits), so no CAN output stream is needed for it. The sense noise floor still limits P2:
 0.2 A (BTS7008, board A) / 1.0 A (BTS70012) / 0.5 A (BTS7004), so a 0.24 A LED DRL cannot be told from an open wire
 on board A.
 
@@ -134,7 +134,7 @@ UI (dingoConfig, per-board Configuration tab, device types 14 / 15; Read All / W
 "Master Retry" card (var picker) next to the 0x7F00 cards; "Output Protection: Trip Time, Open Load" panel (trip time,
 min current, min-current time per output, reset limit shown as "3 trips in all (first try + 2 retries)"); "Lookup
 Tables" panel (enable, input var, points, 8 x / 8 y cells, a warning when the table would output 0). The 4 table
-outputs and 8 undercurrent flags are in the var pickers. The one-PDM `/pdm` editor does not show them yet.
+outputs and 8 undercurrent flags are in the var pickers. `/pdm` shows a set flag as a line in its yellow box.
 
 ## Not proposed
 

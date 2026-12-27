@@ -188,7 +188,8 @@ Press **Export DBC**. Your browser downloads `custompdm_PDM.dbc`: every PDM mess
 4. Press **Burn**.
 5. Power cycle the PDM. The PDM page reads the boards by itself: the Output triggers list must show the same triggers.
 6. Check each output. With real boards there is no Simulator panel: work each real switch (head lamps, horn, ...) and
-   watch the **State** and **Current** columns and the fault line. To check one output's wiring without its switch, use
+   watch the **State** and **Current** columns, the red fault box and the yellow box (a load that is missing, a board or
+   ECU message that stopped). To check one output's wiring without its switch, use
    the **Output test** (step 14).
 
 ![Checking outputs](ui-guide/27-check-outputs.png)

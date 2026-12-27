@@ -158,6 +158,26 @@ bool GetCritSoonTemp() { return bCritSoon; }
 uint8_t GetThermalFlags() { return (bWarn ? 1U : 0U) | (bCritSoon ? 2U : 0U) | (bDeviceCriticalTemp ? 4U : 0U); }
 #endif
 
+#if PRO_FEATURES
+static_assert(NUM_OUTPUTS <= 8, "msg 3 has 8 open-load bits");
+static_assert(NUM_CAN_INPUTS <= 63, "msg 3 has 6 bits for the CAN input number");
+uint8_t GetOpenLoadFlags()
+{
+    uint8_t nFlags = 0;
+    for (uint8_t i = 0; i < NUM_OUTPUTS; i++)
+        nFlags |= (pf[i].fUndercurrent != 0 ? 1U : 0U) << i;
+    return nFlags;
+}
+
+uint8_t GetLostCanInput()
+{
+    for (uint8_t i = 0; i < NUM_CAN_INPUTS; i++)
+        if (canIn[i].IsLost())
+            return i + 1;
+    return 0;
+}
+#endif
+
 struct DeviceThread : chibios_rt::BaseStaticThread<DEVICE_THREAD_STACK>
 {
     void main()

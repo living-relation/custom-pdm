@@ -1,12 +1,12 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 73d1a45
-Updated: 2026-12-26 -- Claude Code (enclosure drawings thread): parts list direction corrected in DECISIONS (bottom to top, Dan 2026-12-26); drawings H.01 and D.01 get their parts lists redrawn once the drawing template is ready
+Last_Verified_SHA: 8cdbb8e
+Updated: 2026-12-27 -- Claude Code (wizard thread): shared workstation-core files brought up to the current plugin; the missing-load warning (PR 257) is on main
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
-- Spec_Ref: none
+- Spec_Ref: GOAL.md
 
 ## Active Blocker
 - Status: BLOCKED
@@ -18,6 +18,6 @@ Updated: 2026-12-26 -- Claude Code (enclosure drawings thread): parts list direc
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-26-bom-bottom-up, ADR-2026-12-26-drawing-sleeves-wires, ADR-2026-12-25-deck-holes
+- Latest_ADR: ADR-2026-12-27-warning-bits, ADR-2026-12-27-n8-shared-cleanup, ADR-2026-12-27-n7-old-releases
 - Last_Cleanup: 2026-12-24 @ 68b9fde
-- Question_Counter: N8
+- Question_Counter: N9

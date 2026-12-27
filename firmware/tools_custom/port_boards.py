@@ -308,10 +308,18 @@ def msg(d):
     m = m.replace(old, f'    // Byte 0: digital inputs 1-8 (stock layout for 1-2). Inputs 9+ are in msg {STATUS_MSG}.\n'
         '    uint8_t nDi = 0;\n    for (uint8_t i = 0; (i < NUM_DIG_INPUTS) && (i < 8); i++)\n        nDi |= (GetDigInputVal(i) ? 1 : 0) << i;\n    stMsg.frame.data8[0] = nDi;')
     # Msg 3 byte 7 (stock: always 0, no DBC signal): board temperature flags, in every 100 ms frame (Dan s11c)
+    # and, in the bits stock leaves 0, what is wrong without being a fault: open load per output and the CAN input whose
+    # message stopped (faultline, 2026-12-27). Free bits of a frame that is sent anyway: no new ID, no bus load.
+    m = rep(m, '    stMsg.frame.data8[4] = (GetWiperFastOut() << 1) + GetWiperSlowOut();',
+        '    stMsg.frame.data8[4] = (GetLostCanInput() << 2) + // custom-pdm: bits 2-7 lowest timed-out CAN input (1-32), 0 = none\n'
+        '                           (GetWiperFastOut() << 1) + GetWiperSlowOut();')
     old3 = '                           (GetFlasherVal(1) << 1) + GetFlasherVal(0);\n    stMsg.frame.data8[7] = 0;'
     assert m.count(old3) == 1
     m = m.replace(old3, '                           (GetFlasherVal(1) << 1) + GetFlasherVal(0);\n'
-        '    stMsg.frame.data8[7] = GetThermalFlags(); // custom-pdm: bit 0 over warn, bit 1 critical soon, bit 2 critical')
+        '    const uint8_t nOpenLoad = GetOpenLoadFlags();\n'
+        '    stMsg.frame.data8[6] |= (nOpenLoad & 0x0F) << 4; // custom-pdm: bits 4-7 open load OUT1-4\n'
+        '    stMsg.frame.data8[7] = GetThermalFlags() +       // custom-pdm: bit 0 over warn, bit 1 critical soon, bit 2 critical\n'
+        '                           (nOpenLoad & 0xF0);       // bits 4-7 open load OUT5-8')
     # Currents on CAN: nearest whole amp (job isdebug, 2026-11-23). Stock casts the float reading to uint16 (truncates):
     # a reading a hair under a whole amp (2 A load read 1.998 A) went out 1 A low, 0.5 A low on average. Same 1 A per
     # count, same DBC; readings are never negative (CalculateCurrent floors to 0), so + 0.5 rounds.

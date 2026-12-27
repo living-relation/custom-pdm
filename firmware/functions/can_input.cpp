@@ -68,5 +68,12 @@ void CanInput::CheckTimeout()
     {
         fVal = 0;
         fOutput = 0;
+        #if PRO_FEATURES
+        bTimedOut = true;
+        #endif
     }
+    #if PRO_FEATURES
+    else
+        bTimedOut = false;
+    #endif
 }
