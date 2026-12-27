@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 73d1a45
-Updated: 2026-12-26 -- Claude Code (enclosure drawings thread): parts list direction corrected in DECISIONS (bottom to top, Dan 2026-12-26); drawings H.01 and D.01 get their parts lists redrawn once the drawing template is ready
+Updated: 2026-12-27 -- Claude (keeper thread): question N7 answered a) and recorded (ADR-2026-12-27-n7-old-releases); N8 (shared items no longer needed) is in BACKLOG open questions
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -18,6 +18,6 @@ Updated: 2026-12-26 -- Claude Code (enclosure drawings thread): parts list direc
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-26-bom-bottom-up, ADR-2026-12-26-drawing-sleeves-wires, ADR-2026-12-25-deck-holes
+- Latest_ADR: ADR-2026-12-27-n7-old-releases, ADR-2026-12-26-bom-bottom-up, ADR-2026-12-26-drawing-sleeves-wires
 - Last_Cleanup: 2026-12-24 @ 68b9fde
-- Question_Counter: N8
+- Question_Counter: N9
