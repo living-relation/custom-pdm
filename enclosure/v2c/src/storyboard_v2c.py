@@ -129,47 +129,48 @@ def views(items):
     two to four step views to a sheet, was right; 26 sheets with one step each were not). A view names the checked steps it covers, in their order, and
     fits exactly their pieces; proved by check_views. Only the lifts are its own: parts of several steps hang over one another in one view.
     `step` numbers here are the drawing's; BUILD-ORDER.md keeps the fine ones. `page` = the step sheet a view stands on: step 1 and the bench wiring
-    have sheets of their own at 1:1, the wires split by where they go, so each one can be followed (H.01 / D.01, 2026-12-26)."""
+    have sheets of their own at 1:1, the wires split by where they go, so each one can be followed (H.01 / D.01, 2026-12-26).
+    A lift of (0, 0, 0) = drawn where it ends up, in heavy lines with its number. The wires of a harness are one row of the parts list, and an exploded view
+    never pulls pieces of a row apart (DRAWING-RULES 25a), so wires and what hangs on their ends (fans, lugs, plugs) stay in place; other parts lift off."""
     has = lambda pre: any(n.startswith(pre) for n in items); one = has("board-ONE"); s_ = "" if one else "S"
     loose = {"WIRES OF STEPS 2 TO 4": both(LOOSE)}; ribs = {"RIBBON CABLES": both(wire(RIBBONS), GH_LOW)}; later = {**loose, **ribs}
     V = [
         dict(key="sink", page=1, steps=("pads", "fans"), title="HEAT SINK: GAP PADS, TIE MOUNTS, CORD GRIP, FANS",
              text="PADS ON THE RAISED BLOCKS, TACKIER SIDE DOWN, CLEAR OF THE HEAT SINK BOSSES ({note:pads}). TIE MOUNTS WITH M3 x 6. CORD GRIP. FANS WITH M3 x 16, THEIR LEADS UP THROUGH THE SLEEVE AND THE GRIP",
              base=lambda p: p.nm == "heat-sink", fit=[(nm("gap-pads-"), (0, 0, 25), "axis"), (nm("tie-points"), (0, 0, 25), None), (nm("screws_ISO7380-M3x6_tie"), (0, 0, 42), "axis"),
-             (nm("fan-lead-gland"), (0, 0, 35), "axis"), (both(nm("fans-", "fan-lead-sleeve"), wire(FAN_WIRES)), (45, 0, 0), None), (nm("screws_ISO4762-M3x16_fan"), (75, 0, 0), "axis")]),
+             (nm("fan-lead-gland"), (0, 0, 35), "axis"), (both(nm("fans-", "fan-lead-sleeve"), wire(FAN_WIRES)), (0, 0, 0), None), (nm("screws_ISO4762-M3x16_fan"), (40, 0, 0), "axis")]),
         dict(key="solder-x1", page=2, steps=("solder-x1",), title=f"X1 WIRES SOLDERED INTO THE MAIN BOARD{s_} (ON THE BENCH)",
              text="W001 TO W015, THE 7.5 A OUTPUTS. SOLDER THE WIRES OF STEPS 2 TO 4 NOW: THE BACK CANNOT BE REACHED ONCE THE BOARD" + (" IS IN" if one else "S ARE IN"),
-             only=lambda p: False, where="HEAT SINK", fine=True, fit=[(nm("board-"), (0, 0, 0), None), (wire(X1_WIRES), (0, 0, 28), None)]),
+             only=lambda p: False, where="HEAT SINK", fine=True, fit=[(nm("board-"), (0, 0, 0), None), (wire(X1_WIRES), (0, 0, 0), None)]),
         dict(key="solder-x2", page=3, steps=("solder-x2",), title="X2 INPUT WIRES (ON THE BENCH)", text="W020 TO W025, TWO INPUTS PER BOARD" + (" SECTION" if one else ""),
-             only=nm("board-"), where="HEAT SINK, WIRES OF STEP 2", fine=True, fit=[(wire(X2_WIRES), (0, 0, 28), None)]),
+             only=nm("board-"), where="HEAT SINK, WIRES OF STEP 2", fine=True, fit=[(wire(X2_WIRES), (0, 0, 0), None)]),
         dict(key="solder-can", page=4, steps=("solder-can",), title="CAN AND FAN SUPPLY WIRES (ON THE BENCH)", text="CAN PAIRS W051 TO W058 WITH THEIR TWO SPLICES, FAN SUPPLY W059",
-             only=nm("board-"), where="HEAT SINK, WIRES OF STEPS 2 AND 3", fine=True, fit=[(both(wire(CAN_FAN_WIRES), nm("splices-CAN")), (0, 0, 28), None)]),
+             only=nm("board-"), where="HEAT SINK, WIRES OF STEPS 2 AND 3", fine=True, fit=[(both(wire(CAN_FAN_WIRES), nm("splices-CAN")), (0, 0, 0), None)]),
         dict(key="boards", page=5, steps=("board", "hub"), title=f"MAIN BOARD{s_} AND USB HUB", text=f"BOARD{s_} DOWN ON THE GAP PADS, M3 x 8 INTO THE HEAT SINK BOSSES, MAX 0.3 N·m; THE SMALL-HEAD SCREW GOES BESIDE THE +12 V TERMINAL OF BOARD "
              + ("SECTION " if one else "") + "B. THEN THE HUB ON ITS SPACERS WITH M2.5 x 12, AND ITS THREE CABLES", hide=dict(loose), again=[(nm("board-"), (0, 0, 26), None)], balloon=nm("board-"),
-             fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 50), "axis"), (nm("hub-standoffs"), (0, 0, 18), None), (both(nm("vendor-hub"), wire(HUB_CABLES)), (0, 0, 40), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 64), "axis")]),
+             fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 50), "axis"), (nm("hub-standoffs"), (0, 0, 18), None), (nm("vendor-hub"), (0, 0, 40), None), (wire(HUB_CABLES), (0, 0, 0), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 64), "axis")]),
         dict(key="standoffs", page=5, steps=("t5-t8", "standoffs"), title="LUGS ON T5 TO T8, STANDOFFS", text="LUGS WITH M4 x 6, NOT LONGER: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. MALE-FEMALE STANDOFFS, ONE PIECE EACH: THE STUD GOES THROUGH THE BOARD INTO THE "
              "HEAT SINK BOSS ({sheet:step:@JOINTS}, SECTION C-C). SHRINK THE HEAT-SHRINK SLEEVE ON EACH LONG ONE FIRST, FLUSH WITH THE STUD END, TOP 6 BARE. MAX 0.3 N·m", hide=dict(loose),
-             fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 26), None), (nm("screws_ISO4762-M4x6"), (0, 0, 45), "axis"), (nm("standoffs-"), (0, 0, 40), "axis"),
+             fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 0), None), (nm("screws_ISO4762-M4x6"), (0, 0, 24), "axis"), (nm("standoffs-"), (0, 0, 40), "axis"),
                   (nm("standoff-sleeves-"), (0, 0, 40), None)],   # each sleeve comes down ON its standoff, as it goes in; hung above it, it read as a second standoff (Dan 2026-12-26)
              tips=[(nm("standoffs-M3x25"), (-6.0, 0.0)), (nm("standoff-sleeves-"), (-19.0, 0.0))]),   # both balloons on one unit: one on the bare top of the hex, one on the sleeve
         dict(key="risers", page=6, steps=("ribbons", "risers", "carrier"), title="RIBBON CABLES, RISERS, CARRIER", text="BEFORE THE COPPER BARS, WHICH COVER THEM. LOWER RIBBON PLUGS IN, TOP ENDS HANG FREE. RISERS ON T1 TO T4 WITH M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. "
              "CARRIER OVER THE RISERS, M3 x 6 INTO THE SHORT STANDOFFS", fine=True, hide=dict(loose),
-             fit=[(both(GH_UP, wire(RIBBONS)), (0, 0, 25), None), (GH_FLAT, (-3, 0, 25), None), (nm("copper-risers"), (0, 0, 24), None), (HEAD_M4X8_FOOT, (0, 0, 44), "axis"), (nm("carrier-"), (0, 0, 66), None), (nm("screws_ISO4762-M3x6"), (0, 0, 84), "axis")]),
+             fit=[(both(GH_LOW, wire(RIBBONS)), (0, 0, 0), None), (nm("copper-risers"), (0, 0, 24), None), (HEAD_M4X8_FOOT, (0, 0, 44), "axis"), (nm("carrier-"), (0, 0, 66), None), (nm("screws_ISO4762-M3x6"), (0, 0, 84), "axis")]),
         dict(key="bars", page=6, steps=("bars", "posts"), title="COPPER BARS AND COPPER TERMINAL POSTS", text="STUDS 9.0 INTO THE BATT+ AND GND TERMINALS, 11.0 PROUD; BARS OVER THEM. TIGHTEN THE COPPER TERMINAL POSTS NOW, BY THE 13 mm HEX: NO TOOL REACHES THEM ONCE THE LID IS ON. "
              "M6 x 14: LUBRICATE, MAX 3.9 N·m, NO IMPACT DRIVER", hide=dict(later), fit=[(nm("screws_M6_stud"), (0, 0, 14), "axis"), (nm("copper-bar"), (0, 0, 32), None), (nm("copper-boss"), (0, 0, 48), "axis"), (nm("screws_ISO4762-M6x14"), (0, 0, 56), "axis")]),
         dict(key="deck", page=7, steps=("deck-inserts", "deck", "inputs"), title="INPUT DECK AND THREE INPUT BOARDS", text="FIRST PRESS THE SIX M3 THREAD INSERTS HOT INTO THE DECK FROM ABOVE, FLUSH. DECK ON THE SIX TALL STANDOFFS WITH M3 x 8. "
              "INPUT BOARDS WITH M3 x 8 INTO THE THREAD INSERTS. RIBBON CABLES PASS OUTSIDE THE DECK", hide=dict(later),
              fit=[(nm("input-deck"), (0, 0, 24), None), (nm("heat-set-inserts-M3-deck"), (0, 0, 38), "axis"), (DECK_SCREW, (0, 0, 46), "axis"), (nm("input-board", "vendor-J2"), (0, 0, 70), None), (IN_SCREW, (0, 0, 88), "axis")]),
         dict(key="plugs", page=7, steps=("plugs-IN3", "plugs-IN1", "plugs-IN2"), title="PLUGS OF THE INPUT BOARDS", text="LEFT BOARD W040-W050, MIDDLE W026-W032, RIGHT W033-W039 AND W060: MICRO-FIT PLUG FROM THE CONNECTOR SIDE, RIBBON PLUG FROM THE OTHER SIDE. THEN SPLICE THE FAN LEADS",
-             fine=True, hide=dict(loose), fit=[(lambda p: p.key in set().union(*INPUT_WIRES.values()) or p.nm.startswith("microfit-housings"), (0, -14, 0), None), (GH_TOP, (0, 3, 22), None), (nm("splices-fan"), (0, 0, 0), None)]),
+             fine=True, hide=dict(loose), fit=[(lambda p: p.key in set().union(*INPUT_WIRES.values()) or p.nm.startswith("microfit-housings"), (0, 0, 0), None), (GH_TOP, (0, 0, 0), None), (nm("splices-fan"), (0, 0, 0), None)]),
         dict(key="lid-bench", page=8, steps=("inserts", "panel"), title="LID (ON THE BENCH), SEEN FROM BELOW", text="TWELVE M4 THREAD INSERTS PRESSED IN HOT. X1 AND X2 FROM INSIDE, LOCK WASHERS AND PANEL NUTS OUTSIDE. USB SOCKET FROM OUTSIDE, ITS NUT INSIDE", only=lambda p: False,
              where="THE BOX BUILT SO FAR", view="under", fit=[(nm("lid"), (0, 0, 0), None), (nm("heat-set-inserts-M4"), (0, 0, -20), "axis"), (nm("vendor-X"), (0, 60, 0), "axis"), (nm("usbc-"), (0, -46, 0), "axis"), (nm("panel-washers"), (0, -20, 0), None), (nm("panel-nuts"), (0, -38, 0), None)]),
         dict(key="lid", page=8, steps=("contacts", "lid"), title="CONTACTS, THEN THE LID", text="HOLD THE LID 45 TO 50 mm UP: ALL CONTACTS INTO X1 AND X2 FROM INSIDE, CABLE U1 IN. LOWER IT 1.4 mm TOWARDS THE FAN SIDE UNTIL 15 mm UP, SLIDE IT BACK, THEN STRAIGHT DOWN. "
              "TWELVE M4 x 12 FROM BELOW, BEFORE THE FEET", balloon=nm("lid"), again=[(LID, (0, 0, 60), None)], fit=[(wire(PANEL_CABLE), (0, 0, 0), None), (nm("screws_ISO4762-M4x12_lid"), (0, 0, -55), "axis")]),
         dict(key="feet", page=9, steps=("feet",), title="FEET, SEEN FROM BELOW", text="M3 x 12 FROM BELOW", view="under", fit=[(nm("heat-sink-foot"), (0, 0, -30), None), (nm("screws_ISO4762-M3x12_feet"), (0, 0, -85), "axis")]),
         dict(key="outside", page=9, steps=("out-lugs", "car"), title="OUT1-4 WIRES, THEN IN THE CAR", text="OUT1-4 LUGS THROUGH THE LID, LOWER TWO FIRST, M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. IN THE CAR: BATTERY AND GROUND LUGS ON THE COPPER TERMINAL POSTS WITH M6 x 10, PLUGS INTO X1 AND X2",
-             fit=[(lambda p: p.nm.startswith(("ring-lugs-OUT", "wires-OUT")) and low(p), (0, 0, 40), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and 15 <= p.c[2] < 25.5, (0, 0, 55), "axis"),
-                  (lambda p: p.nm.startswith(("ring-lugs-OUT", "wires-OUT")) and not low(p), (0, 0, 75), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and p.c[2] >= 25.5, (0, 0, 90), "axis"),
+             fit=[(nm("ring-lugs-OUT", "wires-OUT"), (0, 0, 0), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and p.c[2] >= 15, (0, 0, 35), "axis"),
                   (nm("screws_ISO4762-M6x10"), (0, 0, 35), "axis"), (nm("vendor-plug"), (0, -60, 0), "axis")]),
     ]
     for i, v in enumerate(V, 1): v["no"] = i; v["sheet"] = v.pop("page"); v["text"] = v["text"].replace("@JOINTS", str(len(V) + 1))

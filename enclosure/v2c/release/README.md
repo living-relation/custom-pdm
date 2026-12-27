@@ -4,7 +4,7 @@
 >
 > **DO NOT BUILD rev G either (found 2026-12-25):** five of the six screws that hold the input deck have no full seat (the windows cut into their holes), the six input-board screws have nothing to screw into, and three fan-screw holes are half open. **Use rev H (2026-12-26) with drawing H.01.** What was found and changed: `docs/enclosure-v2c.md` 7h.
 
-The releases themselves (STEPs, drawings, checks) are in the OneDrive models folder `custom-pdm-enclosure-rev<current>\rev<letter>\` (now `custom-pdm-enclosure-revF`: the job folder keeps its name and holds revH with its drawing issue revH.01, the previous revG, and revF with its clerical revF.01-revF.05 until Dan says yes to removing it by name; revE was removed on 2026-12-25, Dan N6 a) (see `docs/enclosure-v2c.md`). Kept here, and locked in `VERIFIED.lock`:
+The releases themselves (STEPs, drawings, checks) are in the OneDrive models folder `custom-pdm-enclosure-rev<current>\rev<letter>\` (now `custom-pdm-enclosure-revF`: the job folder keeps its name and holds revH with its drawing issue revH.01, the previous revG, and the drawing revF.03, which Dan called perfect; revE was removed on 2026-12-25, Dan N6 a, and revF with revF.01, revF.02, revF.04 and revF.05 on 2026-12-26, Dan N7 a) (see `docs/enclosure-v2c.md`). Kept here, and locked in `VERIFIED.lock`:
 
 | Rev | Date | Manifest copy (sha256 of every released file) | BOM generated from the assembly placements (`build_v2c.py`) |
 |---|---|---|---|

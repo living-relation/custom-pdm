@@ -127,12 +127,18 @@ class Storyboard:
         sheets = {}
         for st in s.steps:
             fitted, new, again, lines, text = s.view_of(st)
+            # drawn where they end up (lift 0): wires of a harness, one row fitted bit by bit, and more copies of a row an earlier step began. The engine's lists hold
+            # whole rows, so for it they are parts in place (`base`), not a row pulled apart (DRAWING-RULES 25a); they keep their heavy lines and their number
+            seen = {p.no for p in s.before(st)}; laid = {p.no for p, v, _ in st["new"] if not any(v) and (p.nm.startswith("harness-") or p.no in seen)}
+            put = [q for q in new if q[0] in laid and not any(q[2])]; new = [q for q in new if not (q[0] in laid and not any(q[2]))]
+            again = again + put; st["_in"] |= laid
             e = dict(no=st["no"], title=st["title"], subtitle=text, base=sorted(st["_in"]), balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
             if st.get("only"): e["hide"] = "rest"                              # the engine's own step check (DRAWING-RULES 31a) works on item numbers; view_of has checked every piece
             elif st["_out"]: e["hide"] = sorted(st["_out"])
             if st.get("fine"): e["fine"] = True
             if st.get("tips"): e["tips"] = [(next(p.no for p, _, _ in st["new"] if sel(p)), band) for sel, band in st["tips"]]
             if st.get("balloon"): e["balloon_base"] = sorted({p.no for p in s.before(st) if st["balloon"](p) and any(g[0](p) for g in st["again"])})
+            if laid: e["balloon_base"] = sorted({*e["balloon_base"], *laid})
             if st.get("view"): e["view"] = st["view"]
             sheets.setdefault(st["sheet"], []).append(e)
         return [sheets[k] for k in sorted(sheets)]
