@@ -238,11 +238,11 @@ def install(asm, cache=None):
 
     def smooth(groups):
         """the engine draws the threads of a step's new parts plain (DRAWING-RULES 16b); it does not know `fitted` and `again`, so they get the same here"""
-        import threads
+        import threads, time; t0 = time.time()
         flat = [s for g in groups for st in g for s in st.get("fitted", []) + [q[1] for q in st.get("again", [])]]
         got = iter(threads.swapped(dict(context=flat))[0]["context"] if flat else [])
         out = [[dict(st, **({"fitted": [next(got) for _ in st["fitted"]]} if "fitted" in st else {}), **({"again": [(q[0], next(got), *q[2:]) for q in st["again"]]} if "again" in st else {})) for st in g] for g in groups]
-        assert next(got, None) is None; return out
+        assert next(got, None) is None; print(f"fitted parts: {len(flat)} shapes, threads drawn plain, {time.time() - t0:.0f} s", flush=True); return out
 
     def add_stage_sheets(sheets, items, groups, *a, **k):
         asm.View, asm.exploded_shapes = StepView, exploded_shapes
