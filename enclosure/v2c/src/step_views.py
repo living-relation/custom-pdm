@@ -147,6 +147,11 @@ class Storyboard:
             seen = {p.no for p in s.before(st)}; laid = {p.no for p, v, _ in st["new"] if not any(v) and (p.nm.startswith("harness-") or p.no in seen)}
             put = [q for q in new if q[0] in laid and not any(q[2])]; new = [q for q in new if not (q[0] in laid and not any(q[2]))]
             again = again + put; st["_in"] |= laid
+            # a wire set is ONE parts-list row (qty 1): its wires lifted together go to the engine as one piece, so its count of copies fitted matches the row
+            sets = {p.no for p, _, _ in st["new"] if p.nm.startswith("wires-")}; one = {}
+            for q in new:
+                if q[0] in sets: one.setdefault((q[0], q[2]), []).append(q[1])
+            new = [q for q in new if q[0] not in sets] + [(i, sh[0] if len(sh) == 1 else Compound(sh), v) for (i, v), sh in one.items()]
             e = dict(no=st["no"], title=st["title"], subtitle=text, base=sorted(st["_in"]), balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
             if st.get("only"): e["hide"] = "rest"                              # the engine's own step check (DRAWING-RULES 31a) works on item numbers; view_of has checked every piece
             elif st["_out"]: e["hide"] = sorted(st["_out"])

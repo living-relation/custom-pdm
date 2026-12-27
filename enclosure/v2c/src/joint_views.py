@@ -91,7 +91,7 @@ def draw(dwg, sh, book, inst, no, j6, j4, js, words):
     scr = near(inst[S4], 106.2, -33.0, 1.5)[0]; c = scr.bounding_box().center(); t = near([Compound(term)], c.X, c.Y, 1.0)[0]; tz = t.bounding_box(); bn, pcb = board_at(c.X, c.Y)
     lug = [s for s in inst["ring-lugs-T5-8"] if abs(s.bounding_box().center().Y - c.Y) < 6][0]; lz = lug.bounding_box()
     joint(dwg, sh, v, "A", [(lug, 45, 0.9), (t, -45, 1.1), (pcb, 45, 0.9)], scr, (c.X, c.Y), (7, 6.0), (2.0, 16), 2.0, top,
-          [(f"M4 x 6 SCREW ({no(S4)})", (c.X - 2, c.Y - 2.5, lz.min.Z + 4), -1, 28), (f"RING LUG ({no('ring-lugs-T5-8')})", (c.X - 3.4, c.Y, lz.min.Z + 0.5), -1, 21),
+          [(f"M4 x 6 SCREW ({no(S4)})", (c.X - 2, c.Y - 2.5, lz.min.Z + 4), -1, 25.5), (f"RING LUG ({no('ring-lugs-T5-8')})", (c.X - 3.4, c.Y, lz.min.Z + 0.5), -1, 21),
            (f"THREADED M4 POWER TERMINAL\nWURTH 74650074R, ON THE BOARD:\n{j4:.1f} OF THREAD IN USE", (c.X - 3.0, c.Y, tz.max.Z - 1.2), -1, 13.5), (f"BOARD ({no(bn)})", (c.X - 6, c.Y, pcb.bounding_box().center().Z), -1, -1.6)], "M4 JOINT")
     scr = near(inst[S6], 200.9, -60.5, 1.5)[0]; c = scr.bounding_box().center(); t = near([Compound(term)], c.X, c.Y, 1.0)[0]
     bar = inst["copper-bar-BATT"][0]; bz = bar.bounding_box(); tz = t.bounding_box(); bn, pcb = board_at(c.X, c.Y)
@@ -113,7 +113,7 @@ def sleeve_view(dwg, sh, inst, no, at, scale):
     sh.items[k:] = [(*i[:2], MED, *i[3:]) if i[0] == "pl" and i[2] == "vis" else i for i in sh.items[k:]]      # the usual 0.5 line would fill the thin wall
     hatch(sh, v, dwg.section_view(wall, "front", (c.X, c.Y + 0.02, 0), scale, "SLEEVE").hatches, 45, 0.5)
     x = v.bbox()[2] + 7
-    for words, pt in ((f"BARE HEX OF THE STANDOFF ({no(ST)})", (c.X + 1.4, c.Y, q.max.Z - 3)), (f"HEAT-SHRINK SLEEVE ({no(SL)}),\nTHIN, OVER THE HEX", (b.max.X, c.Y, b.center().Z)), ("STUD, PART OF THE STANDOFF", (c.X + 1.4, c.Y, q.min.Z + 3))):
+    for words, pt in ((f"BARE HEX OF THE\nSTANDOFF ({no(ST)})", (c.X + 1.4, c.Y, q.max.Z - 3)), (f"HEAT-SHRINK SLEEVE ({no(SL)}),\nTHIN, OVER THE HEX", (b.max.X, c.Y, b.center().Z)), ("STUD, PART OF THE STANDOFF", (c.X + 1.4, c.Y, q.min.Z + 3))):
         dwg.leader(sh, v.P(pt), (x, v.P(pt)[1] + 6), words, h=2.2, side=1)      # the words 6 above the part, so the leader leaves it at an angle (DRAWING-RULES 108a)
     sh.txt(x + 1, v.P((c.X, c.Y, q.min.Z))[1] + 1, f"ONE STANDOFF WITH ITS SLEEVE ON,\nSLEEVE CUT AWAY ON ONE SIDE, SCALE {scale:g}:1", h=2.6, bold=True, ha="left", va="top")
 
