@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 73d1a45
-Updated: 2026-12-27 -- Claude (keeper thread): question N7 answered a) and recorded (ADR-2026-12-27-n7-old-releases); N8 (shared items no longer needed) is in BACKLOG open questions
+Updated: 2026-12-27 -- Claude (keeper thread): question N8 answered a) and done (ADR-2026-12-27-n8-shared-cleanup); no open question
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -18,6 +18,6 @@ Updated: 2026-12-27 -- Claude (keeper thread): question N7 answered a) and recor
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-27-n7-old-releases, ADR-2026-12-26-bom-bottom-up, ADR-2026-12-26-drawing-sleeves-wires
+- Latest_ADR: ADR-2026-12-27-n8-shared-cleanup, ADR-2026-12-27-n7-old-releases, ADR-2026-12-26-bom-bottom-up
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N9
