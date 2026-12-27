@@ -131,7 +131,7 @@ def views(items):
     `step` numbers here are the drawing's; BUILD-ORDER.md keeps the fine ones. `page` = the step sheet a view stands on: step 1 and the bench wiring
     have sheets of their own at 1:1, the wires split by where they go, so each one can be followed (H.01 / D.01, 2026-12-26).
     A lift of (0, 0, 0) = drawn where it ends up, in heavy lines with its number. The wires of a harness are one row of the parts list, and an exploded view
-    never pulls pieces of a row apart (DRAWING-RULES 25a), so wires and what hangs on their ends (fans, lugs, plugs) stay in place; other parts lift off."""
+    never pulls pieces of a row apart (DRAWING-RULES 25a), so wires and what hangs on their ends (fans, lugs, plugs) stay in place; other parts lift off. The four OUT wires are a whole row: they lift as one."""
     has = lambda pre: any(n.startswith(pre) for n in items); one = has("board-ONE"); s_ = "" if one else "S"
     loose = {"WIRES OF STEPS 2 TO 4": both(LOOSE)}; ribs = {"RIBBON CABLES": both(wire(RIBBONS), GH_LOW)}; later = {**loose, **ribs}
     V = [
@@ -151,8 +151,8 @@ def views(items):
              fit=[(nm("screws_ISO4762-M3x8_board", "screws_SNSS"), (0, 0, 50), "axis"), (nm("hub-standoffs"), (0, 0, 18), None), (nm("vendor-hub"), (0, 0, 40), None), (wire(HUB_CABLES), (0, 0, 0), None), (nm("screws_ISO4762-M2.5x12_hub"), (0, 0, 64), "axis")]),
         dict(key="standoffs", page=5, steps=("t5-t8", "standoffs"), title="LUGS ON T5 TO T8, STANDOFFS", text="LUGS WITH M4 x 6, NOT LONGER: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. MALE-FEMALE STANDOFFS, ONE PIECE EACH: THE STUD GOES THROUGH THE BOARD INTO THE "
              "HEAT SINK BOSS ({sheet:step:@JOINTS}, SECTION C-C). SHRINK THE HEAT-SHRINK SLEEVE ON EACH LONG ONE FIRST, FLUSH WITH THE STUD END, TOP 6 BARE. MAX 0.3 N·m", hide=dict(loose),
-             fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 0), None), (nm("screws_ISO4762-M4x6"), (0, 0, 24), "axis"), (nm("standoffs-"), (0, 0, 40), "axis"),
-                  (nm("standoff-sleeves-"), (0, 0, 40), None)],   # each sleeve comes down ON its standoff, as it goes in; hung above it, it read as a second standoff (Dan 2026-12-26)
+             fit=[(both(nm("ring-lugs-T5-8"), wire(LUG_WIRES)), (0, 0, 0), None), (nm("screws_ISO4762-M4x6"), (0, 0, 24), "axis"), (nm("standoffs-"), (0, 0, 56), "axis"),
+                  (nm("standoff-sleeves-"), (0, 0, 56), None)],   # each sleeve comes down ON its standoff, as it goes in; hung above it, it read as a second standoff (Dan 2026-12-26)
              tips=[(nm("standoffs-M3x25"), (-6.0, 0.0)), (nm("standoff-sleeves-"), (-19.0, 0.0))]),   # both balloons on one unit: one on the bare top of the hex, one on the sleeve
         dict(key="risers", page=6, steps=("ribbons", "risers", "carrier"), title="RIBBON CABLES, RISERS, CARRIER", text="BEFORE THE COPPER BARS, WHICH COVER THEM. LOWER RIBBON PLUGS IN, TOP ENDS HANG FREE. RISERS ON T1 TO T4 WITH M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. "
              "CARRIER OVER THE RISERS, M3 x 6 INTO THE SHORT STANDOFFS", fine=True, hide=dict(loose),
@@ -170,7 +170,7 @@ def views(items):
              "TWELVE M4 x 12 FROM BELOW, BEFORE THE FEET", balloon=nm("lid"), again=[(LID, (0, 0, 60), None)], fit=[(wire(PANEL_CABLE), (0, 0, 0), None), (nm("screws_ISO4762-M4x12_lid"), (0, 0, -55), "axis")]),
         dict(key="feet", page=9, steps=("feet",), title="FEET, SEEN FROM BELOW", text="M3 x 12 FROM BELOW", view="under", fit=[(nm("heat-sink-foot"), (0, 0, -30), None), (nm("screws_ISO4762-M3x12_feet"), (0, 0, -85), "axis")]),
         dict(key="outside", page=9, steps=("out-lugs", "car"), title="OUT1-4 WIRES, THEN IN THE CAR", text="OUT1-4 LUGS THROUGH THE LID, LOWER TWO FIRST, M4 x 8: LUBRICATE, MAX 1.2 N·m, NO IMPACT DRIVER. IN THE CAR: BATTERY AND GROUND LUGS ON THE COPPER TERMINAL POSTS WITH M6 x 10, PLUGS INTO X1 AND X2",
-             fit=[(nm("ring-lugs-OUT", "wires-OUT"), (0, 0, 0), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and p.c[2] >= 15, (0, 0, 35), "axis"),
+             fit=[(nm("ring-lugs-OUT", "wires-OUT"), (0, 0, 45), None), (lambda p: p.nm == "screws_ISO4762-M4x8" and p.c[2] >= 15, (0, 0, 65), "axis"),
                   (nm("screws_ISO4762-M6x10"), (0, 0, 35), "axis"), (nm("vendor-plug"), (0, -60, 0), "axis")]),
     ]
     for i, v in enumerate(V, 1): v["no"] = i; v["sheet"] = v.pop("page"); v["text"] = v["text"].replace("@JOINTS", str(len(V) + 1))
