@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 1e7f5fd
+Last_Verified_SHA: 5466d21
 Updated: 2026-12-27 -- Claude Code (wizard thread): the PC tool now says when a load is missing or a CAN message stopped; goal and finish list in GOAL.md
 
 ## Current Goal
@@ -18,6 +18,6 @@ Updated: 2026-12-27 -- Claude Code (wizard thread): the PC tool now says when a 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-27-warning-bits, ADR-2026-12-27-wizard-top-item, ADR-2026-12-26-bom-bottom-up
+- Latest_ADR: ADR-2026-12-27-warning-bits, ADR-2026-12-27-n8-shared-cleanup, ADR-2026-12-27-n7-old-releases
 - Last_Cleanup: 2026-12-24 @ 68b9fde
-- Question_Counter: N8
+- Question_Counter: N9
