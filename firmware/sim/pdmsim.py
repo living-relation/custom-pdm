@@ -326,7 +326,9 @@ class Status:
     def out_state(s, i): return (s.m[3][i // 2] >> (4 * (i % 2))) & 15 if 3 in s.m else None
     def board_temp_x10(s): return struct.unpack('<H', s.m[0][6:8])[0] if 0 in s.m else None          # MCP9808, msg 0
     def die_temp_x10(s): return struct.unpack('<h', s.m[STATUS_MSG][6:8])[0] if STATUS_MSG in s.m else None   # STM32 die, status msg
-    def thermal_flags(s): return s.m[3][7] if 3 in s.m else None     # msg 3 byte 7: bit 0 over warn, 1 critical soon, 2 critical
+    def thermal_flags(s): return s.m[3][7] & 7 if 3 in s.m else None # msg 3 byte 7: bit 0 over warn, 1 critical soon, 2 critical
+    def open_load(s): return (s.m[3][6] >> 4) | (s.m[3][7] & 0xF0) if 3 in s.m else None   # msg 3 bytes 6 / 7 bits 4-7: bit i = OUT(i + 1)
+    def lost_canin(s): return s.m[3][4] >> 2 if 3 in s.m else None   # msg 3 byte 4 bits 2-7: lowest timed-out CAN input, 1-32; 0 = none
 STATE = ['Off', 'On', 'Overcurrent', 'Fault']
 # MCU safety messages (core/safety.h): type Warning 'R', src Init (MsgSrc::Init = 16), data 0 = what happened
 SRC_INIT = 16

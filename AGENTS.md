@@ -15,6 +15,7 @@ Store unreachable (PC offline, cloud session): live state is still in the repo; 
 | Role | Location | Read when |
 |---|---|---|
 | Router | `AGENTS.md` (this file; the only agent instruction file: no `CLAUDE.md` / `CLAUDE.local.md` / `.claude/CLAUDE.md`, CI `no-claude-md` enforces) | every session, first |
+| Goal and finish list | `GOAL.md` (Dan's own words; only he changes the goal) | before starting or proposing work |
 | Decisions (why) | `DECISIONS.md` | every session, and before changing behavior |
 | Rules (how) | `.claude/rules/` (Cursor copies generated) | before any edit or commit |
 | SPEC (done criteria) | none (today's done criteria: the expected check counts under Commands and `docs/feature-parity.md`) | before calling a feature done |
@@ -36,7 +37,7 @@ Store unreachable (PC offline, cloud session): live state is still in the repo; 
 ## Commands
 Firmware (before any commit that touches `firmware/`):
 - WSL: `bash firmware/sim/renode/build_wsl.sh`: 4 builds OK, the only warning is the linker "RWX segment" one. Never build from `/mnt/c` (slow; not the intended tree): the script builds from `git archive` of a named branch (`main`). Text files checkout as LF on every OS; CRLF is only for `.bat`/`.cmd`/`.ps1`/`.psd1`/`.vbs` (see `.gitattributes`).
-- Linux / WSL: `firmware/sim/build.sh custompdm_a <out> 1`, same for `custompdm_a <out> 2` and `custompdm_b <out> 1`, then `python3 firmware/sim/s0_board_audit.py <out>` (expect 90 of 90), `python3 firmware/sim/s4_can_system.py <out>` (CAN system, expect 10 of 10), `python3 firmware/sim/s1_system.py <out>` (expect 92 of 92) and `python3 firmware/sim/s3_features.py <out>` (feature parity, `docs/feature-parity.md`: expect 111 of 111, 0 XFAIL; an XFAIL marks a gap with a proposal; exit code 0).
+- Linux / WSL: `firmware/sim/build.sh custompdm_a <out> 1`, same for `custompdm_a <out> 2` and `custompdm_b <out> 1`, then `python3 firmware/sim/s0_board_audit.py <out>` (expect 90 of 90), `python3 firmware/sim/s4_can_system.py <out>` (CAN system, expect 10 of 10), `python3 firmware/sim/s1_system.py <out>` (expect 92 of 92) and `python3 firmware/sim/s3_features.py <out>` (feature parity, `docs/feature-parity.md`: expect 117 of 117, 0 XFAIL; an XFAIL marks a gap with a proposal; exit code 0).
 - Renode bench: `powershell -ExecutionPolicy Bypass -File firmware\sim\renode\run_bench.ps1 --build` (expect 39 of 39).
 UI: `dotnet build ui\dingoConfig\dingoConfig.sln`; `dotnet test ui\tests\CustomPdm.Tests` with `CUSTOMPDM_SIM_SO` pointing at a sim build of the same firmware (`ui/README.md`).
 DBC: `dotnet run --project ui/tools/DbcGen -- --check`. Fab outputs: `python tools/gen_fab_jlcpcb.py` (hole check included).

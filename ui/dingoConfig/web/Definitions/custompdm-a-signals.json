@@ -29,10 +29,13 @@
         {"target": "Output.State", "count": 8, "dbc": {"name": "Output{n}.State", "length": 4}},
         {"target": "Wiper.SlowState", "dbc": {"name": "WiperSlowState", "startBit": 32, "length": 1}},
         {"target": "Wiper.FastState", "dbc": {"name": "WiperFastState", "startBit": 33, "length": 1}},
+        {"target": "CustomPdm.LostCanInput", "dbc": {"name": "LostCanInput", "startBit": 34, "length": 6}},
         {"target": "Wiper.Speed", "dbc": {"name": "WiperSpeed", "startBit": 40, "length": 4}},
         {"target": "Wiper.State", "dbc": {"name": "WiperState", "startBit": 44, "length": 4}},
         {"target": "Flasher.Value", "count": 4, "dbc": {"name": "Flasher{n}", "startBit": 48, "length": 1}},
-        {"target": "CustomPdm.ThermalFlags", "dbc": {"name": "ThermalFlags", "startBit": 56, "length": 8}}
+        {"target": "CustomPdm.OpenLoad", "count": 4, "dbc": {"name": "Output{n}.OpenLoad", "startBit": 52, "length": 1}},
+        {"target": "CustomPdm.ThermalFlags", "dbc": {"name": "ThermalFlags", "startBit": 56, "length": 3}},
+        {"target": "CustomPdm.OpenLoad", "count": 4, "startIndex": 4, "dbc": {"name": "Output{n}.OpenLoad", "startBit": 60, "length": 1}}
       ]
     },
     {

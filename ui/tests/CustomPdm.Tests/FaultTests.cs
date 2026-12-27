@@ -154,7 +154,7 @@ public class FaultTests
 [Collection("sim")]
 public class FaultLiveSimTests(ITestOutputHelper output)
 {
-    private static void WriteAll(PdmRig rig, application.Services.PdmOpsService svc)
+    internal static void WriteAll(PdmRig rig, application.Services.PdmOpsService svc)
     {
         var t = rig.SimMs;
         Assert.Null(svc.Start(PdmOpKind.WriteAll, true, rig.Now));

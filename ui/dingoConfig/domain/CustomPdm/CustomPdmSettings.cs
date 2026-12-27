@@ -85,11 +85,17 @@ public class CustomPdmSettings
     [JsonIgnore] public int CritExemptMaskMax => (1 << NumOutputs) - 1;
     [JsonIgnore] public int WakeInputMaskMax => (1 << NumDigitalInputs) - 1;
 
-    // Status (cyclic frames, custompdm_*/msg.cpp): msg 3 byte 7 flags, msg 37 raw ADC and STM32 die temperature
+    // Status (cyclic frames, custompdm_*/msg.cpp): msg 3 flags, msg 37 raw ADC and STM32 die temperature
     [JsonIgnore] public int ThermalFlags { get; set; }
     [JsonIgnore] public bool OverWarn => (ThermalFlags & 1) != 0;
     [JsonIgnore] public bool CriticalSoon => (ThermalFlags & 2) != 0;
     [JsonIgnore] public bool Critical => (ThermalFlags & 4) != 0;
+    // faultline: the output is on and draws less than its minimum current (P2 flag), per board output index
+    private int _openLoad;
+    public bool OpenLoad(int output) => ((_openLoad >> output) & 1) != 0;
+    public void SetOpenLoad(int output, bool on) => _openLoad = on ? _openLoad | (1 << output) : _openLoad & ~(1 << output);
+    // the lowest CAN input whose time-out has run out, 1-32; 0 = none
+    [JsonIgnore] public int LostCanInput { get; set; }
     [JsonIgnore] public double DieTempC { get; set; }
     [JsonIgnore] public double AnalogRaw { get; set; }
 
@@ -111,6 +117,8 @@ public class CustomPdmSettings
     public void ClearStatus()
     {
         ThermalFlags = 0;
+        _openLoad = 0;
+        LostCanInput = 0;
         DieTempC = 0;
         AnalogRaw = 0;
     }

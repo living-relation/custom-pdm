@@ -74,15 +74,24 @@ BO_ 1413 B_Msg3: 8 B
  SG_ B_Output8_State : 28|4@1+ (1,0) [0|15] "" Vector__XXX
  SG_ B_WiperSlowState : 32|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_WiperFastState : 33|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_LostCanInput : 34|6@1+ (1,0) [0|63] "" Vector__XXX
  SG_ B_WiperSpeed : 40|4@1+ (1,0) [0|15] "" Vector__XXX
  SG_ B_WiperState : 44|4@1+ (1,0) [0|15] "" Vector__XXX
  SG_ B_Flasher1 : 48|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_Flasher2 : 49|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_Flasher3 : 50|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_Flasher4 : 51|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output1_OpenLoad : 52|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output2_OpenLoad : 53|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output3_OpenLoad : 54|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output4_OpenLoad : 55|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_ThermalOverWarn : 56|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_ThermalCritSoon : 57|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ B_ThermalCritical : 58|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output5_OpenLoad : 60|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output6_OpenLoad : 61|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output7_OpenLoad : 62|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ B_Output8_OpenLoad : 63|1@1+ (1,0) [0|1] "" Vector__XXX
 
 BO_ 1414 B_Msg4: 8 B
  SG_ B_Output1_ResetCount : 0|8@1+ (1,0) [0|255] "" Vector__XXX
@@ -398,9 +407,18 @@ CM_ SG_ 1413 B_Output5_State "PDM-wide name PDM_Out21_State";
 CM_ SG_ 1413 B_Output6_State "PDM-wide name PDM_Out22_State";
 CM_ SG_ 1413 B_Output7_State "PDM-wide name PDM_Out23_State";
 CM_ SG_ 1413 B_Output8_State "PDM-wide name PDM_Out24_State";
+CM_ SG_ 1413 B_LostCanInput "lowest CAN input whose time-out has run out (its message stopped), 1-32; 0 = none (msg 3 byte 4 bits 2-7)";
+CM_ SG_ 1413 B_Output1_OpenLoad "PDM-wide name PDM_Out17_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
+CM_ SG_ 1413 B_Output2_OpenLoad "PDM-wide name PDM_Out18_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
+CM_ SG_ 1413 B_Output3_OpenLoad "PDM-wide name PDM_Out19_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
+CM_ SG_ 1413 B_Output4_OpenLoad "PDM-wide name PDM_Out20_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
 CM_ SG_ 1413 B_ThermalOverWarn "1 = board temperature above the warn limit (msg 3 byte 7 bit 0)";
 CM_ SG_ 1413 B_ThermalCritSoon "1 = board temperature within the critical-soon margin of the critical limit (bit 1)";
 CM_ SG_ 1413 B_ThermalCritical "1 = critical: all outputs held off except the exempt ones (bit 2)";
+CM_ SG_ 1413 B_Output5_OpenLoad "PDM-wide name PDM_Out21_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
+CM_ SG_ 1413 B_Output6_OpenLoad "PDM-wide name PDM_Out22_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
+CM_ SG_ 1413 B_Output7_OpenLoad "PDM-wide name PDM_Out23_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
+CM_ SG_ 1413 B_Output8_OpenLoad "PDM-wide name PDM_Out24_OpenLoad; 1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)";
 CM_ SG_ 1414 B_Output1_ResetCount "PDM-wide name PDM_Out17_ResetCount";
 CM_ SG_ 1414 B_Output2_ResetCount "PDM-wide name PDM_Out18_ResetCount";
 CM_ SG_ 1414 B_Output3_ResetCount "PDM-wide name PDM_Out19_ResetCount";
@@ -468,6 +486,14 @@ BA_ "PdmName" SG_ 1413 B_Output5_State "PDM_Out21_State";
 BA_ "PdmName" SG_ 1413 B_Output6_State "PDM_Out22_State";
 BA_ "PdmName" SG_ 1413 B_Output7_State "PDM_Out23_State";
 BA_ "PdmName" SG_ 1413 B_Output8_State "PDM_Out24_State";
+BA_ "PdmName" SG_ 1413 B_Output1_OpenLoad "PDM_Out17_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output2_OpenLoad "PDM_Out18_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output3_OpenLoad "PDM_Out19_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output4_OpenLoad "PDM_Out20_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output5_OpenLoad "PDM_Out21_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output6_OpenLoad "PDM_Out22_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output7_OpenLoad "PDM_Out23_OpenLoad";
+BA_ "PdmName" SG_ 1413 B_Output8_OpenLoad "PDM_Out24_OpenLoad";
 BA_ "PdmName" SG_ 1414 B_Output1_ResetCount "PDM_Out17_ResetCount";
 BA_ "PdmName" SG_ 1414 B_Output2_ResetCount "PDM_Out18_ResetCount";
 BA_ "PdmName" SG_ 1414 B_Output3_ResetCount "PDM_Out19_ResetCount";

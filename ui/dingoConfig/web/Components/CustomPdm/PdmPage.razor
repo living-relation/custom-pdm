@@ -104,6 +104,8 @@
             </MudAlert>
         }
 
+        <PdmWarnings View="@_view" />
+
         @* p2a: a board connected while the PC holds unsaved edits for it (domain/CustomPdm/PdmAutoRead.cs)
            uiwalk: several boards asking at once (New PDM with the PDM on the bus) is ONE question for the PDM *@
         var asks = Pdm.ConnectAsks().Where(a => PdmPageText.AskNow(a.Role, busy, results)).ToList();
