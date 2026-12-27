@@ -8,10 +8,11 @@ that into the engine's step views and holds the storyboard to the rules (cad-dra
   - fitted parts are thin lines, the parts of the step are heavy lines with balloons;
   - dotted lines run along the screw / plug axes and stop where a part hides them (the engine draws them centre to centre, through solid);
   - a driver can reach every screw past all that is fitted by then (tool_access).
-Terminals: board_shape keeps the bare PCB, the threaded power terminals and the plug sockets, so nothing looks bolted to a bare board."""
+Boards: board_shape draws each board defeatured (Dan 2026-12-27): a plain plate with its builder holes, the threaded power terminals
+and the plug sockets, so nothing looks bolted to a bare board and no small component is drawn."""
 import hashlib, os, pickle
 import numpy as np
-from build123d import Compound, Location, Plane, Solid, Vector
+from build123d import Compound, Face, Location, Plane, Solid, Vector
 from scipy.spatial import cKDTree
 
 THIN = "thin"          # line style of parts already fitted (0.18; the step's own parts keep 'vis' 0.50)
@@ -19,10 +20,24 @@ MED = "med"            # 0.30: the new parts of a `fine` step (ribbons, many wir
 TOL = 0.06             # mm: a drawn line this close to a line of the step's own parts is theirs
 
 
+WIRE_PAD = 1.4         # mm: holes at least this wide stay on the drawn board (wire pads, mounting and terminal holes); vias and slots go
+
+
+def plain_board(bare):
+    """the bare PCB as a plain plate for the drawings (Dan 2026-12-27: defeature): its real outline and thickness, only the holes a
+    builder uses (wire pads, mounting and terminal holes, >= WIRE_PAD wide); no vias, no slots. The real board model is not changed."""
+    top = max(bare.faces(), key=lambda f: f.area); n = top.normal_at(top.center())
+    box = bare.bounding_box(); t = abs(n.X) * box.size.X + abs(n.Y) * box.size.Y + abs(n.Z) * box.size.Z
+    keep = [w for w in top.inner_wires() if min(sorted(tuple(w.bounding_box().size))[1:]) >= WIRE_PAD]
+    plate = Solid.extrude(Face(top.outer_wire(), keep), Vector(n) * -t)
+    assert plate.is_valid and abs(plate.volume - bare.volume) < 0.05 * bare.volume, "plain board: the plate does not match the bare PCB"
+    return plate
+
+
 def board_shape(step, terminals, sockets=()):
-    """bare PCB (largest solid) + the power terminals + the sockets that cables plug into, of a board STEP.
+    """plain PCB plate (plain_board of the largest solid) + the power terminals + the sockets that cables plug into, of a board STEP.
     terminals: {(x, y, z size): count}, checked; sockets: size tuples taken when present."""
-    sols = step.solids(); bare = max(sols, key=lambda s: s.volume); keep = [bare]
+    sols = step.solids(); bare = max(sols, key=lambda s: s.volume); keep = [plain_board(bare)]
     size = lambda s: tuple(round(v, 1) for v in tuple(s.bounding_box().size))
     for want, n in terminals.items():
         got = [s for s in sols if s is not bare and size(s) == want]
