@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 5466d21
-Updated: 2026-12-27 -- Claude Code (wizard thread): the PC tool now says when a load is missing or a CAN message stopped; goal and finish list in GOAL.md
+Last_Verified_SHA: 8cdbb8e
+Updated: 2026-12-27 -- Claude Code (wizard thread): shared workstation-core files brought up to the current plugin; the missing-load warning (PR 257) is on main
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
