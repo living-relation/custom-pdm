@@ -4,6 +4,7 @@
 #include "hal.h"
 #include "input.h"
 #include "enums.h"
+#include "custom_options.h"
 
 struct Config_CanInput{
   bool bEnabled;
@@ -47,6 +48,11 @@ public:
     void SetConfig(Config_CanInput* config) { pConfig = config; }
     void CheckTimeout();
 
+    #if PRO_FEATURES
+    // custom-pdm: the time-out is on and has run out: the message this input waits for has stopped (or never came)
+    bool IsLost() const { return pConfig->bEnabled && pConfig->bTimeoutEnabled && bTimedOut; }
+    #endif
+
     float fOutput;
     float fVal;
 
@@ -56,4 +62,8 @@ private:
     Input input;
 
     uint32_t nLastRxTime;
+
+    #if PRO_FEATURES
+    volatile bool bTimedOut = false; // set in the device thread, read by the CAN TX thread
+    #endif
 };

@@ -675,6 +675,36 @@ check('P2: 0.3 A for 600 ms sets the flag; switching the output off clears it', 
 r.W(0x7D00, 2, 100); r.sw(0, 1); s_ = r.sample([0], 300, vars=[v.can(0), v.uc(0)]); e = lag(s_, 2, 1)
 check('P2: flag time 100 ms (0x7D00 sub 2): the flag sets 100 ms (+0..6) after switch-on', e is not None and len(e) == 1 and 100 <= e[0][0] <= 106, e)
 check('F12 (P2 part): no CAN overruns / time-outs, no fatal error', r.ok_bus())
+# The PC tool and the ECU see the flags without any setup: cyclic msg 3 (100 ms) bytes 6 / 7 bits 4-7 = open load OUT1-4 / OUT5-8,
+# byte 4 bits 2-7 = lowest CAN input whose time-out has run out (1-32, 0 = none). The stock bits beside them must not move.
+def status(r): m = ps.Status(r.base); [m.feed(f) for f in r.rx[-400:]]; return m
+r = Rig(); v = r.v; seen = {}
+for o in range(8): switch(r, o); output(r, o, v.can(o), limit=5.0, min_a=0.5, min_ms=100); amps(r, o, 2.0)
+flasher(r, 0, v.TRUE, 5000, 5000)                                            # stock flasher bit beside OUT1's flag (byte 6 bit 0)
+for o in range(8): r.sw(o, 1)
+r.run(400); none_ = status(r).open_load()
+for o in range(8):
+    amps(r, o, 0); r.run(350); seen[o] = status(r).open_load(); amps(r, o, 2.0); r.run(150)
+m = status(r)
+check('P2 on CAN: msg 3 carries one open-load bit per output, only that output\'s bit; all 0 with every load present and after the load is back',
+      none_ == 0 and seen == {o: 1 << o for o in range(8)} and m.open_load() == 0, (none_, seen, m.open_load()))
+check('P2 on CAN: the stock flasher bit (byte 6 bits 0-3) and the thermal flags (byte 7 bits 0-2) beside the flags are unchanged',
+      m.m[3][6] == 1 and m.m[3][7] == 0 and [m.out_state(o) for o in range(8)] == [1] * 8, (m.m[3].hex()))
+check('F12 (P2 on CAN): no CAN overruns / time-outs, no fatal error', r.ok_bus())
+r = Rig(); v = r.v; r.run(1200)
+canin(r, 4, SW_ID, 0, timeout_ms=300); canin(r, 31, VAL_ID, 0, timeout_ms=300)   # inputs 5 and 32 (the highest), both heard every 10 ms
+canin(r, 1, 0x4F7, 0)                                                        # input 2: never heard, no time-out set: never reported
+r.run(600); quiet = status(r).lost_canin()
+keep = dict(r.frames)
+del r.frames[VAL_ID]; r.run(250); early = status(r).lost_canin(); r.run(250); hi = status(r).lost_canin()
+r.frames.clear(); r.run(500); both = status(r).lost_canin()
+r.frames.update(keep); r.run(200); back = status(r).lost_canin()
+r.frames.clear(); r.run(500); r.W(0x1300 + 4, 0, 0); r.run(150); off5 = status(r).lost_canin()   # input 5 switched off: 32 is next
+r.W(0x1300 + 31, 1, 0); r.run(150); none2 = status(r).lost_canin()           # its time-out switched off: nothing to report
+check('CAN input time-out on CAN: msg 3 byte 4 names the lowest CAN input whose message stopped (32, then 5 when both stop), 0 before the time-out, when heard again, '
+      'and for an input without a time-out or switched off', (quiet, early, hi, both, back, off5, none2) == (0, 0, 32, 5, 0, 32, 0), (quiet, early, hi, both, back, off5, none2))
+check('CAN input time-out on CAN: the stock wiper bits (byte 4 bits 0-1) stay 0', status(r).m[3][4] == 0, status(r).m[3].hex())
+check('F12 (CAN input time-out part): no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F13 output pairing (two channels as one load)
 print('--- F13 output pairing')

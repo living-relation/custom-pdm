@@ -100,4 +100,10 @@ extern float fBattVolt;
 void CheckBootloaderRequest();
 #endif
 
+#if PRO_FEATURES
+// custom-pdm: seen by the PC tool and the ECU without any setup, in the free bits of cyclic msg 3
+uint8_t GetOpenLoadFlags();     // bit i = output i + 1 is on and draws less than its minimum current (P2; bytes 6 / 7 bits 4-7)
+uint8_t GetLostCanInput();      // lowest CAN input whose time-out has run out, 1-32; 0 = none (byte 4 bits 2-7)
+#endif
+
 void InitDevice();

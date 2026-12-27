@@ -77,11 +77,15 @@ CANTxMsg TxMsg3()
     stMsg.frame.data8[1] = (static_cast<uint8_t>(GetOutputState(3)) << 4) + static_cast<uint8_t>(GetOutputState(2));
     stMsg.frame.data8[2] = (static_cast<uint8_t>(GetOutputState(5)) << 4) + static_cast<uint8_t>(GetOutputState(4));
     stMsg.frame.data8[3] = (static_cast<uint8_t>(GetOutputState(7)) << 4) + static_cast<uint8_t>(GetOutputState(6));
-    stMsg.frame.data8[4] = (GetWiperFastOut() << 1) + GetWiperSlowOut();
+    stMsg.frame.data8[4] = (GetLostCanInput() << 2) + // custom-pdm: bits 2-7 lowest timed-out CAN input (1-32), 0 = none
+                           (GetWiperFastOut() << 1) + GetWiperSlowOut();
     stMsg.frame.data8[5] = (static_cast<uint8_t>(GetWiperState()) << 4) + static_cast<uint8_t>(GetWiperSpeed());
     stMsg.frame.data8[6] = (GetFlasherVal(3) << 3) + (GetFlasherVal(2) << 2) +
                            (GetFlasherVal(1) << 1) + GetFlasherVal(0);
-    stMsg.frame.data8[7] = GetThermalFlags(); // custom-pdm: bit 0 over warn, bit 1 critical soon, bit 2 critical
+    const uint8_t nOpenLoad = GetOpenLoadFlags();
+    stMsg.frame.data8[6] |= (nOpenLoad & 0x0F) << 4; // custom-pdm: bits 4-7 open load OUT1-4
+    stMsg.frame.data8[7] = GetThermalFlags() +       // custom-pdm: bit 0 over warn, bit 1 critical soon, bit 2 critical
+                           (nOpenLoad & 0xF0);       // bits 4-7 open load OUT5-8
 
     stMsg.bSend = true; // Always send
 
