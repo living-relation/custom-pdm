@@ -10,6 +10,8 @@ namespace domain.CustomPdm;
 // 1. Lines: what is wrong on the PDM right now, for the top of /pdm, from the live values the boards send
 //    (output state + trip count, the three thermal flags, board temperature). Before: only the small FAULT chip in the
 //    output's row and the stock log line "B ID: 1408, Src: OverCurrent 2 39 0".
+//    Warnings: what is wrong while nothing is switched off for it: an output that is on without its load, a CAN message
+//    a board waits for that has stopped (free bits of msg 3, firmware custompdm_*/msg.cpp).
 // 2. Reset: the firmware has no "clear faults" command. What it has (read in firmware/core/device.cpp and
 //    functions/profet.h, PRO_FEATURES P3): the rising edge of the var picked by param 0x7F00 sub 6 (master retry
 //    input) takes every output out of Overcurrent / Fault; a latched Fault has no other way out but a power cycle
@@ -73,6 +75,42 @@ public static partial class PdmFaults
                 lines.Add(new($"{OutputLabel(row)}: {what}", true));
         return lines;
     }
+
+    public static IReadOnlyList<string> Warnings(PdmView view, Func<FwDevice, bool>? isConnected = null)
+    {
+        isConnected ??= d => d.Connected;
+        var lines = new List<string>();
+        foreach (var b in view.Boards.Where(b => isConnected(b.Device)))
+            if (b.Device.CustomPdm?.LostCanInput is { } lost and > 0)
+                lines.Add($"Board {b.Role}: {LostMessage(view, b.Device, lost)}");
+
+        foreach (var row in view.Outputs.Where(r => isConnected(r.Device) && r.Device.CustomPdm?.OpenLoad(r.BoardOutput - 1) == true))
+        {
+            // 0 = this PC has not read the settings yet: the board has a minimum, or it would not send the flag
+            var min = row.Device.CustomPdm!.OutputProtection.ElementAtOrDefault(row.BoardOutput - 1)?.MinCurrent ?? 0;
+            lines.Add($"{OutputLabel(row)}: on, but draws less than its " +
+                      (min > 0 ? FormattableString.Invariant($"{min:0.##} A minimum") : "minimum current") +
+                      ". Blown bulb, loose plug or broken wire?");
+        }
+        return lines;
+    }
+
+    // The ECU going quiet at the end of its power hold is not a fault (.claude/rules/firmware.md): said as such
+    private static string LostMessage(PdmView view, FwDevice dev, int number)
+    {
+        var c = dev.CanInputs.ElementAtOrDefault(number - 1);
+        if (c is not { Enabled: true })
+            return $"a message it waits for has stopped (CAN input {number}). Read the PDM to see which one";
+        var named = string.IsNullOrWhiteSpace(c.Name) || StockCanInputName().IsMatch(c.Name.Trim()) ? "" : $" \"{c.Name.Trim()}\"";
+        var id = c.Ide ? $"0x{c.Id:X8}" : $"0x{c.Id:X3}";
+        var from = c.Ide ? null : view.Boards.FirstOrDefault(b => PdmEcu.IsBoardId(b, c.Id));
+        return from != null
+            ? $"hears nothing from board {from.Role} (message {id}, CAN input {number}{named}). Check that board {from.Role} has power and the CAN wires between the boards"
+            : $"message {id} has stopped (CAN input {number}{named}). Normal while the key is off; with the key on, check the CAN wires and the unit that sends it";
+    }
+
+    [GeneratedRegex(@"^canInput\d+$", RegexOptions.IgnoreCase)]
+    private static partial Regex StockCanInputName();
 
     // ---------------- Reset faults ----------------
 

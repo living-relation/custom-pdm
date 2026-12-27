@@ -151,7 +151,7 @@ public class DbcExportTests(ITestOutputHelper output)
     [Fact]
     public void PdmNameAttributeInEveryFile()
     {
-        var perBoard = new Dictionary<string, int> { ["A1"] = 32 + 7 + 7 + 12 + 2, ["A2"] = 32 + 7 + 7 + 12 + 2, ["B"] = 32 + 8 + 10 + 12 + 2 };
+        var perBoard = new Dictionary<string, int> { ["A1"] = 40 + 7 + 7 + 12 + 2, ["A2"] = 40 + 7 + 7 + 12 + 2, ["B"] = 40 + 8 + 10 + 12 + 2 };
         foreach (var (name, text) in Generated())
         {
             var parsed = Parse(text);

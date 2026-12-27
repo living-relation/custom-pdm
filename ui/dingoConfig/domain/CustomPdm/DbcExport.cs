@@ -136,7 +136,7 @@ public static class DbcExport
             var signals = new List<Signal>();
             foreach (var (_, s) in group.OrderBy(x => x.Signal.StartBit))
             {
-                if (s.Name == "ThermalFlags" && s.Length == 8)
+                if (s.Name == "ThermalFlags")
                 {
                     // firmware core/device.cpp GetThermalFlags: bit 0 over warn, bit 1 critical soon, bit 2 critical
                     signals.Add(new Signal("ThermalOverWarn", s.StartBit, 1, false, 1, 0, "",
@@ -181,6 +181,8 @@ public static class DbcExport
         "BoardTemp" => "MCP9808 board temperature; unsigned (stock dingoFW uint16), so a reading below 0 degC is not sent correctly",
         "DieTemp" => "STM32 die temperature, signed (msg 37)",
         "AnalogInput1.Raw" => "analog input raw ADC value (msg 37)",
+        "LostCanInput" => "lowest CAN input whose time-out has run out (its message stopped), 1-32; 0 = none (msg 3 byte 4 bits 2-7)",
+        _ when name.EndsWith(".OpenLoad") => "1 = the output is on and draws less than its minimum current (param 0x7D00 + output sub 1; 0 A = never)",
         _ => null
     };
 
