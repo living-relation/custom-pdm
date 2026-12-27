@@ -2,21 +2,21 @@
 Repo: custom-pdm
 Branch: claude/encl-bom-leaders
 Last_Verified_SHA: none
-Updated: 2026-12-27 -- Claude Code (work PC)
+Updated: 2026-12-27 -- Claude Code (enclosure drawings thread): drawings H.02 (3-board) and D.02 (one-board) drawn in the cloud, both DRAWING READY, sent to Dan 05:20 ET
 
 ## Current Goal
-- Objective: drawing-only reissue of both enclosure drawings, H.02 (3-board) and D.02 (one-board): parts lists read bottom to top, bent leaders, wires drawn in place. Models stay rev H / rev D.
+- Objective: drawing-only reissue of both enclosure drawings, H.02 and D.02: parts lists read bottom to top, bent leaders, wires drawn in place, boards drawn plain. Models stay rev H / rev D.
 - Spec_Ref: docs/enclosure-v2c.md 7h
 
 ## Active Blocker
 - Status: BLOCKED
-- Detail: no final drawing exists yet. Both final draws were stopped on the work PC at 2026-12-27 00:50 ET, before their first step view: Dan wants the memory of that PC free, so they run on DansPC (Dan 2026-12-27 00:48 ET)
+- Detail: both drawings wait for Dan's look (approve or mark up); every older model rev is do-not-build
 
 ## Next Single Step
-- [NEXT] On DansPC: follow MANIFEST.txt in OneDrive _claude-staging/encl-bl-handover (inputs, commands, sheet checks), draw both, look at every sheet; both must end DRAWING READY
-- [NEXT] Then file revH.02 / revD.02 (hash-checked), add the release README rows and manifests, open the PR, pr-closeout
+- [NEXT] File H.02 / D.02 into the models folder (hash-checked, release README rows), from the PDFs in the shared project files
+- [NEXT] On Dan's yes stamp the next issue (approved by, date) and lock the drawings
 
 ## Pointers
 - Branch_States: none
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-26-n7-old-releases, ADR-2026-12-26-wires-drawn-in-place
+- Latest_ADR: ADR-2026-12-27-drawing-boards-plain, ADR-2026-12-26-n7-old-releases, ADR-2026-12-26-wires-drawn-in-place

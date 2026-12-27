@@ -462,6 +462,8 @@ The parts lists of H.01 and D.01 read downward and most leaders were straight li
 - Wires and what hangs on their ends are drawn where they end up, in heavy lines with their number; a step shows only wires that are fitted by then. The four OUT wires (step 14) are a row of their own and lift out with their lugs, so the lugs can be seen.
 - Step 6: the long standoffs are lifted higher, clear of the M4 x 6 screws behind them.
 - Threads in maker models (board terminals, X2 plug) are drawn plain, not as spirals.
+- Boards are drawn simplified (Dan 2026-12-27: "just show a simplified rectangular board with a few of the main components that need to be shown"): a plain plate with its mounting, terminal and wire-pad holes (1.4 mm and wider), the threaded power terminals and the plug sockets; no small parts, vias or slots. Models and STEP files keep the full boards.
+- Drawn in a cloud session, not on a PC (Dan 2026-12-27), from the filed rev H / rev D assembly STEPs, hash-checked.
 - Same 14 step views, same checked build order, 12 sheets.
 
 ## 8. Open items
