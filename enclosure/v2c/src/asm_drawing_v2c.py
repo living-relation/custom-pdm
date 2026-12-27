@@ -115,6 +115,10 @@ A270_NOTES += [f"KNOWN ITEM: STANDOFF FOOT 0.74-0.93 FROM LIVE {H1_TEXT} THE SLE
 NOTES_UP = 22   # room for notes 9 and 10: the notes start higher, in the free space under the lid-off view
 
 spec = dict(items=items, title=f"ENCLOSURE ASSEMBLY {VAR}", pn=APN, revlog=rl, rev=DRAWING_REV, source=os.path.basename(meta["assembly"]["file"]),   # SOURCE box = model file name only (DRAWING-RULES 43 / 59)
+            standards_read={"ISO 3506": "https://assets.eu.ctfassets.net/0vp0u5uh75zd/4x0XlZ4jmVDayHkCwm6bJa/9e75bd94ce96f715cfaf56a06860ebc5/029_038_Stainless_steel_fasteners_Fastening_EN_01_2025.pdf",      # Bossard's summary: class A2-70, 700 N/mm2
+                            "IPC-2221": "https://www.smpspowersupply.com/ipc2221pcbclearance.html",      # a summary of table 6-1: coated, 50 V peak, 0.13 mm
+                            "IEC 60664-1": "https://www.ti.com/lit/pdf/slup419"},      # TI's summary, tables 4 and 5 (docs/enclosure-v2c.md 7c)
+            file=os.environ.get("ASM_STEP"),   # the filed assembly STEP: the template reads its tree for sub-assemblies (DRAWING-RULES 102b); nothing is drawn from it
             customer=False,   # title-block company box stays blank (Dan K2 a, 2026-12-22; DRAWING-RULES 43: the engine ignores spec company)
             ortho_sheet="bom",   # front / top / right size views on the first BOM sheet, as large as fits (Dan 2026-12-21; DRAWING-RULES 13c)
             model_units="mm", units="mm",   # units follow the model: build_v2c.py is designed in mm (DRAWING-RULES 43); no spec tol: the engine's ISO 2768-m assembly block

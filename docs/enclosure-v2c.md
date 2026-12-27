@@ -454,9 +454,21 @@ The first drawings of rev H and rev D hung each heat-shrink sleeve above its sta
 - Step 1 and the bench wires stand at 1:1, one view to a sheet: X1 (step 2), X2 (step 3), CAN and fan supply (step 4). 14 step views, 12 sheets.
 - Drawn from the released part files, not from a new build: a new build puts the M6 terminals, and with them the copper bars and posts, 0.008 mm off the release. `run_from_release.py --onto` makes such a run and checks it against the release.
 
+### Drawing issues H.02 and D.02 (2026-12-27, drawing only)
+
+The parts lists of H.01 and D.01 read downward and most leaders were straight lines. Models, parts lists (rows, numbers, quantities) and sizes are unchanged (ADR-2026-12-26-bom-bottom-up, ADR-2026-12-26-wires-drawn-in-place).
+- Parts lists read from the bottom up on sheets 1 and 2: header at the bottom, item 1 just above it.
+- Every balloon and note line leaves the part at an angle and ends in a short level line.
+- Wires and what hangs on their ends are drawn where they end up, in heavy lines with their number; a step shows only wires that are fitted by then. The four OUT wires (step 14) are a row of their own and lift out with their lugs, so the lugs can be seen.
+- Step 6: the long standoffs are lifted higher, clear of the M4 x 6 screws behind them.
+- Threads in maker models (board terminals, X2 plug) are drawn plain, not as spirals.
+- Boards are drawn simplified (Dan 2026-12-27: "just show a simplified rectangular board with a few of the main components that need to be shown"): a plain plate with its mounting, terminal and wire-pad holes (1.4 mm and wider), the threaded power terminals and the plug sockets; no small parts, vias or slots. Models and STEP files keep the full boards.
+- Drawn in a cloud session, not on a PC (Dan 2026-12-27), from the filed rev H / rev D assembly STEPs, hash-checked.
+- Same 14 step views, same checked build order, 12 sheets.
+
 ## 8. Open items
 
-- **DO NOT BUILD anything before 3-board rev H and one-board rev D.** 3-board rev G and one-board rev B and C: screws with nothing to hold on to and broken holes (7h). 3-board rev F (drawings to F.05) and one-board rev A: the lid cannot be fitted either (7f). **3-board: use rev H with drawing H.01. One-board: use rev D with drawing D.01.**
+- **DO NOT BUILD anything before 3-board rev H and one-board rev D.** 3-board rev G and one-board rev B and C: screws with nothing to hold on to and broken holes (7h). 3-board rev F (drawings to F.05) and one-board rev A: the lid cannot be fitted either (7f). **3-board: use rev H with drawing H.02. One-board: use rev D with drawing D.02.**
 - **3-board rev H and one-board rev D (2026-12-26):** Fusion `custom-pdm-enclosure-v2c-F1` v7 (was v5) and `custom-pdm-enclosure-one-board-F1` v16 (was v13); CPDM-ENC-101-F1 v2, CPDM-ENC-103 v3, CPDM-ENC-112 v2, boards CPDM-PCB-A, -B, -IN and -ONE v2, heat-sink subassembly CPDM-ENC-120-F1 v10 (now in both boxes), new design RX-M3x5.7 v1. Both trees equal the build, all links newest. The drawings are review copies until Dan approves them. Records: the `release/README.md` of each.
 - **3-board rev G and one-board rev C (2026-12-25):** Fusion `custom-pdm-enclosure-v2c-F1` v5 (was v3) and `custom-pdm-enclosure-one-board-F1` v13 (was v10); CPDM-ENC-103 v2, CPDM-ENC-105 v3, CPDM-ENC-109 v2, heat-sink subassembly CPDM-ENC-120-F1 v7 (its 16 screws now carry their real part numbers; the larger pads were already in it), CPDM-ENC-220-F1 v3 and CPDM-HAR-200 v6 not changed. Tree 274 of 274 and 270 of 270, all links newest, release STEP against the build 0 differences on both. Both drawings are review copies until Dan approves.
 - **One-board enclosure, rev B (2026-12-25):** Fusion `custom-pdm-enclosure-one-board-F1` v10 with the ground bar CPDM-ENC-105 v2 and the harness CPDM-HAR-200 v6; all other parts as in rev A. Tree 270 of 270, all links newest, release STEP against the build 0 differences. The 3-board assembly was not opened: still v3 (its link to the bar and the harness will show as out of date until rev G). The drawing is a review copy until Dan approves it. Records: `enclosure/one-board/release/README.md`.

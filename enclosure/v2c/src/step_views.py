@@ -8,10 +8,11 @@ that into the engine's step views and holds the storyboard to the rules (cad-dra
   - fitted parts are thin lines, the parts of the step are heavy lines with balloons;
   - dotted lines run along the screw / plug axes and stop where a part hides them (the engine draws them centre to centre, through solid);
   - a driver can reach every screw past all that is fitted by then (tool_access).
-Terminals: board_shape keeps the bare PCB, the threaded power terminals and the plug sockets, so nothing looks bolted to a bare board."""
+Boards: board_shape draws each board defeatured (Dan 2026-12-27): a plain plate with its builder holes, the threaded power terminals
+and the plug sockets, so nothing looks bolted to a bare board and no small component is drawn."""
 import hashlib, os, pickle
 import numpy as np
-from build123d import Compound, Location, Plane, Solid, Vector
+from build123d import Compound, Face, Location, Plane, Solid, Vector
 from scipy.spatial import cKDTree
 
 THIN = "thin"          # line style of parts already fitted (0.18; the step's own parts keep 'vis' 0.50)
@@ -19,10 +20,24 @@ MED = "med"            # 0.30: the new parts of a `fine` step (ribbons, many wir
 TOL = 0.06             # mm: a drawn line this close to a line of the step's own parts is theirs
 
 
+WIRE_PAD = 1.4         # mm: holes at least this wide stay on the drawn board (wire pads, mounting and terminal holes); vias and slots go
+
+
+def plain_board(bare):
+    """the bare PCB as a plain plate for the drawings (Dan 2026-12-27: defeature): its real outline and thickness, only the holes a
+    builder uses (wire pads, mounting and terminal holes, >= WIRE_PAD wide); no vias, no slots. The real board model is not changed."""
+    top = max(bare.faces(), key=lambda f: f.area); n = top.normal_at(top.center())
+    box = bare.bounding_box(); t = abs(n.X) * box.size.X + abs(n.Y) * box.size.Y + abs(n.Z) * box.size.Z
+    keep = [w for w in top.inner_wires() if min(sorted(tuple(w.bounding_box().size))[1:]) >= WIRE_PAD]
+    plate = Solid.extrude(Face(top.outer_wire(), keep), Vector(n) * -t)
+    assert plate.is_valid and abs(plate.volume - bare.volume) < 0.05 * bare.volume, "plain board: the plate does not match the bare PCB"
+    return plate
+
+
 def board_shape(step, terminals, sockets=()):
-    """bare PCB (largest solid) + the power terminals + the sockets that cables plug into, of a board STEP.
+    """plain PCB plate (plain_board of the largest solid) + the power terminals + the sockets that cables plug into, of a board STEP.
     terminals: {(x, y, z size): count}, checked; sockets: size tuples taken when present."""
-    sols = step.solids(); bare = max(sols, key=lambda s: s.volume); keep = [bare]
+    sols = step.solids(); bare = max(sols, key=lambda s: s.volume); keep = [plain_board(bare)]
     size = lambda s: tuple(round(v, 1) for v in tuple(s.bounding_box().size))
     for want, n in terminals.items():
         got = [s for s in sols if s is not bare and size(s) == want]
@@ -127,12 +142,23 @@ class Storyboard:
         sheets = {}
         for st in s.steps:
             fitted, new, again, lines, text = s.view_of(st)
+            # drawn where they end up (lift 0): wires of a harness, one row fitted bit by bit, and more copies of a row an earlier step began. The engine's lists hold
+            # whole rows, so for it they are parts in place (`base`), not a row pulled apart (DRAWING-RULES 25a); they keep their heavy lines and their number
+            seen = {p.no for p in s.before(st)}; laid = {p.no for p, v, _ in st["new"] if not any(v) and (p.nm.startswith("harness-") or p.no in seen)}
+            put = [q for q in new if q[0] in laid and not any(q[2])]; new = [q for q in new if not (q[0] in laid and not any(q[2]))]
+            again = again + put; st["_in"] |= laid
+            # a wire set is ONE parts-list row (qty 1): its wires lifted together go to the engine as one piece, so its count of copies fitted matches the row
+            sets = {p.no for p, _, _ in st["new"] if p.nm.startswith("wires-")}; one = {}
+            for q in new:
+                if q[0] in sets: one.setdefault((q[0], q[2]), []).append(q[1])
+            new = [q for q in new if q[0] not in sets] + [(i, sh[0] if len(sh) == 1 else Compound(sh), v) for (i, v), sh in one.items()]
             e = dict(no=st["no"], title=st["title"], subtitle=text, base=sorted(st["_in"]), balloon_base=[], custom=new, fitted=fitted, again=again, lines=lines)
             if st.get("only"): e["hide"] = "rest"                              # the engine's own step check (DRAWING-RULES 31a) works on item numbers; view_of has checked every piece
             elif st["_out"]: e["hide"] = sorted(st["_out"])
             if st.get("fine"): e["fine"] = True
             if st.get("tips"): e["tips"] = [(next(p.no for p, _, _ in st["new"] if sel(p)), band) for sel, band in st["tips"]]
             if st.get("balloon"): e["balloon_base"] = sorted({p.no for p in s.before(st) if st["balloon"](p) and any(g[0](p) for g in st["again"])})
+            if laid: e["balloon_base"] = sorted({*e["balloon_base"], *laid})
             if st.get("view"): e["view"] = st["view"]
             sheets.setdefault(st["sheet"], []).append(e)
         return [sheets[k] for k in sorted(sheets)]
@@ -230,9 +256,17 @@ def install(asm, cache=None):
         cur.update(fine=bool(st.get("fine")), moving=moving + group, lines=st["lines"], drawn=shs, file=os.path.join(cache, f"step-{st['no']}-{key}.pkl") if cache else None)
         return shs, _tips(st, moving) + [g for g in group if g[0] in st.get("balloon_base", ())], []                       # no centre-to-centre lines: StepView draws the checked ones
 
-    def add_stage_sheets(*a, **k):
+    def smooth(groups):
+        """the engine draws the threads of a step's new parts plain (DRAWING-RULES 16b); it does not know `fitted` and `again`, so they get the same here"""
+        import threads, time; t0 = time.time()
+        flat = [s for g in groups for st in g for s in st.get("fitted", []) + [q[1] for q in st.get("again", [])]]
+        got = iter(threads.swapped(dict(context=flat))[0]["context"] if flat else [])
+        out = [[dict(st, **({"fitted": [next(got) for _ in st["fitted"]]} if "fitted" in st else {}), **({"again": [(q[0], next(got), *q[2:]) for q in st["again"]]} if "again" in st else {})) for st in g] for g in groups]
+        assert next(got, None) is None; print(f"fitted parts: {len(flat)} shapes, threads drawn plain, {time.time() - t0:.0f} s", flush=True); return out
+
+    def add_stage_sheets(sheets, items, groups, *a, **k):
         asm.View, asm.exploded_shapes = StepView, exploded_shapes
-        try: return sheets0(*a, **k)
+        try: return sheets0(sheets, items, smooth(groups), *a, **k)
         finally: asm.View, asm.exploded_shapes = Base, shapes0
     asm.add_stage_sheets = add_stage_sheets
     return StepView, exploded_shapes
