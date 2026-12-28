@@ -20,7 +20,8 @@ hardware (`.claude/rules/firmware.md`: do not flash anything until the boards ar
 
 ## 2. Where to get the files
 
-1. **Build package** (easiest): `common/firmware/` in the latest `custom-pdm-board-build-package-<date>-<sha>.zip`.
+1. **Build package:** none on file since 2026-12-28 (the old ones were deleted, their boards were outdated); use 2 until a
+   new one is made. It is `common/firmware/` in `custom-pdm-board-build-package-<date>-<sha>.zip`.
    It has `.hex`, `.bin`, `.elf`, `SHA256SUMS.txt` (check the file before you flash) and `build-info.txt` (main
    commit, compiler, CONFIG_VERSION, and the md5 of the stock `dingopdm_v7` build, which must stay
    `fbe414ba90f541c714e8fd7e99589691`).

@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 8cdbb8e
-Updated: 2026-12-27 -- Claude Code (enclosure drawings thread): enclosure drawings H.02 (3-board) and D.02 (one-board) drawn in the cloud, both pass the drawing check, sent to Dan 05:20 ET
+Updated: 2026-12-28 -- Claude Code (cleanup thread): six groups of old leftovers deleted on DansPC and in the shared files (card Z1); enclosure drawings H.02 / D.02 still wait for Dan
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -18,6 +18,6 @@ Updated: 2026-12-27 -- Claude Code (enclosure drawings thread): enclosure drawin
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2026-12-27-drawing-boards-plain, ADR-2026-12-27-warning-bits, ADR-2026-12-27-n8-shared-cleanup
+- Latest_ADR: ADR-2026-12-28-z1-leftovers, ADR-2026-12-27-drawing-boards-plain, ADR-2026-12-27-warning-bits
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N9
