@@ -14,7 +14,15 @@ void Pwm::Update()
 
     if (!pConfig->bSoftStart) {
         nDutyCycle = GetTargetDutyCycle();
+#if PRO_FEATURES
+        bSoftStartComplete = true; // custom-pdm: soft start switched on in the settings while the output runs has nothing to ramp
+#endif
     }
+#if PRO_FEATURES
+    // custom-pdm: no ramp while the output is off. Stock ran it there, to the full duty: the first pulse after switch-on could be a full one
+    else if (!bChannelEnabled)
+        nDutyCycle = 0;
+#endif
     else
     {
         // Initialize soft start
@@ -27,7 +35,11 @@ void Pwm::Update()
             UpdateSoftStart();
         }
         // After soft start completes, continue updating duty cycle if variable
+#if PRO_FEATURES
+        else { // custom-pdm: a fixed one too, it may be changed in the settings while the output is on
+#else
         else if (pConfig->bVariableDutyCycle) {
+#endif
             nDutyCycle = GetTargetDutyCycle();
         }
     }
@@ -72,6 +84,12 @@ void Pwm::InitSoftStart() {
 void Pwm::UpdateSoftStart() {
     uint8_t targetDuty = GetTargetDutyCycle();
     // Compare in float - the ramp can overshoot 255 in one step on short ramps
+#if PRO_FEATURES
+    // custom-pdm: the ramp goes to the duty asked for now. With the step taken at switch-on, a dimmer turned up from 1 % during
+    // a 0.4 s ramp needed 30 s to get to 80 %
+    if (pConfig->nSoftStartRampTime > 0)
+        fSoftStartStep = targetDuty / (float)pConfig->nSoftStartRampTime;
+#endif
     float fDuty = (fSoftStartStep * (SYS_TIME - nSoftStartTime)) + pConfig->nMinDutyCycle;
 
     if (fDuty >= targetDuty) {
