@@ -424,6 +424,12 @@ void UpdateCanFilters()
         }
 
         // Filtering disabled, or more IDs than filter slots - accept everything rather than drop frames
+#if PRO_FEATURES
+        // custom-pdm: auto sleep waits for a quiet bus, so it has to hear all of it. With the filter the board fell asleep while others
+        // talked, and their next message started it again, every 30 s with the key on
+        if (stConfig.stDevice.bSleepEnabled)
+            bOverflow = true;
+#endif
         WriteFilters(nBus, nIds, nNumIds, !stConfig.stDevice.bCanFilterEnabled || bOverflow);
     }
 }

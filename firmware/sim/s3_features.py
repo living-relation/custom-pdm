@@ -1036,6 +1036,8 @@ def lamp(r): switch(r, 0); output(r, 0, r.v.can(0), limit=5.0, inrush=10.0, inru
 def mains(r): r.W(0x1300, 0, 0); output(r, 0, r.v.TRUE, limit=5.0, inrush=10.0, inrush_ms=100, reset_mode=0); amps(r, 0, 2.0); r.run(200)
 a = {'an output on': auto(mains, lambda r: None, lambda r: r.b.L.sim_set_usb(0) or r.W(0x1000, 1, 0)), 'CAN frames': auto(lambda r: None, lambda r: r.ecu.q.append(ps.Frame(0x7A, bytes(8), src='ecu'))), 'a USB cable': auto(lambda r: r.b.L.sim_set_usb(1), lambda r: None, lambda r: r.b.L.sim_set_usb(0))}
 check('auto sleep: an output that is on, CAN frames or a USB cable each keep the board awake by themselves; it sleeps 30 s after the last of them', all(x is not None and 28.9 <= x <= 31 for x in a.values()), a)
+r = Rig(); r.W(0x0000, 3, 1); r.W(0x0000, 2, 1); r.ecu.timers.clear(); r.ecu.q.clear(); r.ecu.every(100_000, lambda: r.ecu.send(0x555, bytes(8))); r.run(45_000)
+check('auto sleep with the CAN filter on: messages meant for others keep the board awake too (it would start again every 30 s with the key on)', not r.b.flags()['asleep'], r.b.flags())
 def blown(r): mains(r); amps(r, 0, 9.0); r.run(1000); assert r.b.L.sim_out_state(0) == FAULT_; r.W(0x1000, 1, 0)
 check('auto sleep: an output that tripped for good is off: it does not keep the board awake (it would empty the car battery)', (t_ := auto(blown, lambda r: None)) is None, t_)
 
