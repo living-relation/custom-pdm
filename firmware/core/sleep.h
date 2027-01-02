@@ -10,6 +10,7 @@
 bool CheckEnterSleep();
 #if PRO_FEATURES
 void NoteToolRequest(); // custom-pdm: the PC tool sent a settings request
+bool ToolAtWork();       // custom-pdm: USB cable in, or a settings request in the last 3 s
 #endif
 void EnterSleep();
 void EnableLineEventWithPull(ioline_t line, InputPull pull);

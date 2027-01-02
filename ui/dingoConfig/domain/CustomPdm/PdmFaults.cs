@@ -116,6 +116,8 @@ public static partial class PdmFaults
     // Settings that put a board to sleep for good: the car would stay dark until the battery is taken off or a USB cable plugged in
     public static string? SleepProblem(FwDevice d)
     {
+        if (d.MuteCanTxInput == AlwaysTrueVar)
+            return "its \"mute CAN\" input is \"always on\": it sends nothing, so the other boards and this page take it for switched off. Choose another input, or none";
         if (d.ForceSleepInput == AlwaysTrueVar)
             return "its force-sleep input is \"always on\": it falls asleep 3 seconds after every start. Choose another input, or none";
         if ((d.SleepEnabled || d.ForceSleepInput != 0) && d.DisableCanWake && (d.DisableDigInWake || d.CustomPdm?.WakeInputMask == 0))

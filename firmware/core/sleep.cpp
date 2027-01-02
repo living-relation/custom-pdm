@@ -32,12 +32,23 @@ extern Profet pf[NUM_OUTPUTS];
 // started, each time and with a USB cable in it too: it could never be set right again. So that input puts it to sleep only
 // 3 s after the start and after the last word from the PC tool, and never with USB connected. Until then it is silent on CAN
 // (but for answers to the tool): its status messages would wake the other boards, and theirs this one, without end.
+static constexpr int32_t TOOL_WAIT_MS = 3000;
 static uint32_t nLastToolTime;
-void NoteToolRequest() { nLastToolTime = SYS_TIME; }
+static bool bToolSeen;
+void NoteToolRequest()
+{
+    nLastToolTime = SYS_TIME;
+    bToolSeen = true;
+}
+
+// The PC tool is at work: a USB cable is in, or it asked for something in the last 3 s. "Mute CAN" waits for it (comms/can.cpp)
+bool ToolAtWork()
+{
+    return GetUsbConnected() || (bToolSeen && static_cast<int32_t>(SYS_TIME - nLastToolTime) <= TOOL_WAIT_MS);
+}
 
 static bool ForcedSleep()
 {
-    static constexpr int32_t FORCED_SLEEP_WAIT = 3000;
     static bool bStarted, bQuiet;
     if (!bStarted)
     {
@@ -45,7 +56,7 @@ static bool ForcedSleep()
         nLastToolTime = SYS_TIME;
     }
     const bool bForced = *pVarMap[stConfig.stDevice.nForceSleepInput];
-    const bool bWait = GetUsbConnected() || (static_cast<int32_t>(SYS_TIME - nLastToolTime) <= FORCED_SLEEP_WAIT);
+    const bool bWait = GetUsbConnected() || (static_cast<int32_t>(SYS_TIME - nLastToolTime) <= TOOL_WAIT_MS);
     const bool bQuietNow = bForced && !GetUsbConnected();
     if (bQuietNow != bQuiet)
     {

@@ -6,6 +6,9 @@
 #include "msg.h"
 #include "param_protocol.h"
 #include "can_frame.h"
+#if CAN_SLEEP
+#include "sleep.h" // custom-pdm
+#endif
 #include "safety.h" // custom-pdm (MCU_SAFETY): empty hooks on stock boards
 
 #include <iterator>
@@ -48,7 +51,14 @@ void CanCyclicTxThread(void *)
             nParamOpRounds = 0;
             bParamOp = false;
         }
-        if (!bParamOp && !bTxQuiet && !*pVarMap[stConfig.stDevice.nMuteCanTxInput])
+        // custom-pdm: "mute CAN" waits while the PC tool is at work: without these messages the tool takes the board for switched off
+        // and sends it nothing, so a mute that is always on could never be undone
+        #if CAN_SLEEP
+        const bool bToolWaits = ToolAtWork();
+        #else
+        const bool bToolWaits = false;
+        #endif
+        if (!bParamOp && !bTxQuiet && (bToolWaits || !*pVarMap[stConfig.stDevice.nMuteCanTxInput]))
 #else
         if (!IsParamOpInProgress() && !bTxQuiet && !*pVarMap[stConfig.stDevice.nMuteCanTxInput])
 #endif

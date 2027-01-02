@@ -104,6 +104,12 @@ for w in MODELS:
     bad = [v for v in (8, 9, 100, 127, 128, 200, 255, 300) if tool.write(base, 0x1001, 17, v) is not None]
     check(f'{w} P2 a pair partner that is not an output is refused', not bad, bad)
     check(f'{w} P2 every real partner and "none" is still taken', all(tool.write(base, 0x1001, 17, v) is not None for v in (0, 2, 7, 0xFFFFFFFF)))
+    # a base ID whose block (base .. base + 0x27) runs past the last 11-bit ID: the command ID of 0x7FF does not exist, so nobody could ever
+    # talk to the board again, and its status would go out as IDs 0x000 and up, before everything else on the car's bus
+    bad = [hex(v) for v in (0x7FF, 0x7FE, 0x7E0, 0x7D9) if tool.write(base, 0, 0, v, reply_base=v) is not None]
+    for v in map(lambda x: int(x, 16), bad[-1:]): tool.write(v, 0, 0, base, reply_base=base)
+    top = [f.id for f in []]; bus.watch.append(lambda f: top.append(f.id)); ok_ = tool.write(base, 0, 0, 0x7D8, reply_base=0x7D8) is not None; bus.run_for(300); back = tool.write(0x7D8, 0, 0, base, reply_base=base) is not None; bus.watch.pop()
+    check(f'{w} P3 a base ID that leaves the board without a command ID is refused (above 0x7D8); the highest one works', not bad and ok_ and back and max(top) == 0x7FF, (bad, ok_, back, hex(max(top)), hex(min(top))))
 
     # ---------------------------------------------------------------- W: the PC cable pulled while it writes all settings
     bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO, fram=img); bus.add(tool, b); bus.run_for(1200); pin = m['outputs'][0][0]

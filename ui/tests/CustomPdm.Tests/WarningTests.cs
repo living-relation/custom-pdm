@@ -78,6 +78,8 @@ public class WarningTests : BunitContext, IAsyncLifetime
         Assert.Null(Said());
         b.ForceSleepInput = PdmFaults.AlwaysTrueVar;
         Assert.StartsWith("Board B: its force-sleep input is \"always on\"", Said());
+        (b.ForceSleepInput, b.MuteCanTxInput) = (0, PdmFaults.AlwaysTrueVar);
+        Assert.StartsWith("Board B: its \"mute CAN\" input is \"always on\"", Said());
     }
 
     // Made by hand on the Advanced screen or in a file. On another board's command ID (its base ID) the bytes are read as orders: a 5 in the

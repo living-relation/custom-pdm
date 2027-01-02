@@ -1023,6 +1023,11 @@ ok_.append(t.write(base_, 0x0000, 8, 0) is not None and t.burn(base_)); bus.run_
 check('always-asleep setting saved: the PC tool on CAN reaches it after a start, it stays up while the tool talks, and can be set right', all(ok_) and not b.flags()['asleep'] and len(rx) > 50, (ok_, b.flags()['asleep'], len(rx)))
 bus, t, b, rx = restart(True); bus.run_for(20000); up = not b.flags()['asleep']; ok_ = t.write(base_, 0x0000, 8, 0) is not None and t.burn(base_)
 check('always-asleep setting saved: with a USB cable in it stays up, and can be set right', up and ok_, (up, ok_))
+# The same trap with "mute CAN": without its status messages the PC tool takes the board for switched off and sends it nothing, on USB too
+r = Rig(); r.W(0x0000, 7, r.v.TRUE); saved = r.tool.burn(r.base); fram = r.b.fram(); base_ = r.base; n_ = []
+bus, t, b, rx = restart(False); bus.run_for(4000); rx.clear(); bus.run_for(1000); n_.append(len(rx)); t.read(base_, 0x0000, 7); rx.clear(); bus.run_for(1000); n_.append(len(rx)); bus.run_for(3000); rx.clear(); bus.run_for(1000); n_.append(len(rx))
+bus, t, b, rx = restart(True); usb_ = []; t.watch.append(lambda f: usb_.append(f.id)); bus.run_for(4000); usb_.clear(); bus.run_for(1000); n_.append(len(usb_))
+check('"mute CAN" always on: silent, but the status comes back with a USB cable in, and for 3 s after a word from the PC tool', saved and n_[0] == n_[2] == 0 and n_[1] > 50 and n_[3] > 50, n_)
 
 # ====================================================================== F16 tach-style output: frequency follows a CAN value
 print('--- F16 tach output (frequency from a CAN value)')

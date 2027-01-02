@@ -122,8 +122,15 @@
 //=============================================================================
 // Device Config Parameters - Base 0x0000
 //=============================================================================
+#if PRO_FEATURES
+// custom-pdm: the whole block (base .. last status message) must be 11-bit IDs. Stock takes up to 0x7FF: the command ID (base + 1) then
+// does not exist and the board can never be reached again
+#define BASE_ID_MAX (0x7FF - CYCLIC_TX_OFFSET - (NUM_TX_MSGS - 1))
+#else
+#define BASE_ID_MAX 0x7FF
+#endif
 #define DEVICE_CONFIG_PARAMS() \
-    {0x0000, 0, &stConfig.stDevice.nBaseId,             &stConfigTemp.stDevice.nBaseId,           ParamType::UInt16, DEFAULT_BASE_ID, 0, 0x7FF}, \
+    {0x0000, 0, &stConfig.stDevice.nBaseId,             &stConfigTemp.stDevice.nBaseId,           ParamType::UInt16, DEFAULT_BASE_ID, 0, BASE_ID_MAX}, \
     {0x0000, 1, &stConfig.stDevice.eCanSpeed[0],        &stConfigTemp.stDevice.eCanSpeed[0],      ParamType::Enum,   static_cast<uint32_t>(DEFAULT_CAN_BITRATE), 0, 4}, \
     {0x0000, 2, &stConfig.stDevice.bSleepEnabled,       &stConfigTemp.stDevice.bSleepEnabled,     ParamType::Bool,   0, 0, 1}, \
     {0x0000, 3, &stConfig.stDevice.bCanFilterEnabled,   &stConfigTemp.stDevice.bCanFilterEnabled, ParamType::Bool,   0, 0, 1}, \
