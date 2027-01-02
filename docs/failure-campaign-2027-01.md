@@ -126,6 +126,8 @@ failing test first. No outline, hole, plug or look changed.
 | A dead temperature sensor: at start-up the board restarted for ever with all outputs off; while running the heat cut-off worked on an old number | start-up stopped on it; the last reading was kept for good | starts anyway; after 1 s without a reading the temperature inside the control chip is used (a few degrees warmer, so it acts early) | `s1` S5, `s6` C7, emulated chip |
 | The temperature inside the control chip would have been nonsense on a real board | read from channel 16, where the older STM32F4 chips have it; the F446 has it on 18. Both simulators answered on both | channel 18; the simulators now answer only there | `s0`, `tools/verify_mcu.py`, emulated chip |
 | One disturbance in the current measurement (ADC overrun) ended it for good: overloads were no longer seen | the driver stops and nothing started it again | seen within 10 ms, started again, one warning in the PC tool; a converter that is really dead keeps the board off | `s6` M1, M2 |
+| A PC crash or a full disk while saving the project left half a file, and the old one was gone | the file was written over in place | written beside the old file, then put in its place | `ProjectFileDamageTests` |
+| A damaged project file (a block lost, a number gone) opened anyway: later blocks moved up by one, or writing it to the boards ended in an error; "Save" could go over a file that never opened | nothing checked a file after reading it | refused as a whole in plain words, the open project stays | `ProjectFileDamageTests` (8 kinds of damage; 600 random ones tried) |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 
