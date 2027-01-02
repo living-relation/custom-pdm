@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 8cdbb8e
-Updated: 2026-12-28 -- Claude Code (cleanup thread): six groups of old leftovers deleted on DansPC and in the shared files (card Z1); enclosure drawings H.02 / D.02 still wait for Dan
+Last_Verified_SHA: d25c529
+Updated: 2027-01-01 -- claude (plugin-update thread): copied workstation close-out check refreshed; before that, old leftovers deleted (card Z1); enclosure drawings H.02 / D.02 still wait for Dan
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
