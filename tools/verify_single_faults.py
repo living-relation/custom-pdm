@@ -6,7 +6,7 @@ Method: the netlist (kicad-cli) is turned into a DC circuit for ngspice once per
 fitted, capacitors open (or 10 mOhm when shorted), chips as the small models below. Cases: every switch input at 14.4 V
 or at ground; every output told to be on, then off. Output switches are decided from their own IN - GND pin voltage.
 
-usage (repo root): python tools/verify_single_faults.py [--board A|B|ONE] [--jobs 4] [--list] [--input-clamp]
+usage (repo root): python tools/verify_single_faults.py [--board A|B|ONE.1|ONE.2|ONE.3] [--jobs 4] [--list] [--input-clamp]
   --input-clamp: as if the input board had a PDZ5.1B from its +3V3 to GND (the proposal in the doc). Exit 1 on any FAIL
   that is not in KNOWN. Needs kicad-cli 10 (KICAD_CLI10) and ngspice.
 Limits and models, sources:
@@ -173,7 +173,7 @@ class Circuit:
         pr = []
         for n in {x for p in probes for x in p[1:4]} | {x for b in burn.values() for x in b} | {"+12V"} | set(self.rails): pr.append(n)
         for r, (v, pp) in self.parts.items():
-            if v in PROFET: pr += list(pp.values())
+            if v in PROFET or r.split(">")[-1][0] == "R": pr += list(pp.values())
         pr = list(dict.fromkeys(pr))
         for n in pr: res(n, "0", 1e10)
         d += [".control", "op"] + [f"print v({N(n)})" for n in pr] + [f"print @r{i}[i]" for i in []] + [".endc", ".end"]
@@ -214,9 +214,13 @@ def judge(c, fault):
                 if v > top + 0.05: found.append(("DAMAGE", f"chip pin {name} {v:.1f} V (max {top:.1f})"))
             if not on and outs: found.append(("TURNS ON", f"{len(outs)} of {n_all} outputs on by themselves, {where}"))
             if on and len(outs) < n_all: found.append(("DROPS", f"{n_all - len(outs)} of {n_all} outputs off"))
+            for r, (v, pp) in c.parts.items():                       # steady heat in every resistor: 1206 1/4 W, 0805 1/8 W, 0603 1/10 W
+                if r.split(">")[-1][0] != "R" or fault[0] in ("open", "short") and fault[1] == r: continue
+                w = (V(pp["1"]) - V(pp["2"])) ** 2 / ohms(v); top = 0.25 if "1/4W" in v else 0.1 if ">" in r else 0.125
+                if w > 2 * top: found.append(("COOKS", f"resistor {r} {w:.1f} W (rated {top:g}), no fuse stops it"))
             for what, (a, b) in burn.items():
                 i = abs(V(a) - V(b)) / 0.01
-                if i > 20 and "+12V" in (a, b): found.append(("BURNS", f"{i:.0f} A or more from the feed: only the main fuse stops it"))
+                if i > 20 and any(n.endswith(("+12V", "+12P")) for n in (a, b)): found.append(("BURNS", f"{i:.0f} A or more from the feed: only the main fuse stops it"))
     return list(dict.fromkeys(found))
 
 
@@ -225,10 +229,23 @@ def job(a):
     return [(f, judge(c, f)) for f in faults]
 
 
+def known(c, f, js):
+    """Why a bad result is already understood and accepted or reported (docs/failure-campaign-2027-01.md), else None = new."""
+    kind, what = f; v = c.parts.get(what, ("",))[0]; part = what.split(">")[-1]; cl = {x[0] for x in js}
+    if "TURNS ON" in cl or "NO ANSWER" in cl: return None
+    if kind == "contact" and what.endswith("contact 10"): return "weak spot 1: +3V3 contact of the input cable loose"
+    if kind == "short" and part[0] == "C" and "BURNS" in cl: return "weak spot 2: ceramic capacitor straight across +12 V (or behind the 1 A diode of the 5 V module)"
+    if kind == "short" and part[0] == "C" and "COOKS" in cl: return "weak spot 2: ceramic capacitor from +12 V to an output chip's ground pin (its 47 Ohm resistor cooks)"
+    if kind == "short" and v.startswith("SM8S24"): return "surge diode fails short by design: the main fuse blows"
+    if kind == "short" and part[0] == "R" and "DAMAGE" in cl: return "a shorted chip resistor: not how they fail (they go open)"
+    if kind == "open" and v == "BAT54S": return "clamp diode off the board: its one input pin sees 12 V"
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--board", choices=["A", "B", "ONE.1", "ONE.2", "ONE.3"]); ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--list", action="store_true"); ap.add_argument("--input-clamp", action="store_true"); ap.add_argument("--only")
-    a = ap.parse_args()
+    a = ap.parse_args(); new = 0
     for key in [a.board] if a.board else ["A", "B", "ONE.1", "ONE.2", "ONE.3"]:
         with tempfile.TemporaryDirectory() as tmp:
             c = Circuit(key, tmp, a.input_clamp); fl = c.faults()
@@ -241,10 +258,16 @@ def main():
             for f, j in rows:
                 for cl in {x[0] for x in j} or {"ok"}: cnt[cl] = cnt.get(cl, 0) + 1
             print(f"== {key}: {len(fl)} faults x 4 cases: {cnt}" + (f"  (nets shared with the other sections: {c.shared})" if c.shared else ""))
+            why = {}
             for f, j in rows:
-                if j and (a.list or any(x[0] in ("DAMAGE", "TURNS ON", "BURNS", "NO ANSWER") for x in j)) or f[0] == "none":
+                if {x[0] for x in j} & {"DAMAGE", "TURNS ON", "BURNS", "COOKS", "NO ANSWER"}:
+                    w = known(c, f, j) or "NEW, NOT UNDERSTOOD"; why.setdefault(w, []).append(" ".join(f).strip()); new += w.startswith("NEW")
+            for w, x in sorted(why.items()): print(f"  {len(x):3d}  {w}: " + ", ".join(sorted(x)))
+            for f, j in rows:
+                if a.list or a.only:
                     v = c.parts.get(f[1], ("",))[0]; print(f"  {f[0]:10s} {f[1]:22s} {v:10s} " + " | ".join(f"{k}: {t}" for k, t in j[:5]))
-    return 0
+    print(f"RESULT {'FAIL: ' + str(new) + ' fault(s) not in known()' if new else 'PASS'}")
+    return 1 if new else 0
 
 
 if __name__ == "__main__":

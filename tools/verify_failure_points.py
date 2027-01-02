@@ -4,7 +4,7 @@
 usage (repo root, KiCad 9 python with numpy + scipy): python tools/verify_failure_points.py [--supply] [--heat A|B] [--json F]
   no option = supply only. --heat: about 10 min per board (the copper + chip heat models of thermal_a.py / thermal_board_b.py,
   bisected on current). One-board: same circuits, copper and parts; its box heat is within 2.3 K (docs/one-board-plan.md).
-Exit 1 when a failure point lies inside what the board is sold for (MUST below).
+Exit 1 when a failure point lies inside what the board is sold for (MUST_V, 1.0 x rating).
 Supply limits, sources: Infineon PROFET +2 12V VS absolute maximum 28 V (35 V load dump, 400 ms); TI LMZM23601 VIN 36 V operating,
   40 V absolute; Yageo / TDK capacitors on +12 V 50 V; UNI-ROYAL 0805 1/8 W to 70 C, falling to 0 at 155 C; +3V3 draw awake 40 mA
   or more (docs/board-faults-2026-12.md); D2 SM8S24CA VBR 26.7-29.5 V at 25 C, +0.1 %/K, 15 K/W to air on its copper (ASSUMED).
@@ -18,7 +18,7 @@ import types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 AIR = 90.0                                                       # C, air in the lid at 150 A, fans on
-MUST = {"supply": 24.0, "A rating": 1.0, "B feed": 1.0}
+MUST_V = 18.0                                                    # V the boards must take for good; 24 V jump start is short, see the doc
 
 
 def tvs_tj(v, vbr=26.7, rth=15.0, rd=(38.9 - 29.5) / 170, t0=AIR):
@@ -30,10 +30,15 @@ def tvs_tj(v, vbr=26.7, rth=15.0, rd=(38.9 - 29.5) / 170, t0=AIR):
     return lo
 
 
+def rail_3v3(v, n=10, draw=0.040):
+    """+3V3 with n switch inputs at v and the board drawing `draw`: above 3.3 V the regulator cannot take current back."""
+    return max(3.3, v - 0.3 - draw * 4700 / n)
+
+
 def supply():
     def first(f): return next((v / 10 for v in range(120, 600) if f(v / 10)), None)
     r_w = 0.125 * (155 - AIR) / 85
-    pts = [("+3V3 pushed up by all ten 12 V inputs at once (chip awake, 40 mA)", first(lambda v: 10 * (v - 3.6) / 4700 > 0.040)),
+    pts = [("+3V3 over 4.0 V, all ten inputs of a board at 12 V, lowest draw (40 mA; at 45 mA: 25.5 V)", first(lambda v: rail_3v3(v) > 4.0)),
            ("input resistor 4.7k over its rating in 90 C air", first(lambda v: (v - 3.6) ** 2 / 4700 > r_w)),
            ("output chips over their absolute maximum (28 V)", first(lambda v: v > 28)),
            ("surge diode D2 over 175 C, held steady, weakest part", first(lambda v: tvs_tj(v) > 175)),
@@ -96,7 +101,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--supply", action="store_true"); ap.add_argument("--heat", choices=["A", "B"]); ap.add_argument("--json")
     a = ap.parse_args(); out, bad = {}, []
     if a.supply or not a.heat:
-        out["supply"] = supply(); bad += [n for n, v in out["supply"] if v < MUST["supply"]]
+        out["supply"] = supply(); bad += [n for n, v in out["supply"] if v < MUST_V]
     if a.heat:
         print(f"== Board {a.heat}: current going up, cabin air 60 C, until a part passes its limit (chip 150 C, board 130 C, MCU 105 C, memory 125 C)")
         out[a.heat] = heat(a.heat); bad += [r[0] for r in out[a.heat] if "fan" in r[0] and "nofan" not in r[0] and r[1] < 1.0]

@@ -205,7 +205,7 @@ automations:
     owner: claude
   - id: firmware-sim
     script: firmware/sim/build.sh
-    helpers: [firmware/sim/pdmsim.py, firmware/sim/s0_board_audit.py, firmware/sim/s1_system.py, firmware/sim/s2_boot_blip.py, firmware/sim/s3_features.py, firmware/sim/s4_can_system.py, firmware/sim/sim_core.cpp]   # s4 = presim item 5
+    helpers: [firmware/sim/pdmsim.py, firmware/sim/s0_board_audit.py, firmware/sim/s1_system.py, firmware/sim/s2_boot_blip.py, firmware/sim/s3_features.py, firmware/sim/s4_can_system.py, firmware/sim/s6_failure.py, firmware/sim/sim_core.cpp]   # s4 = presim item 5
     trigger: manual
     reads: ["firmware/**"]
     writes: []                      # builds to an output folder outside the repo (e.g. /tmp/simout)
@@ -522,6 +522,28 @@ automations:
     auto_commit: false
     enabled: true
     run_cmd: /usr/bin/python3 tools/verify_fault_states.py   # KiCad 9 python (pcbnew) + ngspice on PATH (cloud / WSL)
+    owner: claude
+  - id: pcb-verify-single-faults
+    script: tools/verify_single_faults.py
+    trigger: manual                 # after any schematic change on A, B, the one-board or the input board
+    reads: ["hardware/board-a/*.kicad_sch", "hardware/board-b-max/*.kicad_sch", "hardware/one-board/*.kicad_sch", hardware/input-board/input-board.kicad_sch]
+    writes: []
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: python3 tools/verify_single_faults.py   # kicad-cli 10 (KICAD_CLI10) + ngspice on PATH; about 1.5 min; exit 1 on a fault it does not know
+    owner: claude
+  - id: pcb-verify-failure-points
+    script: tools/verify_failure_points.py
+    helpers: [tools/thermal_a.py, tools/thermal_board_b.py]
+    trigger: manual                 # after a copper, rating or supply-part change
+    reads: [hardware/board-a/DingoPDM.kicad_pcb, hardware/board-b-max/dingoPDM-Max.kicad_pcb]
+    writes: []
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: /usr/bin/python3 tools/verify_failure_points.py [--heat A|B]   # --heat: KiCad 9 python, numpy + scipy, 10-20 min per board
+    slow: true
     owner: claude
   - id: pcb-verify-gerber-netlist
     script: tools/verify_gerber_netlist.py
