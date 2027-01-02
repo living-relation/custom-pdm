@@ -12,7 +12,7 @@ public static class Utils
         return id.ToString("D");
     }
 
-    public static int ParseId(string id, NumberFormat format, NotificationService notification)
+    public static int ParseId(string id, NumberFormat format, NotificationService notification, int keep = 0)
     {
         try
         {
@@ -30,7 +30,7 @@ public static class Utils
         catch (ArgumentException e) { notification.NewError("Invalid format", e); }
         catch (FormatException e) { notification.NewError("Invalid character", e); }
         catch (OverflowException e) { notification.NewError("Value overflow", e); }
-        return 0;
+        return keep; // custom-pdm: was 0: a typing mistake gave the ID 0
     }
     
     public static string GetIcon(string icon, string webRootPath = "")

@@ -319,7 +319,8 @@
     {
         try
         {
-            var ids = Utils.ParseId(_newDeviceBaseIdString, UserPrefs.Preferences.IdFormat, Notification);
+            var ids = Utils.ParseId(_newDeviceBaseIdString, UserPrefs.Preferences.IdFormat, Notification, -1);
+            if (ids < 0) return; // custom-pdm: said by ParseId
 
             if (_newDeviceType is "BlinkKeypad" or "GrayhillKeypad")
                 DeviceManager.AddDevice($"{_newDeviceType}-{_newDeviceModel}", _newDeviceName, ids);
@@ -346,7 +347,8 @@
                 return;
             }
 
-            var ids = Utils.ParseId(_modifyDeviceBaseIdString, UserPrefs.Preferences.IdFormat, Notification);
+            var ids = Utils.ParseId(_modifyDeviceBaseIdString, UserPrefs.Preferences.IdFormat, Notification, -1);
+            if (ids < 0) return; // custom-pdm
 
             DeviceManager.ModifyDeviceConfig(_modifyDevice.Guid, _modifyDeviceName, ids);
 

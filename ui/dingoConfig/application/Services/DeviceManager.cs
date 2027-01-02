@@ -191,8 +191,10 @@ public class DeviceManager(ILogger<DeviceManager> logger, ILoggerFactory loggerF
     public void ClearDevices()
     {
         RemoveAllCyclicTimers();
+        var old = _devices.Values.ToList();
         _devices.Clear();
         _requestQueue.Clear();
+        foreach (var device in old) OnDeviceRemoved(new DeviceEventArgs(device)); // custom-pdm: the plots kept the old project
         logger.LogInformation("All devices cleared");
     }
 

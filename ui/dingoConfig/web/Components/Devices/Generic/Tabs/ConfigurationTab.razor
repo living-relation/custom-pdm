@@ -146,7 +146,15 @@
     private async Task AddCustomSignal()
     {
         if( await Device.AddCustomSignal(_customSignal))
+        {
             Notification.NewSuccess($"{Device.Name} added custom signal {_customSignal.Name}");
+            // custom-pdm: the next one is a new signal (it changed the first one into itself); most of it is often the same
+            _customSignal = new DbcSignal
+            {
+                Id = _customSignal.Id, StartBit = _customSignal.StartBit, Length = _customSignal.Length, ByteOrder = _customSignal.ByteOrder,
+                IsSigned = _customSignal.IsSigned, Factor = _customSignal.Factor, Offset = _customSignal.Offset, Min = _customSignal.Min, Max = _customSignal.Max
+            };
+        }
         else
             Notification.NewError($"{Device.Name} error adding custom signal {_customSignal.Name}");
     }
