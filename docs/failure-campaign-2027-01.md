@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **48 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **50 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -156,6 +156,8 @@ failing test first. No outline, hole, plug or look changed.
 | With a current limit above what the board can measure (the setting goes to 100 A; 12-15 A on boards A, 41-90 A on B) a short was never cut, only the chip protected itself | the "top of the range" rule was only looked at once the current was over the limit | a reading at the top of its range is over any limit, in a pair too | `s3` F12 |
 | A base ID near the top of the range (above 0x7D8) cut a board off for good: its command number did not exist, and its status went out as the most urgent messages on the bus | the setting was only checked for itself, not for the block of numbers that follows it | refused by the board | `s6` P3 |
 | "Mute CAN" set to "always on" cut the PC tool off for good, with a USB cable too | a board without status messages counts as switched off, so the tool sends it nothing | the status goes on while a USB cable is in, and for 3 s after a word from the tool; the PC tool warns | `s3` F15, `WarningTests` |
+| Output pair with PWM left on in the second output's own settings: its current was never read, so an overload through it was not cut | its own PWM setting decided when to read, but in a pair only the first one's counts | the first one's setting decides | `s3` F13, `s10` |
+| Overload on a PWM output never seen, at some frequencies (board B: 100 Hz at 16 %, 200 and 250 Hz at 25 %): current can only be read inside the pulse | the main loop (2.0 ms) and the PWM run from one crystal and can stay in step, so every reading falls in the pause | while an output runs PWM each round waits 0 to 0.9 ms longer, at random | `s10` R5 |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
@@ -171,5 +173,6 @@ with "all well" for a script that called them, whatever had failed; the printed 
 | Two faults at once: a hidden first fault (nothing on the screen tells of it) plus any second one, 140,329 pairs on boards A and B, 4 cases each (`verify_single_faults.py --pairs`) | no output turns on by itself, nothing burns. 123 pairs put a chip pin over its limit: 117 on a board without power, by 1 V at 2 mA or less; 6 need a protection diode missing (D1, D9, D10) and a second fault on the same line |
 | Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
 | Every logic block (conditions, timers, flashers, counters, switches, pairs, PWM, CAN inputs and outputs) against a second version written from the description, random settings and random inputs (`s8_blocks.py`) | 42 of 42 after the fixes above |
+| Random settings on all outputs, pairs and PWM, random switches, shorts and heat, every pin edge held against plain safety rules (`s10_rules.py`): off means off, over the limit means cut, healthy means on | holds after the three fixes it led to |
 | Every status message read with the published CAN file and compared with the board's own numbers; the two lamps on the board; one block alone | no fault |
 | The one-board's small-signal circuit next to boards A, A and B (181, 181 and 247 parts) | the same part for part, so the two-fault result above holds for it too |

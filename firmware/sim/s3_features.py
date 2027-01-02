@@ -872,7 +872,7 @@ stuck = []
 for f_, d_ in ((100, 20), (100, 80), (400, 10), (400, 50)):
     for how in ('auto retry', 'master retry'):
         r = Rig(); v = r.v; switch(r, 0); switch(r, 1); output(r, 0, v.can(0), limit=5.0, inrush=10.0, inrush_ms=100, reset_mode=2 if how == 'auto retry' else 0, reset_ms=300, trip_ms=50)
-        pwm(r, 0, duty=d_, freq=f_); r.W(0x7F00, 6, v.can(1)); amps(r, 0, 40.0); r.sw(0, 1); r.run(700); cut = r.b.L.sim_out_state(0) != 1
+        pwm(r, 0, duty=d_, freq=f_); r.W(0x7F00, 6, v.can(1)); amps(r, 0, 40.0); r.sw(0, 1); cut = any([(r.run(10), r.b.L.sim_out_state(0) != 1)[1] for _ in range(70)])   # a retry may be on at any one moment
         amps(r, 0, 3.0); r.sw(1, 1); r.run(1000)
         if not cut or r.b.L.sim_out_state(0) != 1 or abs(r.var(v.cur(0)) - 3.0) > 0.3: stuck.append((f_, d_, how, cut, r.b.L.sim_out_state(0), round(r.var(v.cur(0)), 1)))
 check('a shorted PWM output comes back once the short is repaired (100 Hz 20 / 80 %, 400 Hz 10 / 50 %; auto and master retry): a retry never trips on the reading from before', stuck == [], stuck)
@@ -929,6 +929,14 @@ r.sw(0, 1); r.run(300); three = [r.pin(o) for o in range(3)]
 amps(r, 1, 20.0); r.run(1000); big2 = [r.pin(o) for o in range(3)]
 amps(r, 1, 3.0); amps(r, 2, 20.0); r.b.L.sim_out_state(0); r.sw(0, 0); r.run(100); r.W(0x1000, 0, 0); r.run(50); r.W(0x1000, 0, 1); r.run(50); r.sw(0, 1); r.run(1000); big3 = [r.pin(o) for o in range(3)]
 check('pairing: a third output that names the same first one stays off; 20 A through the second is cut, through the third nothing flows', three == [1, 1, 0] and big2 == [0, 0, 0] and big3 == [1, 1, 0], (three, big2, big3))
+# PWM left on in the second output's own settings, which count for nothing in a pair: its current must still be seen
+r = Rig(); switch(r, 0); output(r, 0, r.v.can(0), limit=15.0, inrush=40.0, inrush_ms=100, reset_mode=0, trip_ms=50); output(r, 1, r.v.FALSE, limit=15.0, inrush=40.0, primary=0); pwm(r, 1, duty=50, freq=100)
+amps(r, 0, 4.0); amps(r, 1, 4.0); r.sw(0, 1); r.run(500); sum_ = r.b.L.sim_out_current(0); amps(r, 1, 20.0); r.run(500)
+check('pairing: PWM left on in the second output\'s own settings: the sum (4 + 4 A) still counts both, and 20 A through the second is cut', 7.4 <= sum_ <= 8.6 and (r.pin(0), r.pin(1)) == (0, 0), (sum_, r.pin(0), r.pin(1)))
+# The second output had a short and is switched off in the settings: the first one goes on alone, the old reading of the second must not trip it
+r = Rig(); switch(r, 0); output(r, 1, r.v.can(0), limit=15.0, inrush=40.0, inrush_ms=1000, reset_mode=0); r.b.set_load(1, 1.0, fault=1); r.sw(0, 1); r.run(300); r.W(0x1001, 0, 0); r.run(50); r.b.set_load(1, 0); r.sw(0, 0); r.run(50)
+output(r, 0, r.v.can(0), limit=15.0, inrush=40.0, inrush_ms=100, reset_mode=0); r.W(0x1001, 17, 0); amps(r, 0, 5.0); r.sw(0, 1); r.run(1000)
+check('pairing: the second output, switched off in the settings with a short on it, does not hold the first one off', r.pin(0) == 1, r.b.L.sim_out_state(0))
 check('F13: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F14 analog input as a switch / rotary, digital input frequency + duty

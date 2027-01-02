@@ -21,6 +21,7 @@ void Profet::Update(bool bOutEnabled)
         fOutput = 0;
 #if PRO_FEATURES
         bOverLimit = false; // custom-pdm (P1 / P2)
+        ForgetCurrent(); // the first output of a pair looks at the second one's reading too
         fOvercurrent = 0; // stock leaves both as they were: a warning lamp on them stayed on
         fFault = 0;
         UpdateUndercurrent();
@@ -390,7 +391,8 @@ void Profet::MeasureCurrent()
 #if PRO_FEATURES
     // custom-pdm: the second output of a pair runs the first one's PWM with its own PWM setting off. Read at any moment, its
     // current was 0 in every pause, so a pair over its limit under PWM was never cut
-    if ((pwm.IsEnabled() || (pPrimary != nullptr && pPrimary->IsPwmEnabled() && m_pwmDriver->state == PWM_READY)) && eState == ProfetState::On)
+    // And only the first one's counts: with PWM left on in the second one's own settings, the current of a pair without PWM was never read
+    if ((pPrimary != nullptr ? pPrimary->IsPwmEnabled() && m_pwmDriver->state == PWM_READY : pwm.IsEnabled()) && eState == ProfetState::On)
 #else
     if (pwm.IsEnabled() && eState == ProfetState::On)
 #endif

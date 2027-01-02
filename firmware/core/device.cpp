@@ -208,6 +208,23 @@ uint8_t GetLostCanInput()
 }
 #endif
 
+#if PRO_FEATURES && NUM_OUTPUTS > 0
+// custom-pdm: a PWM output's current can only be read inside its pulse. This loop and the PWM timers run from one crystal: with a
+// loop of 2.0 or 2.5 ms and a PWM of 100 or 400 Hz the reading falls on the same spot of every period, and when that is the pause
+// an overload is never seen. So while an output runs PWM each round waits 0 to 0.9 ms longer, at random.
+static uint32_t LoopShift()
+{
+    static uint16_t nRandom = 1;
+    bool bPwm = false;
+    for (uint8_t i = 0; i < NUM_OUTPUTS; i++)
+        bPwm |= pf[i].IsPwmEnabled() && pf[i].GetState() == ProfetState::On;
+    if (!bPwm)
+        return 0;
+    nRandom = (nRandom >> 1) ^ ((nRandom & 1) ? 0xB400 : 0); // 16-bit LFSR, never 0
+    return (nRandom % 10) * 100;
+}
+#endif
+
 struct DeviceThread : chibios_rt::BaseStaticThread<DEVICE_THREAD_STACK>
 {
     void main()
@@ -223,7 +240,11 @@ struct DeviceThread : chibios_rt::BaseStaticThread<DEVICE_THREAD_STACK>
             #if MCU_SAFETY
             SafetyService(); // custom-pdm: watchdog refresh once every essential thread has run
             #endif
+            #if PRO_FEATURES && NUM_OUTPUTS > 0
+            chThdSleepMicroseconds(2000 + LoopShift());
+            #else
             chThdSleepMilliseconds(2);
+            #endif
         }
     }
 };
