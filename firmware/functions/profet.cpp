@@ -116,7 +116,17 @@ void Profet::Update(bool bOutEnabled)
         if (pwm.IsEnabled())
             pwm.On();
         else
+#if PRO_FEATURES
+        {
+            // custom-pdm: PWM switched off in the settings while the output is on. Stock left the timer running: it pulled
+            // the output low once per period until the next switch-off
+            if (pwm.IsRunning())
+                pwm.Off();
             palSetLine(m_in);
+        }
+#else
+            palSetLine(m_in);
+#endif
 
         // Check for turn off
         if (eReqState == ProfetState::Off)
@@ -269,6 +279,13 @@ void Profet::UpdateUndercurrent()
 void Profet::FollowerUpdate()
 {
     MeasureCurrent();
+
+#if PRO_FEATURES
+    // custom-pdm: a fault taken over from the first output goes with it (switched off and on in the settings). Stock kept it
+    // here, and it put the first output back in fault at once
+    if (eState == ProfetState::Fault && pPrimary->eState == ProfetState::Off)
+        eState = ProfetState::Off;
+#endif
 
     // Hardware fault — independent, permanent
     if (nIS > 30000)

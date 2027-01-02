@@ -65,6 +65,8 @@ public:
     void Update();
 
     bool IsEnabled(){return pConfig->bEnabled;};
+    // custom-pdm: the timer drives this output now
+    bool IsRunning() { return m_pwm->state == PWM_READY && (m_pwm->enabled & (1U << static_cast<uint8_t>(m_pwmCh))); }
 
     uint8_t GetDutyCycle()
     {

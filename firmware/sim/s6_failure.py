@@ -176,6 +176,11 @@ for w in MODELS:
         for _ in range(150):
             ext = rnd.random() < .3; i = rnd.getrandbits(29) if ext else rnd.choice([rnd.getrandbits(11), base + rnd.randrange(2, 34)])
             if ext or not base - 1 <= i <= base + 1: tool.q.append(ps.Frame(i, bytes(rnd.getrandbits(8) for _ in range(8)), int(ext), rnd.randrange(0, 9), 'x'))
+        for _ in range(rnd.randrange(6)):    # settings commands in any order, real settings and nonsense (not: sleep, bootloader, restart)
+            i, s = rnd.choice(params) if rnd.random() < .7 else (rnd.getrandbits(16), rnd.getrandbits(8))
+            c = rnd.choice([1, 10, 13, 20, 21, 22, 23, 30, 31, 34, 37, 37, 37, 24, 27, 35, 200])
+            if c == 37: i = rnd.choice([rnd.randrange(8), rnd.getrandbits(16)])
+            tool.q.append(ps.Frame(base + 1, bytes([c, i & 255, i >> 8, s]) + struct.pack('<I', rv()), 0, rnd.choice([8, 8, 8, rnd.randrange(9)]), 'x'))
         for i in range(len(m['inputs'])): b.set_input(i, rnd.choice(['open', 'gnd', '12v']))
         for o in range(8): b.set_load(o, rnd.choice([0, 0.1, 1, 5, 50]), rnd.random() < .1)
         bus.run_for(rnd.choice([50, 500, 3000])); fatal += b.flags()['fatal']

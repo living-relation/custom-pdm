@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **23 more**, fixed the same way (section 6).
+  **29 more**, fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -131,6 +131,12 @@ failing test first. No outline, hole, plug or look changed.
 | One lost character on the USB cable, or a PC that was busy for 10 ms, showed battery 0 V and every output off for a moment | a cut-off line was read as a message of eight zeros | a line that is not whole is dropped, the next one counts | `SlcanDamageTests` (6 kinds of damage) |
 | The output test in the PC tool: the cable came out or the PC stopped in the middle, and the output stayed on until power-off | only the PC could end the test | the board ends it itself, after 10 s at most; the page says so when a board has older firmware without this | `s6` T1-T7, `OutputTestTests` |
 | Read All failed on all boards when 1 message in 500 got lost on the way | one lost message of about 880 per board started the whole read again, 3 times at most | only the values that are missing are asked for again; "OK" still needs the same check sum on both sides | `LostFramesTests`, `LostFramesLiveTests` |
+| Output pair: switching the first output off in the settings left the load on. The second output broke away and ran on its own settings | the pair was only linked while its first output was enabled | a pair stays a pair: both go off | `s8` output pairs |
+| Output pair that tripped for good: switching it off and on in the settings did not bring it back (a single output does) | the second output kept the fault and handed it back | the fault goes with the first output | `s8` output pairs |
+| PWM switched off in the settings while the output is on: it dropped out for up to 2 ms, 100 times a second | the PWM timer ran on and pulled the output low each period | the timer lets go first | `s8` output pairs |
+| CAN output, big-endian number: the message could be one byte too short (its last bits cut off) or too long | the length was worked out as for little-endian | worked out per byte order | `s8` CAN outputs |
+| CAN input: a message shorter than the setting expects gave a number made of an earlier message's bytes | the chip leaves the missing bytes as they were; the simulator filled in zeros, so no test saw it | such a message does not count for that input; its time-out goes on | `s8` CAN inputs |
+| Bit-mask test on a number above 65,535 looked at the lowest 16 bits only | 16-bit conversion | 32 bits; below 0 no bit is set | `s8` conditions |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 
