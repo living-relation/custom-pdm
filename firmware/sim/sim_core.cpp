@@ -33,6 +33,13 @@ static ucontext_t schedCtx;
 static uint64_t nowUs = 0;
 static int fatalFlag = 0, asleepFlag = 0, bootloaderFlag = 0, wakeEdge = 0;
 static uint64_t sysTimeCalls = 0;
+// Clock value at power-up, in ms (env SIM_CLOCK_START_MS). The real clock starts at 0; starting it just below
+// 2^32 ms (49.7 days) puts the roll-over of both firmware clocks (system tick and SYS_TIME) inside a test.
+static uint64_t clockStartTicks()
+{
+    static const uint64_t t = [] { const char *e = getenv("SIM_CLOCK_START_MS"); return e ? strtoull(e, nullptr, 10) * 1000 / TICK_US : 0ULL; }();
+    return t;
+}
 
 static void yieldToSched() { swapcontext(&cur->ctx, &schedCtx); }
 static void park() { cur->parked = true; for (;;) yieldToSched(); }
@@ -71,13 +78,13 @@ systime_t chVTGetSystemTimeX()
     // A thread that polls the clock for ever without sleeping is the firmware's fatal-error loop
     // (Error::SetFatalError). Record it and stop that thread, as the real loop never returns.
     if (cur && ++cur->spins > 2000000) { fatalFlag = 1; park(); }
-    return (systime_t)(nowUs / TICK_US);
+    return (systime_t)(nowUs / TICK_US + clockStartTicks());
 }
 systimestamp_t chVTGetTimeStamp()
 {
     sysTimeCalls++;
     if (cur && ++cur->spins > 2000000) { fatalFlag = 1; park(); } // as chVTGetSystemTimeX (SYS_TIME uses this one)
-    return (systimestamp_t)(nowUs / TICK_US);
+    return (systimestamp_t)(nowUs / TICK_US + clockStartTicks());
 }
 rtcnt_t chSysGetRealtimeCounterX() { return (rtcnt_t)(nowUs * (STM32_HCLK / 1000000U)); }
 

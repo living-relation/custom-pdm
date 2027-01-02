@@ -124,6 +124,12 @@ Current Read-back On The Real Binaries: Data-sheet kILIS (BTS7008 5450, BTS70012
 Full Scale With A Rail-to-rail Sense Buffer: A PROFET Fault Read At A 2.7 V Sense Top (Zener Knee) Cuts At Once, Not After The Trip Time
     Full Scale Fault Cuts At Once With A Low Sense Top
 
+Everything On At Once: Every Function Block, 8 PWM Outputs At 400 Hz, 1000 CAN Frames In And 800 Out A Second: Processor At Most 80 % Busy, Control Loop At Most 5 ms
+    Everything On At Once Leaves Time To Spare
+
+Stacks: No Thread Or Interrupt Stack Came Within 64 Bytes Of Its End On Any Board
+    No Stack Ran Low In The Whole Run
+
 Watchdog: Running On All Three Boards, No Reset In The Whole Bench Run, Longest Refresh Gap On The Real Binaries Within Half The Shortest Timeout
     Watchdog Runs With No Reset In The Whole Run
 

@@ -292,6 +292,18 @@ check('counter as a 4-position mode button: 1, 2, 3, wrap to 0, 1; exactly one m
 r.sw(1, 1); r.run(50); r.sw(1, 0); r.run(50); a = int(r.var(v.cnt(0)))
 r.sw(0, 1); r.run(50); r.sw(0, 0); r.run(50); r.sw(0, 1); r.run(2300); b = int(r.var(v.cnt(0))); r.sw(0, 0); r.run(50)
 check('counter reset input -> 0; holding the button 2 s (hold-to-reset) -> 0', a == 0 and b == 0, (a, b))
+# The same button used the way a driver uses it: first press long after key on, presses further apart than the hold time.
+def press(ms): r.sw(0, 1); r.run(ms); r.sw(0, 0); r.run(50); return int(r.var(v.cnt(0)))
+r = Rig(); v = r.v; switch(r, 0); switch(r, 1); r.run(3000)
+for sub, val in [(1, v.can(0)), (2, 0), (3, v.can(1)), (4, 0), (5, 3), (6, RISING), (7, RISING), (8, RISING), (9, 1), (10, 1), (11, 2000), (0, 1)]: r.W(0x1600, sub, val)
+r.run(100); seq = []
+for _ in range(5): seq.append(press(100)); r.run(2500)
+check('counter with hold-to-reset (2 s): presses 2.6 s apart, the first 3 s after power-up, still count 1, 2, 3, 0, 1', seq == [1, 2, 3, 0, 1], seq)
+press(100); r.sw(0, 1); r.run(1900); a = int(r.var(v.cnt(0))); r.run(200); b = int(r.var(v.cnt(0))); r.sw(0, 0); r.run(50); c = press(100)
+check('counter hold-to-reset: 1.9 s keeps the count, 2.1 s resets it, the next press counts 1', (a, b, c) == (3, 0, 1), (a, b, c))
+r.W(0x1600, 6, FALLING); r.run(2500); seq = [press(1900), press(100)]; r.sw(0, 1); r.run(2100); b = int(r.var(v.cnt(0))); r.sw(0, 0); r.run(50); c = int(r.var(v.cnt(0)))
+check('counter on the button release (falling edge): counts after a 1.9 s and a 0.1 s press; a 2.1 s hold resets it and that release does not count',
+      (seq, b, c) == ([2, 3], 0, 0), (seq, b, c))
 check('F5: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F6 math, linear fan PWM from coolant temperature, lookup table (gap)
@@ -686,7 +698,8 @@ for o in range(8): r.sw(o, 1)
 r.run(400); none_ = status(r).open_load()
 for o in range(8):
     amps(r, o, 0); r.run(350); seen[o] = status(r).open_load(); amps(r, o, 2.0); r.run(150)
-m = status(r)
+while not r.var(v.fl0): r.run(10)                                            # the flasher's first ON time depends on the clock at power-up
+r.run(250); m = status(r)
 check('P2 on CAN: msg 3 carries one open-load bit per output, only that output\'s bit; all 0 with every load present and after the load is back',
       none_ == 0 and seen == {o: 1 << o for o in range(8)} and m.open_load() == 0, (none_, seen, m.open_load()))
 check('P2 on CAN: the stock flasher bit (byte 6 bits 0-3) and the thermal flags (byte 7 bits 0-2) beside the flags are unchanged',
