@@ -80,7 +80,8 @@ class Board:
     def _load(s, fram, opt, reset_flags):
         Board.n_inst += 1; model = s.model
         path = os.path.join(s.sodir, f"inst{Board.n_inst}_{model['fw']}.so")
-        shutil.copy(os.path.join(s.sodir, f"{model['fw']}_unit{s.unit}.so"), path)     # own copy = own globals
+        # own copy = own globals. Put in place as a new file: written over, it crashed any other simulator that runs from this folder
+        shutil.copy(os.path.join(s.sodir, f"{model['fw']}_unit{s.unit}.so"), f"{path}.{os.getpid()}"); os.replace(f"{path}.{os.getpid()}", path)
         L = s.L = ctypes.CDLL(path, mode=ctypes.RTLD_LOCAL)
         L.sim_now.restype = ctypes.c_uint64; L.sim_next_event.restype = ctypes.c_uint64
         L.sim_run_until.argtypes = [ctypes.c_uint64]; L.sim_out_current.restype = ctypes.c_float

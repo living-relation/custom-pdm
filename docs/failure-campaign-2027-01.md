@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **111 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **112 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -223,6 +223,7 @@ failing test first. No outline, hole, plug or look changed.
 | A wake-up switch that had 12 V on its wire when the board fell asleep was ignored for the whole sleep, also after it was let go and used again (input with a pull-up) | Every 2 s the sleeping board looks whether the 12 V is gone; it waited so long that its own pull-up looked like the battery, so the input stayed switched off | Looks sooner, and lets the pull-up settle before it listens for the switch | `s10_rules.py` (let go after 12 V, A1 and B) |
 | Play app: one garbled line on the simulator link took the simulated boards away; the app stayed open with "Adapter: Disconnected" | The simulator bridge ended on a line it could not read | A garbled line is skipped; after any other fault the app can connect again | `ui/tests/bridge_check.py` |
 | Play app: after the PC had slept, the simulated boards played back all the missed time at once (20 s of sleep: 5,060 messages in 3 s) | The bridge caught up with the wall clock, however far behind | More than 1 s behind: it goes on from there | `ui/tests/bridge_check.py` |
+| Play app: a second simulator started from the same folder crashed the first one; the app stayed open with "Adapter: Disconnected" and nothing said why | Each start wrote its copies of the simulated firmware over the ones in use; the bridge's messages went to a window nobody sees | Copies are put in place as new files; the bridge keeps a log with the reason it ended | `ui/tests/bridge_check.py` |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
