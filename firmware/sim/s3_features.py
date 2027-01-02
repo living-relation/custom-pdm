@@ -999,6 +999,14 @@ for fr in (ps.Frame(0x4F5, bytes([2] * 8)), ps.Frame(0x123, bytes([99] * 8)), ps
 was = r.tool.read(r.base, 0x0000, 2); r.ecu.q.append(ps.Frame(0x124, bytes([2, 0, 0, 2, 1, 0, 0, 0]))); r.run(20); r.ecu.q.append(ps.Frame(r.base + 1, bytes(8), ide=2)); r.run(50)
 check('remote frames: a CAN input does not read the bytes of the message before it, and no setting changes', got == [2, 2, 2] and was == 0 and r.tool.read(r.base, 0x0000, 2) == 0, (got, was, r.tool.read(r.base, 0x0000, 2)))
 
+# The message filter with every CAN input in use, 11-bit and 29-bit IDs mixed, and two inputs on one message
+r = Rig(); v = r.v; r.W(0x0000, 3, 1); ids_ = [0x18FEF000 + k if k % 3 == 1 else 0x600 + k for k in range(31)] + [0x600]
+for k, i_ in enumerate(ids_): canin(r, k, i_, 8 if k == 31 else 0, length=8, op=GT, operand=-1.0, ext=int(i_ > 0x7FF))
+r.run(50); n0 = r.b.counters()['rx_filtered']
+for k, i_ in enumerate(ids_[:31]): r.ecu.q.append(ps.Frame(i_, bytes([k + 1, 77] + [0] * 6), ide=int(i_ > 0x7FF))); r.run(5)
+got = [r.var(v.canval(k)) for k in range(32)]; n1 = r.b.counters()['rx_filtered']; r.ecu.q.append(ps.Frame(0x7F1, bytes(8))); r.run(10)
+check('the message filter with all 32 CAN inputs in use: each hears its own message, others are not let in', got == list(range(1, 32)) + [77] and r.b.counters()['rx_filtered'] > n1, (got, n0, n1, r.b.counters()['rx_filtered']))
+
 # Every kind of block switched off in the settings while its value is on: the value goes to 0 (an output on it would stay on for good).
 r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); switch(r, 0); value(r, 8, 0); r.sw(0, 1); r.val16(0, 7); bad = []
 vi(r, 0, v.can(0), AND, v.TRUE, op1=AND, v2=v.TRUE); cond(r, 0, v.canval(8), GT, 5); timer(r, 0, v.can(0), 0, 0); flasher(r, 0, v.can(0), 5000, 20); math(r, 0, 2, v.canval(8), const=3.0)
