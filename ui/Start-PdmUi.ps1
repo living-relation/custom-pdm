@@ -63,8 +63,15 @@ function Test-AppUp {
     }
 }
 
+# How the bridge is started, and how it is found again on the Linux side: kept together, -SelfTest checks that they agree.
+function Get-BridgeArgs([string]$py, [string]$so, [int]$bp) {
+    return @('-e', 'python3', "`"$py`"", $so, '--log', "$so/bridge$bp.log", '--slcan-tcp', "$bp")   # the log: no window shows what it says
+}
+function Get-BridgeUpMatch([int]$bp) { return ("slcan-tcp[ ]{0}$" -f $bp) }                            # any bridge on this port
+function Get-BridgeStopMatch([string]$so, [int]$bp) { return ("sim_bridge.py {0} .*--slcan-tcp {1}$" -f $so, $bp) }   # ours: same folder, same port
+
 function Test-BridgeUp {
-    & wsl.exe -e pgrep -f ("slcan-tcp[ ]{0}$" -f $BridgePort) *> $null
+    & wsl.exe -e pgrep -f (Get-BridgeUpMatch $BridgePort) *> $null
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -103,7 +110,7 @@ function Invoke-Stop {
     if ($s.bridge) {
         $hit = Stop-Tree $s.bridge
         # The Linux side of the bridge can outlive wsl.exe: end exactly the one we started (same folder, same port).
-        & wsl.exe -e pkill -f ("sim_bridge.py {0} --slcan-tcp {1}$" -f $s.soDir, $s.bridgePort) *> $null
+        & wsl.exe -e pkill -f (Get-BridgeStopMatch $s.soDir $s.bridgePort) *> $null
         if ($hit -or $LASTEXITCODE -eq 0) { Say "Stopped the simulator bridge (port $($s.bridgePort))." }
         else { Say 'The simulator bridge this launcher started is already gone.' }
     }
@@ -195,6 +202,13 @@ function Invoke-SelfTest {
     Check 'sim start connects by itself' ($sa -like '*--PdmAutoConnect:Adapter "SLCAN TCP" --PdmAutoConnect:Port localhost:3333 --PdmAutoConnect:BitRate 1000K')
     Check 'no-sim start uses the last adapter' (((Get-AppArgs 'p.csproj' 'u' $false 3333 $true) -join ' ') -like '*--PdmAutoConnect:Last true')
     Check '-NoAutoConnect adds no flag'  (((Get-AppArgs 'p.csproj' 'u' $true 3333 $false) -join ' ') -notlike '*PdmAutoConnect*')
+    $bl = ((Get-BridgeArgs '/mnt/c/p/ui/tests/sim_bridge.py' '/home/d/ui-play/so' 3333) -join ' ') -replace '"', ''
+    $old = 'python3 /mnt/c/p/ui/tests/sim_bridge.py /home/d/ui-play/so --slcan-tcp 3333'
+    Check 'start finds a running bridge'  (($bl -match (Get-BridgeUpMatch 3333)) -and ($old -match (Get-BridgeUpMatch 3333)))
+    Check '-Stop finds the bridge we start' ($bl -match (Get-BridgeStopMatch '/home/d/ui-play/so' 3333))
+    Check '-Stop finds one without a log' ($old -match (Get-BridgeStopMatch '/home/d/ui-play/so' 3333))
+    Check '-Stop leaves another port'     ($bl -notmatch (Get-BridgeStopMatch '/home/d/ui-play/so' 333))
+    Check '-Stop leaves another folder'   ($bl -notmatch (Get-BridgeStopMatch '/home/d/ui-sim/so' 3333))
     if ($script:bad) { Fail "$($script:bad) self-test check(s) failed." }
     Say 'Self-test passed.'
 }
@@ -233,14 +247,13 @@ if ($NoSim) {
         else { Say "The simulated boards are up to date with '$FirmwareRef'." }
         Say "Starting the simulator bridge on port $BridgePort (no window: closing it took the boards away while the app stayed up) ..."
         $bridgePy = ConvertTo-WslPath (Join-Path $UiDir 'tests\sim_bridge.py')
-        $bridgeLog = "$SoDir/bridge$BridgePort.log"     # no window: what it says, and why it ended, is kept here. The port stays last: Test-BridgeUp looks for it there
         $bp = Start-Process -FilePath 'wsl.exe' -WindowStyle Hidden -PassThru `
-            -ArgumentList @('-e', 'python3', "`"$bridgePy`"", $SoDir, '--log', $bridgeLog, '--slcan-tcp', "$BridgePort")
+            -ArgumentList (Get-BridgeArgs $bridgePy $SoDir $BridgePort)
         $bridgeEntry = New-PidEntry $bp
         Save-Pids $null $bridgeEntry
         $up = $false
         foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; if (Test-BridgeUp) { $up = $true; break }; if ($bp.HasExited) { break } }
-        if (-not $up) { Fail "The simulator bridge did not start. Try: wsl -e python3 $bridgePy $SoDir --slcan-tcp $BridgePort (its log: $bridgeLog in WSL)" }
+        if (-not $up) { Fail "The simulator bridge did not start. Try: wsl -e python3 $bridgePy $SoDir --slcan-tcp $BridgePort (its log: $SoDir/bridge$BridgePort.log in WSL)" }
     }
 }
 
