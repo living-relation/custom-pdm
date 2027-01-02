@@ -73,11 +73,11 @@ public class GrayhillKeypadDevice : IKeypadDevice
         CyclicSigs = new Dictionary<int, List<(DbcSignal Signal, Action<double> SetValue)>>();
 
         // Button States
-        CyclicSigs[0] = [];
+        CyclicSigs[(int)MessageId.ButtonState] = []; // custom-pdm: was 0, a CAN input made from it listened to the wrong message
         for (var i = 0; i < NumButtons; i++)
         {
             var button = Buttons[i]; // No cast needed - strongly typed!
-            CyclicSigs[0].Add((
+            CyclicSigs[(int)MessageId.ButtonState].Add((
                 new DbcSignal { Name = $"Button{i + 1}.State", StartBit = i, Length = 1},
                 val => button.State = val != 0
             ));

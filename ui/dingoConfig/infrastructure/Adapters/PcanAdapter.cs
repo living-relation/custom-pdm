@@ -143,6 +143,9 @@ public class PcanAdapter  : ICommsAdapter
         }
     }
 
+    // custom-pdm: a PDM talks 11-bit data only. A 29-bit message, a remote request or a note of the adapter itself (bus error) was read as one
+    public static bool IsData(MessageType type) => type == MessageType.Standard;
+
     private void OnMessageAvailable(object? sender, MessageAvailableEventArgs e)
     {
         if (_worker == null) return;
@@ -157,7 +160,7 @@ public class PcanAdapter  : ICommsAdapter
                 _rxStopwatch.Restart();
             }
 
-            if (msg.DLC <= 0) return;
+            if (msg.DLC <= 0 || !IsData(msg.MsgType)) return; // custom-pdm
 
             // Only copy the actual number of bytes specified by DLC, not the full 8-byte buffer
             // The length of the payload array is checked by receiving devices

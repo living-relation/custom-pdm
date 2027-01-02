@@ -70,6 +70,11 @@ public class DeviceManager(ILogger<DeviceManager> logger, ILoggerFactory loggerF
             int.TryParse(devParts[1], out typeId);
         }
 
+        // custom-pdm: a model of the other maker (type changed after the model was picked) made a keypad without keys
+        if (devType == "blinkkeypad" && model != "" && domain.Devices.Keypad.BlinkMarine.BlinkMarineModels.Lookup(model).numButtons == 0 ||
+            devType == "grayhillkeypad" && model != "" && domain.Devices.Keypad.Grayhill.GrayhillModels.Lookup(model) == 0)
+            throw new ArgumentException($"Pick the keypad model again: '{model}' is not one of this maker");
+
         IDevice device = devType switch
         {
             "fwd" => new FwDevice(name, baseId,

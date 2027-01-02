@@ -350,7 +350,7 @@ public class BlinkMarineKeypadDevice : IKeypadDevice
         else
         {
             IndicatorBrightness =
-                (int)DbcSignalCodec.ExtractSignalInt(data, startBit: 0, length: 8, factor: 1.58); //100% / 63 = 1.58
+                (int)DbcSignalCodec.ExtractSignalInt(data, startBit: 0, length: 8); // custom-pdm: 0 to 63 like the picture of the keypad (was made 100, then read as 63)
         }
 
         foreach (var button in Buttons)
@@ -359,7 +359,7 @@ public class BlinkMarineKeypadDevice : IKeypadDevice
 
     private void ParseBacklight(byte[] data)
     {
-        BacklightBrightness = DbcSignalCodec.ExtractSignalInt(data, startBit: 0, length: 1) > 0 ? 100 : 0;
+        BacklightBrightness = (int)DbcSignalCodec.ExtractSignalInt(data, startBit: 0, length: 8); // custom-pdm: 0 to 63; one bit of it was read, every even value was dark
     }
 
     private void ParseDialState(byte[] data, int index)
@@ -400,7 +400,8 @@ public class BlinkMarineKeypadDevice : IKeypadDevice
             input.Voltage = DbcSignalCodec.ExtractSignal(
                 data,
                 startBit: startBit,
-                length: 16);
+                length: 16,
+                factor: 0.01); // custom-pdm: as it is sent (firmware CheckMsgBlinkMarine); 2.5 V was shown as 250 V
         }
     }
 
@@ -443,7 +444,7 @@ public class BlinkMarineKeypadDevice : IKeypadDevice
         var id = (int)MessageId.DialState1;
         if (index == 1) id = (int)MessageId.DialState2;
 
-        return new CanFrame(id, 8, data);
+        return new CanFrame(id + BaseId, 8, data); // custom-pdm: no board heard a simulated dial
     }
 
     private CanFrame BuildAnalogInput()

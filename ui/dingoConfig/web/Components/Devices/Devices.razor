@@ -389,6 +389,7 @@
     private void OnDeviceTypeChanged(string deviceType)
     {
         _newDeviceType = deviceType;
+        _newDeviceModel = string.Empty; // custom-pdm: the model belongs to the type
 
         FwDeviceDef? fwDevDef = null;
         int defaultId;
