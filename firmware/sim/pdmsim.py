@@ -109,9 +109,10 @@ class Board:
     def _mcu_reset(s):
         """The MCU reset itself (software reset or watchdog): start the firmware again from the moment it happened."""
         f = s.L.sim_flags(); at = s.t0 + s.L.sim_halt_at(); kind = 'watchdog' if f & 16 else 'software'
-        fram, opt = s.fram(), s.L.sim_opt_get()
+        fram, opt, bus = s.fram(), s.L.sim_opt_get(), s.L.sim_i2c_state() & 0xFF
         s.resets.append((at, kind)); s.t0 = at
         s._load(fram, opt, RSTF_IWDG if kind == 'watchdog' else RSTF_SFT)
+        s.L.sim_i2c_stuck(bus)                              # the chips on the I2C bus are not reset with the MCU
     # --- environment
     def set_vbat(s, v):
         s.vbat = v; s.L.sim_set_env(v, s.board_c, s.die_c)

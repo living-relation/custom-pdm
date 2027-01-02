@@ -214,10 +214,14 @@ static uint32_t badWrites = 0, floatReads = 0; static ioline_t lastBadWrite = 0,
 // Edge log for pin-level timing (sim_watch_pins / sim_edges): every change of a watched output line, in us
 struct EdgeRec { uint64_t t; int idx; int level; };
 static std::vector<ioline_t> watchLines; static std::vector<EdgeRec> edgeLog;
+// I2C1 bus (PB6 SCL, PB7 SDA) at line level: a chip cut off in the middle of a byte (the MCU was reset, the chips were
+// not) keeps SDA low until SCL has run that byte out (NXP UM10204 3.1.16). i2cStuck = SCL pulses it still needs.
+static int i2cStuck = 0; static uint32_t i2cPulses = 0;
 static void wr(ioline_t l, int v)
 {
-    Pin &p = pin(l); if (p.mode != 1) { badWrites++; lastBadWrite = l; }
+    Pin &p = pin(l); if (p.mode != 1 && l != LINE_I2C1_SCL && l != LINE_I2C1_SDA) { badWrites++; lastBadWrite = l; }   // I2C: ODR is set before the mode
     int before = p.odr; p.odr = v ? 1 : 0;
+    if (l == LINE_I2C1_SCL && p.mode == 1 && !before && p.odr) { i2cPulses++; if (i2cStuck > 0) i2cStuck--; }
     if (before != p.odr && edgeLog.size() < 1000000)
         for (size_t i = 0; i < watchLines.size(); i++) if (watchLines[i] == l) edgeLog.push_back({nowUs, (int)i, p.odr});
 }
@@ -228,6 +232,8 @@ void palWriteLine(ioline_t l, int v) { wr(l, v); }
 static int level(ioline_t l, bool count)
 {
     Pin &p = pin(l);
+    if (l == LINE_I2C1_SDA && i2cStuck) return 0;            // open drain: the chip wins
+    if ((l == LINE_I2C1_SDA || l == LINE_I2C1_SCL) && p.mode != 1) return 1;   // R12 / R13 10k to +3V3
     if (p.mode == 1) return p.odr;
     if (p.relAt)                                            // released from output low: 10 nF charging from 0 V
     {
@@ -248,6 +254,8 @@ bool palReadLine(ioline_t l) { return level(l, true); }
 void palSetLineMode(ioline_t l, uint32_t mode)
 {
     Pin &p = pin(l);
+    if ((mode & 3) == 2) { p.mode = 2; p.af = (mode >> 7) & 15; p.pupd = 0; return; }
+    if (mode == PAL_MODE_OUTPUT_OPENDRAIN) { p.mode = 1; p.pupd = 0; return; }
     if (mode == PAL_MODE_OUTPUT_PUSHPULL) { p.mode = 1; p.pupd = 0; return; } // sleep entry: CAN TX as GPIO, recessive
     if (p.mode == 1 && p.odr == 0) p.relAt = nowUs + polledUs;
     p.mode = 0; p.pupd = mode == PAL_MODE_INPUT_PULLUP ? 1 : mode == PAL_MODE_INPUT_PULLDOWN ? 2 : 0;
@@ -478,13 +486,48 @@ static void adcRefresh()
 void adcStartConversion(ADCDriver *, const ADCConversionGroup *g, adcsample_t *samples, size_t) { adcGrp = g; adcBuf = samples; adcRefresh(); }
 
 //================================================================== device stubs (class level)
-msg_t i2cStart(I2CDriver *, const I2CConfig *) { return MSG_OK; }
+// I2C driver as ChibiOS I2Cv1 (hal_i2c_lld.c): a transfer first waits for the BUSY flag, 50 ms (STM32_I2C_BUSY_TIMEOUT), then
+// returns MSG_TIMEOUT with no error flag set and leaves the driver I2C_LOCKED until it is restarted (hal_i2c.c).
+static int i2cBusyOnce = 0;                                  // the next n transfers find the bus busy (a disturbance)
+msg_t i2cStart(I2CDriver *d, const I2CConfig *) { d->state = I2C_READY; return MSG_OK; }
+void i2cStop(I2CDriver *d) { d->state = I2C_STOP; }
+void i2cAcquireBus(I2CDriver *) {}
+void i2cReleaseBus(I2CDriver *) {}
+static bool i2cTransfer()
+{
+    const bool af = pin(LINE_I2C1_SCL).mode == 2 && pin(LINE_I2C1_SDA).mode == 2;
+    if (i2cStuck || i2cBusyOnce || !af || I2CD1.state != I2C_READY)
+    {
+        if (i2cBusyOnce) i2cBusyOnce--;
+        if (cur) chThdSleepMilliseconds(50);
+        I2CD1.state = I2C_LOCKED; return false;
+    }
+    return true;
+}
 static uint8_t framMem[32768]; static uint32_t framSize = 32768; static uint32_t framWrites = 0; static bool framInit = false;
+static int framFlip = 0; static uint32_t framFlipBit = 0;    // the next n reads come back with this bit wrong (noise on SDA; I2C has no check)
+static uint64_t framLowUntil = 0;                            // +3V3 under the FRAM's 3.0 V until then: reads return 0xFF, writes are lost
 static void framEnsure() { if (!framInit) { memset(framMem, 0xFF, sizeof(framMem)); framInit = true; } }
 bool MB85RC::CheckId() { return true; }
 bool MB85RC::GetId(uint16_t *m, uint16_t *p) { *m = MB85RC_MANUF_ID; *p = MB85RC_PROD_ID; return true; }
-bool MB85RC::Read(uint16_t a, uint8_t *d, uint16_t n) { framEnsure(); for (uint32_t i = 0; i < n; i++) d[i] = framMem[(a + i) % framSize]; return true; }
-bool MB85RC::Write(uint16_t a, uint8_t *d, uint16_t n) { framEnsure(); framWrites++; for (uint32_t i = 0; i < n; i++) framMem[(a + i) % framSize] = d[i]; return true; }
+bool MB85RC::Read(uint16_t a, uint8_t *d, uint16_t n)
+{
+    framEnsure(); lastErrors = 0; if (!i2cTransfer()) return false;
+    for (uint32_t i = 0; i < n; i++) d[i] = nowUs < framLowUntil ? 0xFF : framMem[(a + i) % framSize];
+    if (framFlip && n > framFlipBit / 8) { framFlip--; d[framFlipBit / 8] ^= 1 << (framFlipBit % 8); }
+    return true;
+}
+bool MB85RC::Write(uint16_t a, uint8_t *d, uint16_t n)
+{
+    framEnsure(); lastErrors = 0; if (!i2cTransfer()) return false;
+    framWrites++; if (nowUs >= framLowUntil) for (uint32_t i = 0; i < n; i++) framMem[(a + i) % framSize] = d[i];
+    return true;
+}
+API void sim_i2c_stuck(int pulses) { i2cStuck = pulses; i2cPulses = 0; }
+API void sim_i2c_busy(int n) { i2cBusyOnce = n; }
+API int sim_i2c_state() { return i2cStuck | ((int)I2CD1.state << 8) | ((int)i2cPulses << 16); }
+API void sim_fram_flip(int reads, uint32_t bit) { framFlip = reads; framFlipBit = bit; }
+API void sim_fram_low_until(uint64_t us) { framLowUntil = us; }
 static float boardTempC = 30.0f;
 // MCP9808 (Microchip DS25095A) at register-behaviour level: Init writes the config with SHDN = 0 (continuous);
 // the ambient register keeps the value from before a shutdown until the first new conversion, tCONV 30 ms typ at
@@ -496,6 +539,8 @@ bool MCP9808::Init(float, float) { mcpShutdown = 0; mcpAlertOn = 1; mcpFreshAt =
 bool MCP9808::ReadTemp(float *t)
 {
     mcpReads++;
+    if (I2CD1.state == I2C_LOCKED) I2cBusRestart();          // as hardware/mcp9808.cpp ReadTemp
+    if (!i2cTransfer()) { mcpFailed++; return false; }
     if (mcpFail) { if (mcpFail > 0) mcpFail--; mcpFailed++; return false; }
     bool held = !std::isnan(mcpHeld) && (mcpShutdown || nowUs < mcpFreshAt);
     *t = held ? mcpHeld : boardTempC; return true;

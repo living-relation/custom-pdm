@@ -108,6 +108,9 @@ msg_t chThdWait(thread_t *t);
 #define PAL_MODE_INPUT_PULLUP 0x20U
 #define PAL_MODE_INPUT_PULLDOWN 0x40U
 #define PAL_MODE_OUTPUT_PUSHPULL 0x01U
+#define PAL_MODE_OUTPUT_OPENDRAIN 0x05U
+#define PAL_MODE_ALTERNATE(n) (0x02U | ((n) << 7))
+#define PAL_STM32_OTYPE_OPENDRAIN 0x04U
 typedef void (*palcallback_t)(void *arg);
 #define PAL_EVENT_MODE_BOTH_EDGES 3U
 #define PAL_STM32_PUPDR_FLOATING 0x00U
@@ -230,8 +233,12 @@ void adcSTM32EnableTSVREFE();
 #define OPMODE_I2C 1
 #define FAST_DUTY_CYCLE_2 2
 struct I2CConfig { int op_mode; uint32_t clock_speed; int duty_cycle; };
-struct I2CDriver { int dummy; };
+typedef enum { I2C_UNINIT = 0, I2C_STOP = 1, I2C_READY = 2, I2C_ACTIVE_TX = 3, I2C_ACTIVE_RX = 4, I2C_LOCKED = 5 } i2cstate_t;
+struct I2CDriver { i2cstate_t state; };
 extern I2CDriver I2CD1;
 msg_t i2cStart(I2CDriver *d, const I2CConfig *cfg);
+void i2cStop(I2CDriver *d);
+void i2cAcquireBus(I2CDriver *d);
+void i2cReleaseBus(I2CDriver *d);
 
 #include "board.h"

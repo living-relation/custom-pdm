@@ -248,7 +248,9 @@ void InitDevice()
 
     InitVarMap(); // Set val pointers
 
-    #if HAS_I2C1
+    #if HAS_I2C1 && MCU_SAFETY
+    I2cBusRestart(); // custom-pdm: a chip may still hold the bus from before the reset; a dead bus shows in InitConfig
+    #elif HAS_I2C1
     if (i2cStart(&I2CD1, &i2cConfig) != HAL_RET_SUCCESS)
         Error::SetFatalError(FatalErrorType::ErrI2C, MsgSrc::Init);
     #endif

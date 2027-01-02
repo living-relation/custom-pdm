@@ -3,6 +3,7 @@
 #include "crc.h"
 #include "param_protocol.h"
 #include "config_ext.h"
+#include "safety.h"
 
 //Try to read config from internal flash first
 //If it fails, try external memory
@@ -110,7 +111,25 @@ void InitConfig()
     eflStart(&EFLD1, NULL);
     #endif
 
+    #if MCU_SAFETY
+    // custom-pdm: a single bad read used to overwrite the saved settings with the factory ones. Read again first; a FRAM
+    // that never answers is an error (the watchdog starts the board again), never a reason to overwrite it.
+    bool bRead = ReadConfig();
+    for (uint8_t i = 1; i < SAFETY_CONFIG_READS && !bRead; i++)
+    {
+        if (bConfigBusError)
+            I2cBusRestart();
+        McuWdgRefresh();
+        chThdSleepMilliseconds(SAFETY_CONFIG_WAIT_MS << (i - 1));
+        bRead = ReadConfig();
+    }
+    McuWdgRefresh();
+    if (!bRead && bConfigBusError)
+        Error::SetFatalError(FatalErrorType::ErrFRAM, MsgSrc::Config);
+    if (!bRead)
+    #else
     if (!ReadConfig())
+    #endif
     {
         SetAllDefaultParams();
         if (!WriteConfig())

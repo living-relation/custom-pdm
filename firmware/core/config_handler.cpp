@@ -217,6 +217,9 @@ void ApplyConfig(uint16_t nIndex)
             int8_t pri = stConfig.stOutput[i].nPrimaryOutput;
 
             if (pri == -1)                                           continue; // unpaired
+            #if PRO_FEATURES
+            if (pri < 0)                                             continue; // custom-pdm: 128-255 wrap to negative: was a write outside pf[]
+            #endif
             if (pri == i)                                            continue; // self-pair
             if (pri >= NUM_OUTPUTS)                                  continue; // out of range
             if (stConfig.stOutput[pri].nPrimaryOutput != -1)         continue; // primary is itself a follower (no chains)

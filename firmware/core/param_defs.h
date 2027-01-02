@@ -3,6 +3,13 @@
 #include "config.h"
 #include "param_registry.h"
 
+// custom-pdm: a pair partner is an output (stock range: VAR_MAP_SIZE - 1, which does not fit the int8 it is kept in)
+#if PRO_FEATURES
+#define PAIR_PRIMARY_MAX (NUM_OUTPUTS - 1)
+#else
+#define PAIR_PRIMARY_MAX (VAR_MAP_SIZE - 1)
+#endif
+
 // custom-pdm: a board may set its own factory defaults in port.h
 #ifndef DEFAULT_CAN_BITRATE
 #define DEFAULT_CAN_BITRATE CanBitrate::Bitrate_500K
@@ -225,7 +232,7 @@
     {0x1000 + (i), 14, &stConfig.stOutput[i].stPwm.nSoftStartRampTime,   &stConfigTemp.stOutput[i].stPwm.nSoftStartRampTime,   ParamType::UInt16, 0, 0, 10000}, \
     {0x1000 + (i), 15, &stConfig.stOutput[i].stPwm.nDutyCycleInputDenom, &stConfigTemp.stOutput[i].stPwm.nDutyCycleInputDenom, ParamType::UInt16, 100, 1, 5000}, \
     {0x1000 + (i), 16, &stConfig.stOutput[i].stPwm.nMinDutyCycle,        &stConfigTemp.stOutput[i].stPwm.nMinDutyCycle,        ParamType::UInt16, 0, 0, 100}, \
-    {0x1000 + (i), 17, &stConfig.stOutput[i].nPrimaryOutput,             &stConfigTemp.stOutput[i].nPrimaryOutput,             ParamType::Int8,  I8(-1), I8(-1), VAR_MAP_SIZE - 1}
+    {0x1000 + (i), 17, &stConfig.stOutput[i].nPrimaryOutput,             &stConfigTemp.stOutput[i].nPrimaryOutput,             ParamType::Int8,  I8(-1), I8(-1), PAIR_PRIMARY_MAX}
 #endif
 
 //=============================================================================

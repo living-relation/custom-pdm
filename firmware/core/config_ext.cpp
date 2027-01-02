@@ -3,14 +3,22 @@
 #include "crc.h"
 #include "param_protocol.h"
 #include "hardware/mb85rc.h"
+#include "safety.h"
 
 #if HAS_EXT_MEMORY
 MB85RC fram(EXT_MEMORY_I2C, MB85RC_I2CADDR_DEFAULT);
 #endif
 
+#if MCU_SAFETY
+bool bConfigBusError;
+#endif
+
 bool ReadConfigExt()
 {
     #if HAS_EXT_MEMORY
+    #if MCU_SAFETY
+    bConfigBusError = true; // custom-pdm: until both reads were answered
+    #endif
     // Read config
     if(!fram.Read(0x0, (uint8_t*)&stConfig, sizeof(stConfig))) {
         return false;
@@ -18,6 +26,9 @@ bool ReadConfigExt()
     
     // Check version number
     if(stConfig.stDevice.nConfigVersion != CONFIG_VERSION) {
+        #if MCU_SAFETY
+        bConfigBusError = false;
+        #endif
         return false;
     }
     
@@ -27,6 +38,10 @@ bool ReadConfigExt()
         return false;
     }
     
+    #if MCU_SAFETY
+    bConfigBusError = false;
+    #endif
+
     // Calculate CRC of the data we just read
     uint32_t calculatedCrc = CalculateCRC32(&stConfig, sizeof(stConfig), 0xFFFFFFFF);
     

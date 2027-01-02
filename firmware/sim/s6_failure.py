@@ -1,0 +1,108 @@
+"""S6: pushed until it fails (Dan, 2027-01-01: "Run exhaustive simulations to failure to find real board design problems").
+Board A and board B, real firmware logic (host sim), with the disturbances a car really makes:
+
+ C. the settings memory (FRAM) and its I2C bus. I2C has no error check and the chips are not reset with the MCU:
+    C1 one bit read wrong at start-up        C2 the bus busy once at start-up (no error flag, ChibiOS I2Cv1)
+    C3 a chip cut off in mid-byte holds the data line low after an MCU reset, for every number of bits left (1-9)
+    C4 the same while running (temperature reading)   C5 +3V3 still under the FRAM's 3.0 V when it is read
+    C6 settings really damaged: factory settings, as before
+ P. settings that must be refused: P1 NaN in every number setting (a NaN current limit never trips), P2 a pair partner
+    that is not an output
+ F. random settings, random CAN frames, random wires and shorts: no crash, no watchdog reset, no blocked thread
+
+Ground truth: the board answers with the settings it had (read back over CAN), its FRAM image, its output pins.
+usage: python3 firmware/sim/s6_failure.py <sim out dir> [--fuzz rounds] [--seed n]     (exit 1 on any FAIL)
+Memory errors: build with SAN=1 (sim/build.sh), then run this file with libasan / libubsan preloaded (build.sh prints how)."""
+import ctypes, random, struct, sys
+import pdmsim as ps
+
+SO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else '/tmp/simout'
+opt = lambda k, d: int(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
+res = []
+def check(name, ok, detail=''):
+    res.append((name, bool(ok))); print(('PASS ' if ok else 'FAIL ') + name + (' : ' + str(detail) if detail != '' else ''), flush=True)
+
+MODELS = {'A': ps.BOARD_A, 'B': ps.BOARD_B}
+LIMIT = 6.5                                                 # A, OUT1: not a factory value
+
+def configured(which):
+    """FRAM image of a board with the user's own settings: OUT1 on all the time, limit 6.5 A."""
+    m = MODELS[which]; bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, which, SO); bus.add(tool, b); bus.run_for(1200); base = m['base'][1]
+    for sub, v in ((0, 1), (1, 1), (2, ps.f32(LIMIT))): tool.write(base, 0x1000, sub, v)
+    assert tool.burn(base); return b.fram()
+
+def boot(which, fram, prepare, ms=6000):
+    """Start a board on that FRAM image, prepare(board) before the firmware runs. -> what a user sees after ms."""
+    m = MODELS[which]; bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, which, SO, fram=fram); bus.add(tool, b); prepare(b)
+    bus.run_for(ms); base = m['base'][1]; v = tool.read(base, 0x1000, 2)
+    return dict(alive=v is not None, limit=None if v is None else round(struct.unpack('<f', struct.pack('<I', v))[0], 2),
+                out1=b.level(m['outputs'][0][0]), kept=b.fram() == fram, resets=len(b.resets), board=b, bus=bus, tool=tool)
+
+def good(r): return r['alive'] and r['limit'] == LIMIT and r['out1'] == 1 and r['kept']
+def tell(r): return {k: r[k] for k in ('alive', 'limit', 'out1', 'kept', 'resets')}
+
+def flip(b, n, bit): b.L.sim_fram_flip(ctypes.c_int(n), ctypes.c_uint32(bit))
+def stuck(b, n): b.L.sim_i2c_stuck(ctypes.c_int(n))
+def busy(b, n): b.L.sim_i2c_busy(ctypes.c_int(n))
+
+rnd = random.Random(opt('--seed', 20270101))
+for w in MODELS:
+    img = configured(w)
+    nbits = ps.Board(MODELS[w], w, SO).counters()['config_bytes'] * 8
+    r = boot(w, img, lambda b: None); check(f'{w} C0 normal start keeps the settings', good(r), tell(r))
+    bad = []
+    for bit in [rnd.randrange(nbits) for _ in range(40)]:
+        r = boot(w, img, lambda b: flip(b, 1, bit))
+        if not good(r): bad.append((bit, tell(r)))
+    check(f'{w} C1 one bit read wrong at start-up (40 places): settings kept', not bad, f'{len(bad)} of 40 lost, e.g. {bad[0]}' if bad else '40 of 40')
+    r = boot(w, img, lambda b: busy(b, 1)); check(f'{w} C2 bus busy once at start-up: settings kept', good(r), tell(r))
+    bad = []
+    for n in range(1, 10):
+        r = boot(w, img, lambda b: stuck(b, n))
+        if not good(r): bad.append((n, tell(r)))
+    check(f'{w} C3 a chip holds the bus after a reset, 1-9 bits left: the board starts', not bad, f'{len(bad)} of 9 dead, e.g. {bad[0]}' if bad else '9 of 9')
+    r = boot(w, img, lambda b: None); b = r['board']; stuck(b, 5); r['bus'].run_for(1500); b.set_temp(61.0); r['bus'].run_for(1500)
+    st = ps.Status(MODELS[w]['base'][1]); r['bus'].watch.append(st.feed); r['bus'].run_for(300)
+    check(f'{w} C4 a chip holds the bus while running: temperature readings come back', st.board_temp_x10() == 610, st.board_temp_x10())
+    r = boot(w, img, lambda b: b.L.sim_fram_low_until(ctypes.c_uint64(540000)))
+    check(f'{w} C5 +3V3 reaches the FRAM minimum 40 ms after the first read: settings kept', good(r), tell(r))
+    worn = bytearray(img); worn[100] ^= 0xFF; r = boot(w, bytes(worn), lambda b: None, ms=8000)
+    check(f'{w} C6 settings really damaged: factory settings, board answers', r['alive'] and r['limit'] != LIMIT and r['out1'] == 0, tell(r))
+
+    # ---------------------------------------------------------------- P: settings that must be refused
+    m = MODELS[w]; bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO, fram=img); bus.add(tool, b); bus.run_for(1200); base = m['base'][1]
+    params = [(i, s) for i, s, v in tool.read_all(base)[0]]
+    taken = []
+    for (i, s) in [(0x1000, 2), (0x1000, 3), (0x7D00, 2), (0x1500, 3), (0x1300, 8)]:
+        if (i, s) in params and tool.write(base, i, s, 0x7FC00000) is not None:
+            v = tool.read(base, i, s)
+            if v == 0x7FC00000: taken.append((hex(i), s))
+    check(f'{w} P1 not-a-number is refused as a limit', (hex(0x1000), 2) not in taken and (hex(0x1000), 3) not in taken, taken)
+    b.set_load(0, 0.1); bus.run_for(1000)
+    check(f'{w} P1 a short on OUT1 still trips after that', b.level(m['outputs'][0][0]) == 0 or any(True for _ in [0] if b.L.sim_out_state(0) != 1), b.L.sim_out_state(0))
+    bad = [v for v in (8, 9, 100, 127, 128, 200, 255, 300) if tool.write(base, 0x1001, 17, v) is not None]
+    check(f'{w} P2 a pair partner that is not an output is refused', not bad, bad)
+    check(f'{w} P2 every real partner and "none" is still taken', all(tool.write(base, 0x1001, 17, v) is not None for v in (0, 2, 7, 0xFFFFFFFF)))
+
+    # ---------------------------------------------------------------- F: fuzz
+    rounds = opt('--fuzz', 60); bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO); bus.add(tool, b); bus.run_for(1200)
+    fatal = 0
+    def rv():
+        k = rnd.random()
+        if k < .25: return rnd.choice([0, 1, 2, 0xFF, 0xFFFF, 0xFFFFFFFF, 0x7FC00000, 0x7F800000, 0xFF800000, 0x80000000, 0x7FFFFFFF])
+        return rnd.randrange(0, 64) if k < .6 else rnd.randrange(0, 700) if k < .8 else ps.f32(rnd.uniform(-100, 100)) if k < .9 else rnd.getrandbits(32)
+    for _ in range(rounds):
+        for _ in range(150):
+            i, s = rnd.choice(params)
+            if i: tool.send(base + 1, bytes([ps.CMD['Write'], i & 255, i >> 8, s]) + struct.pack('<I', rv()))
+        for _ in range(150):
+            ext = rnd.random() < .3; i = rnd.getrandbits(29) if ext else rnd.choice([rnd.getrandbits(11), base + rnd.randrange(2, 34)])
+            if ext or not base - 1 <= i <= base + 1: tool.q.append(ps.Frame(i, bytes(rnd.getrandbits(8) for _ in range(8)), int(ext), rnd.randrange(0, 9), 'x'))
+        for i in range(len(m['inputs'])): b.set_input(i, rnd.choice(['open', 'gnd', '12v']))
+        for o in range(8): b.set_load(o, rnd.choice([0, 0.1, 1, 5, 50]), rnd.random() < .1)
+        bus.run_for(rnd.choice([50, 500, 3000])); fatal += b.flags()['fatal']
+    check(f'{w} F random settings, frames, wires and shorts ({rounds} rounds, {bus.now / 1e6:.0f} s): no crash, no reset', not fatal and not b.resets,
+          f'fatal {fatal}, resets {b.resets[:3]}, longest watchdog gap {b.wdg()["max_gap_us"] / 1000:.0f} ms')
+
+bad = [n for n, ok in res if not ok]
+print(f'{len(res) - len(bad)} of {len(res)} PASS'); sys.exit(1 if bad else 0)
