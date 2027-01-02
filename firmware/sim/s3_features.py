@@ -948,6 +948,18 @@ r.b.set_analog(3.0); now_('analog switch on', v.an_sw(), 1); r.W(0x2200, 0, 0); 
 r.W(0x2200, 0, 1); now_('analog input on again', v.an_sw(), 1)
 check('settings of an input changed while its switch stands still: on / off, invert, latching, analog switch; the value follows at once', not bad, bad)
 
+# Grayhill keypads (20 keys and 6 keys): keys 180h + ID in bytes 0-2; LEDs 200h + ID, three per key in a row; brightness 300h + ID (keys, back light).
+r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); last = {}; kp.on_rx = lambda f: last.__setitem__(f.id, bytes(f.data)); got = []
+for model, k_ in ((24, 19), (20, 5)):
+    for sub, val in [(1, NODE), (4, model), (5, 40), (6, 10), (9, 50), (10, 20), (8, v.can(0)), (0, 1)]: r.W(0x3000, sub, val)
+    for sub, val in [(1, MOMENTARY), (2, 5), (7, v.kp_btn(0, k_)), (6, 2), (11, v.can(1)), (0, 1)]: r.W(0x3100 + k_, sub, val)
+    output(r, 0, v.kp_btn(0, k_)); switch(r, 0); switch(r, 1); r.run(300)
+    def leds(): r.run(300); return int.from_bytes(last[0x200 + NODE], 'little') >> (3 * k_)
+    got.append((r.pin(0), leds(), last[0x300 + NODE][:2])); kp.send(0x180 + NODE, (1 << k_).to_bytes(8, 'little')); got.append((lambda l: (r.pin(0), l))(leds()))
+    r.sw(0, 1); r.sw(1, 1); got.append((leds(), last[0x300 + NODE][:2])); kp.send(0x180 + NODE, bytes(8)); r.sw(0, 0); r.sw(1, 0); r.run(60); got.append(r.pin(0))
+want = [(0, 0, bytes([50, 40])), (1, 5), (2, bytes([20, 10])), 0]
+check('Grayhill keypads, 20 and 6 keys: the last key works, its three LEDs follow its value and its fault, dimmed and full brightness', got == want * 2, got)
+
 # A remote frame (ID and length, no data: a question for that message) leaves the chip's data registers as the last message left them.
 r = Rig(); v = r.v; r.ecu.timers.clear(); r.ecu.q.clear(); canin(r, 0, 0x4F5, 0, length=8, op=GT, operand=5.0); r.W(0x0000, 3, 0); got = []
 for fr in (ps.Frame(0x4F5, bytes([2] * 8)), ps.Frame(0x123, bytes([99] * 8)), ps.Frame(0x4F5, bytes(8), ide=2)): r.ecu.q.append(fr); r.run(50); got.append(r.var(v.canval(0)))
