@@ -4,12 +4,11 @@ using domain.Enums;
 
 namespace application.Services;
 
-// custom-pdm uifix2 (2026-11-23): the /pdm Output test (domain/CustomPdm/PdmOutputTest.cs) with its clock. A singleton
-// with its own 10 Hz timer, so a test ends and its values go back also when the browser tab is closed. While a test
-// runs or its values are not back yet, PdmOps refuses Read All / Write All / Burn (PdmOps.Hold): a Burn would keep
-// "always on", a Read All would copy it into the PC. Adapter disconnect (CommsAdapterManager.BeforeDisconnect) and app
-// close (ApplicationStopping) call StopNow: the old values are sent before the adapter goes, and sent again when the
-// board is next seen (an adapter that was already gone did not carry them).
+// custom-pdm uifix2 (2026-11-23), new way 2027-01-02: the /pdm Output test (domain/CustomPdm/PdmOutputTest.cs) with the
+// clock of the page. The board ends the test itself; this side only shows it, stops it early and says when the board did
+// not answer. A singleton with its own 10 Hz timer, so it goes on when the browser tab is closed. While a test runs,
+// PdmOps refuses Read All / Write All / Burn (PdmOps.Hold). Adapter disconnect (CommsAdapterManager.BeforeDisconnect) and
+// app close (ApplicationStopping) call StopNow.
 public sealed class PdmOutputTestRun
 {
     public required string Label { get; init; }
@@ -17,7 +16,6 @@ public sealed class PdmOutputTestRun
     public required int Number { get; init; }
     public required FwDevice Dev { get; init; }
     public required int Index { get; init; }              // board output, 0-based
-    public required PdmOutputTestSaved Saved { get; init; }
     public required DateTime Started { get; init; }
     public DateTime Until { get; set; }
     public DateTime? Ended { get; set; }
@@ -26,8 +24,7 @@ public sealed class PdmOutputTestRun
     public double PeakA { get; set; }
     public OutState LastState { get; set; }
     public string Why { get; set; } = "";                 // why it ended
-    public DateTime? SentAt { get; set; }                 // the restore frames went out
-    public bool SendAgain { get; set; }                   // sent while the adapter was going: send once more when back
+    public DateTime? SentAt { get; set; }                 // the last Stop went out
 }
 
 public sealed class PdmOutputTestService : IDisposable
@@ -40,11 +37,11 @@ public sealed class PdmOutputTestService : IDisposable
 
     public Func<bool> AdapterConnected { get; set; } = () => true;
     public bool AutoTick { get; set; } = true;                               // false in tests: they call Tick
-    public TimeSpan Settle { get; set; } = TimeSpan.FromMilliseconds(300);   // after the restore: the board's replies
-    public TimeSpan Resend { get; set; } = TimeSpan.FromSeconds(1);          // restore not confirmed: send again
+    public TimeSpan Settle { get; set; } = TimeSpan.FromMilliseconds(300);   // after the end: the last status messages
+    public TimeSpan Resend { get; set; } = TimeSpan.FromSeconds(1);          // no answer: Stop is sent again / the test never began
     public Action<TimeSpan> Wait { get; set; } = Thread.Sleep;              // StopNow: let the frames go out
 
-    public PdmOutputTestRun? Active { get; private set; }   // on now, or its values not back yet
+    public PdmOutputTestRun? Active { get; private set; }   // on now, or its end not sure yet
     public PdmOutputTestRun? Last { get; private set; }
 
     public PdmOutputTestService(DeviceManager mgr, PdmOpsService pdm, Func<FwDevice, bool>? isConnected = null)
@@ -62,9 +59,9 @@ public sealed class PdmOutputTestService : IDisposable
         return r?.State switch
         {
             PdmOutputTestState.On => $"Output test running on {r.Label}: wait until it ends, or press Stop.",
-            PdmOutputTestState.Restoring => $"Output test of {r.Label}: its own settings are not back on {r.Role} yet ({r.Why}); " +
-                                            "they are sent as soon as the board is there. A power cycle also brings them back (nothing was burned).",
-            PdmOutputTestState.Settling => $"Output test of {r.Label}: putting its settings back.",
+            PdmOutputTestState.Stopping => $"Output test of {r.Label}: {r.Role} has not confirmed the stop yet ({r.Why}). " +
+                                           "The board ends the test itself when its time is up.",
+            PdmOutputTestState.Settling => $"Output test of {r.Label}: done.",
             _ => null
         };
     }
@@ -96,12 +93,13 @@ public sealed class PdmOutputTestService : IDisposable
             var run = new PdmOutputTestRun
             {
                 Label = PdmFaults.OutputLabel(row), Role = row.Board, Number = number, Dev = row.Device, Index = row.BoardOutput - 1,
-                Saved = new PdmOutputTestSaved(row.Output.Enabled, row.Output.Input), Started = t,
+                Started = t,
                 Until = t + TimeSpan.FromSeconds(PdmOutputTest.Seconds(seconds))
             };
             Active = run;
             Last = run;
-            _mgr.SendCustomPdmFrames(PdmOutputTest.OnFrames(run.Dev, run.Index).ToList());
+            run.Dev.CustomPdm!.TestReply = null;
+            _mgr.SendCustomPdmFrames([PdmOutputTest.Frame(run.Dev, run.Index, (int)(run.Until - t).TotalMilliseconds)]);
             if (AutoTick) _timer ??= new Timer(_ => SafeTick(), null, 100, 100);
             return null;
         }
@@ -138,77 +136,54 @@ public sealed class PdmOutputTestService : IDisposable
                 var o = r.Dev.Outputs[r.Index];
                 (r.LastA, r.LastState) = (o.Current, o.State);
                 r.PeakA = Math.Max(r.PeakA, o.Current);
-                Pin(r);
+                var answer = r.Dev.CustomPdm?.TestReply;
                 if (!AdapterConnected()) End(r, t, "the CAN adapter went away");
                 else if (!_isConnected(r.Dev)) End(r, t, $"{r.Role} went offline");
+                else if (answer is { Taken: false } || (answer == null && t - r.Started >= Resend))
+                    End(r, t, $"{r.Role} did not take the test: is its firmware older than this tool?");
                 else if (t >= r.Until) End(r, t, "time up");
             }
-            else if (r.State == PdmOutputTestState.Restoring && (r.SentAt == null || t - r.SentAt >= Resend || r.SendAgain))
-                Send(r, t);
-            else if (r.State == PdmOutputTestState.Settling)
+            else if (r.State == PdmOutputTestState.Stopping)
             {
-                Pin(r);
-                if (t - r.SentAt >= Settle)
-                {
-                    r.State = PdmOutputTestState.Done;
-                    Active = null;
-                }
+                // confirmed, or the time of the test is over anyway (the board counts it too; 1 s for its start and the clocks)
+                if (r.Dev.CustomPdm?.TestReply != null || t >= r.Until + TimeSpan.FromSeconds(1)) (r.State, r.SentAt) = (PdmOutputTestState.Settling, t);
+                else if (r.SentAt == null || t - r.SentAt >= Resend) Send(r, t);
+            }
+            else if (r.State == PdmOutputTestState.Settling && t - r.SentAt >= Settle)
+            {
+                r.State = PdmOutputTestState.Done;
+                Active = null;
             }
         }
-    }
-
-    // The board's reply to each test write sets the PC value to it (stock ParamProtocol): the PC keeps the saved
-    // values, so the page, the trigger texts and a later Write All never see the test values.
-    private static void Pin(PdmOutputTestRun r)
-    {
-        var o = r.Dev.Outputs[r.Index];
-        (o.Enabled, o.Input) = (r.Saved.Enabled, r.Saved.Input);
     }
 
     private void End(PdmOutputTestRun r, DateTime t, string why)
     {
         r.Ended = t;
         r.Why = why;
-        r.State = PdmOutputTestState.Restoring;
+        r.State = PdmOutputTestState.Stopping;
+        r.Dev.CustomPdm!.TestReply = null;   // the answer to the start is no answer to the stop
         Send(r, t);
     }
 
     private void Send(PdmOutputTestRun r, DateTime t)
     {
-        Pin(r);
         if (!AdapterConnected()) return;
-        var reached = _isConnected(r.Dev) && !r.SendAgain;
-        _mgr.SendCustomPdmFrames(PdmOutputTest.RestoreFrames(r.Dev, r.Index, r.Saved).ToList());
+        r.Dev.CustomPdm!.TestReply = null;
+        _mgr.SendCustomPdmFrames([PdmOutputTest.Frame(r.Dev, r.Index, 0)]);
         r.SentAt = t;
-        r.SendAgain = false;
-        if (reached) r.State = PdmOutputTestState.Settling;
     }
 
-    // Adapter disconnect / app close: the old values go out now (the adapter is still there), and once more when the
-    // board is next seen, in case the adapter was already gone.
+    // Adapter disconnect / app close: Stop goes out now, while the adapter is still there
     public void StopNow(string why)
     {
         bool sent;
         lock (_lock)
         {
-            var r = Active;
-            if (r == null || r.State == PdmOutputTestState.Done) return;
-            if (r.State == PdmOutputTestState.On)
-            {
-                r.Ended = DateTime.UtcNow;
-                r.Why = why;
-            }
-
-            Pin(r);
+            if (Active is not { State: PdmOutputTestState.On or PdmOutputTestState.Stopping } r) return;
             sent = AdapterConnected();
-            if (sent)
-            {
-                _mgr.SendCustomPdmFrames(PdmOutputTest.RestoreFrames(r.Dev, r.Index, r.Saved).ToList());
-                r.SentAt = DateTime.UtcNow;
-            }
-
-            r.State = PdmOutputTestState.Restoring;
-            r.SendAgain = true;
+            if (r.State == PdmOutputTestState.On) End(r, DateTime.UtcNow, why);
+            else Send(r, DateTime.UtcNow);
         }
 
         if (sent) Wait(TimeSpan.FromMilliseconds(200));

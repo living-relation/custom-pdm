@@ -98,6 +98,7 @@ public class CustomPdmSettings
     [JsonIgnore] public int LostCanInput { get; set; }
     [JsonIgnore] public double DieTempC { get; set; }
     [JsonIgnore] public double AnalogRaw { get; set; }
+    [JsonIgnore] public PdmOutputTestReply? TestReply { get; set; }   // the last answer to an output test message
 
     public void Configure(FwDeviceDef def)
     {

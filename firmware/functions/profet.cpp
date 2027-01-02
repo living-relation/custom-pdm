@@ -6,7 +6,12 @@ void Profet::Update(bool bOutEnabled)
 {
     eLastState = eState;
 
+#if PRO_FEATURES
+    const bool bTest = InTest(); // custom-pdm: output test of the PC tool
+    if (!pConfig->bEnabled && !bTest)
+#else
     if (!pConfig->bEnabled)
+#endif
     {
         pwm.Off();
         palClearLine(m_in);
@@ -32,7 +37,11 @@ void Profet::Update(bool bOutEnabled)
         return;
     }
 
+#if PRO_FEATURES
+    if ((*pInput || bTest) && bOutEnabled)
+#else
     if ((*pInput) && bOutEnabled)
+#endif
         eReqState = ProfetState::On;
     else
         eReqState = ProfetState::Off;

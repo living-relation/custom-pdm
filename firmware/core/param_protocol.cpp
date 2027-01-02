@@ -8,6 +8,11 @@
 #include "crc.h"
 #include <cstring>
 
+#if PRO_FEATURES && NUM_OUTPUTS > 0
+#include "profet.h"
+extern Profet pf[NUM_OUTPUTS]; // custom-pdm: output test
+#endif
+
 extern DeviceConfig stConfig;
 
 uint16_t nNumWriteParams = 0;
@@ -312,6 +317,21 @@ static void ProcessParamMsg(CANRxFrame *rx) {
             SetParamOpInProgress(false);
             break;
         }
+
+#if PRO_FEATURES && NUM_OUTPUTS > 0
+        // custom-pdm: switch one output on for a while (Profet::Test). No setting changes, so nothing has to be put back.
+        case MsgCmd::OutputTest: {
+            const bool bTaken = msg.nIndex < NUM_OUTPUTS;
+            uint32_t nMs = msg.nValue < Profet::TEST_MAX_MS ? msg.nValue : Profet::TEST_MAX_MS;
+            if (bTaken)
+                pf[msg.nIndex].Test(nMs);
+            else
+                nMs = 0;
+            EncodeParamRsp(&tx, static_cast<uint8_t>(MsgCmd::OutputTest), msg.nIndex, bTaken ? 1 : 0, nMs);
+            PostTxFrameWithRetry(&tx);
+            break;
+        }
+#endif
 
         case MsgCmd::CheckCrc:
             CheckCrc();

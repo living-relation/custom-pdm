@@ -5,8 +5,8 @@
 @inject NotificationService Notification
 
 @* custom-pdm uifix2 (2026-11-23): Output test for real hardware (domain/CustomPdm/PdmOutputTest.cs,
-   application/Services/PdmOutputTestService.cs): ONE output on for N seconds (0.5-10, default 2) through live writes,
-   its current shown, then its own settings put back; nothing is burned. Safety-related outputs need a tick first. *@
+   application/Services/PdmOutputTestService.cs): ONE output on for N seconds (0.5-10, default 2), its current shown;
+   the board ends it itself, no setting changes. Safety-related outputs need a tick first. *@
 <MudExpansionPanels Class="mb-4">
     <MudExpansionPanel Text="Output test (switch ONE output on for a few seconds)" id="pdm-output-test" @bind-Expanded="_open">
         @if (_open)
@@ -18,8 +18,8 @@
             var active = Test.Active;
             <MudText Typo="Typo.body2" Class="mb-2">
                 For checking the wiring on real hardware: the output goes on for the time you pick (whatever its trigger says),
-                the line below shows its current, then the board gets its own settings back. Nothing is burned, and a power
-                cycle also brings them back. Read All, Write All and Burn wait while a test runs.
+                the line below shows its current, then the board switches it off itself, also when the cable comes out or this
+                PC stops. No setting changes. Read All, Write All and Burn wait while a test runs.
             </MudText>
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
                 <MudSelect T="int" Value="@number" ValueChanged="@(n => { _number = n; _confirmed = false; })" Label="Output" Dense="true"

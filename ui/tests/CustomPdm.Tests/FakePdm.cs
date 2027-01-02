@@ -25,6 +25,8 @@ public sealed class FakeBoard
     public List<MessageCommand> Got { get; } = [];
     public int Burns { get; private set; }
     public List<(int Index, int Sub, int Value)> Writes { get; } = [];
+    public List<(int Output, int Ms)> Tests { get; } = [];   // output test messages
+    public bool OldFirmware { get; set; }                      // does not know the output test
 
     public FakeBoard(int type, int baseId)
     {
@@ -81,6 +83,10 @@ public sealed class FakeBoard
                 Writes.Add((key.Item1, key.Item2, BitConverter.ToInt32(d, 4)));
                 Values[key] = d[4..8];
                 tx.Add(Reply(cmd, d[1], d[2], d[3], d[4..8]));
+                break;
+            case MessageCommand.OutputTest:
+                Tests.Add((key.Item1, BitConverter.ToInt32(d, 4)));
+                if (!OldFirmware) tx.Add(Reply(cmd, d[1], d[2], 1, d[4..8]));
                 break;
             case MessageCommand.WriteAll:
                 _staged.Clear();

@@ -27,5 +27,6 @@ public enum MessageCommand
     Bootloader = 33,
     CheckCrc = 34,
     CheckCrcRsp = 35,
-    Restart = 36
+    Restart = 36,
+    OutputTest = 37 // custom-pdm: firmware/core/enums.h
 }

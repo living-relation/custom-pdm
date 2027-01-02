@@ -9,6 +9,7 @@ Board A and board B, real firmware logic (host sim), with the disturbances a car
  M. the current measurement (ADC) stops: M1 once (overrun), M2 for good
  P. settings that must be refused: P1 NaN in every number setting (a NaN current limit never trips), P2 a pair partner
     that is not an output
+ T. the output test of the PC tool: the board itself ends it, also when the PC is gone (cable out, laptop dead)
  W. the PC cable pulled while it writes all settings: the old settings stay, whatever comes next
  F. random settings, random CAN frames, random wires and shorts: no crash, no watchdog reset, no blocked thread
 
@@ -122,6 +123,28 @@ for w in MODELS:
     check(f'{w} W3 one setting changed after a cut-off Write All: only that one changes', diff == [('0x1001', 2)], diff[:5])
     low[0] = 0; done = tool.write_all(base, vals, crc, batch=1); bus.run_for(1000); now = tool.read_all(base)
     check(f'{w} W4 a whole Write All after that is taken, and a load that stays on never blinks', done and now == (vals, crc) and low[0] == 0, f'taken {done}, OUT1 seen off {low[0]} times')
+
+    # ---------------------------------------------------------------- T: output test (cmd 37), one message, then silence from the PC
+    bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO, fram=img); bus.add(tool, b); bus.run_for(1200); vals, crc = tool.read_all(base)
+    o1, o3 = m['outputs'][0][0], m['outputs'][2][0]
+    def test(out, ms):
+        f = tool._send_wait(base, bytes([37, out, 0, 0]) + struct.pack('<I', ms), 37); return None if f is None else (f.data[3], struct.unpack('<I', f.data[4:8])[0])
+    def on_for(o, limit_ms):
+        n = 0
+        while b.level(o) and n < limit_ms: bus.run_for(10); n += 10
+        return n
+    rep = test(2, 1000); bus.run_for(50); n = on_for(o3, 15000)
+    check(f'{w} T1 output test, then the PC is gone: a switched-off output goes on and off again by itself after its time', rep == (1, 1000) and 900 <= n + 50 <= 1100, (rep, n + 50))
+    check(f'{w} T2 the settings of the board did not change', tool.read_all(base) == (vals, crc))
+    rep = test(2, 5000); bus.run_for(300); was = b.level(o3); stop = test(2, 0); bus.run_for(30)
+    check(f'{w} T3 Stop ends it at once', rep == (1, 5000) and was == 1 and stop == (1, 0) and b.level(o3) == 0, (rep, was, stop, b.level(o3)))
+    rep = test(2, 60000); bus.run_for(50); n = on_for(o3, 15000)
+    check(f'{w} T4 never longer than 10 s, whatever is asked', rep == (1, 10000) and 9900 <= n + 50 <= 10100, (rep, n + 50))
+    check(f'{w} T5 an output that is not there is refused', [test(o, 1000) for o in (8, 200)] == [(0, 0)] * 2 and not any(b.level(m['outputs'][i][0]) for i in range(1, 8)))
+    rep = test(0, 500); bus.run_for(1500)
+    check(f'{w} T6 an output that was on stays on after its test', rep == (1, 500) and b.level(o1) == 1)
+    b.set_load(2, 0.05); rep = test(2, 3000); bus.run_for(1500)
+    check(f'{w} T7 a short during the test still switches it off', rep == (1, 3000) and b.level(o3) == 0, b.L.sim_out_state(2)); b.set_load(2, 0); bus.run_for(2500)
 
     # ---------------------------------------------------------------- U: a board on the bench with only a USB cable, nobody on CAN
     bus = ps.Bus(); b = ps.Board(m, w, SO, fram=img); bus.add(b); usb = ps.UsbTool(bus, b); bus.add(usb)
