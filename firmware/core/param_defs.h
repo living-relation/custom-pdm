@@ -182,7 +182,7 @@
 #define DEFAULT_OUT_TRIP_TIME(i) 50
 #endif
 // P2: off by default (min current 0 A = no check); flag time 500 ms (proposal). The time counts only while the
-// output is On, so a flasher's off phase never counts as open load.
+// output is On: a flasher's off phase never counts as open load, and its on phases add up (profet.cpp).
 #ifndef DEFAULT_OUT_MIN_CURRENT_TIME
 #define DEFAULT_OUT_MIN_CURRENT_TIME(i) 500
 #endif

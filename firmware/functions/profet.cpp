@@ -197,25 +197,32 @@ bool Profet::TripTimeExpired()
 
 // custom-pdm (P2, ECUMaster PMU "Min current" -> UNDERCURRENT): while the output is On (and its PWM duty is not 0),
 // a current below fMinCurrent for nMinCurrentTime sets fUndercurrent; the output keeps running. The flag clears at
-// once when the current is back at or above the minimum, or the output is not On.
+// once when the current is back at or above the minimum, when the output trips, or after it was off for UNDER_HOLD_MS.
+// Time below the minimum adds up over the on phases of a flasher (350 ms on / off): a count that starts again at every
+// flash never reached 500 ms, so a blown turn-signal bulb was never flagged.
 void Profet::UpdateUndercurrent()
 {
-    const bool bWatch = (pExt != nullptr) && (pExt->fMinCurrent > 0) && (eState == ProfetState::On) &&
-                        !(pwm.IsEnabled() && pwm.GetDutyCycle() == 0);
+    static constexpr uint32_t UNDER_HOLD_MS = 1000;
+    const uint32_t nNow = SYS_TIME;
+    const bool bLimit = (pExt != nullptr) && (pExt->fMinCurrent > 0);
+    const bool bDriven = (eState == ProfetState::On) && !(pwm.IsEnabled() && pwm.GetDutyCycle() == 0);
 
-    if (bWatch && fCurrent < pExt->fMinCurrent)
+    if (bLimit && bDriven && fCurrent < pExt->fMinCurrent)
     {
-        if (!bUnderLimit)
-        {
-            bUnderLimit = true;
-            nUnderLimitStart = SYS_TIME;
-        }
-        if ((uint32_t)(SYS_TIME - nUnderLimitStart) >= pExt->nMinCurrentTime)
+        if (bUnderLimit)
+            nUnderTime += nNow - nUnderLast;
+        bUnderLimit = true;
+        nUnderLast = nNow;
+        if (nUnderTime >= pExt->nMinCurrentTime)
             fUndercurrent = 1;
+        return;
     }
-    else
+
+    bUnderLimit = false;
+    const bool bOffPhase = bLimit && !bDriven && (eState == ProfetState::Off || eState == ProfetState::On);
+    if (!bOffPhase || (uint32_t)(nNow - nUnderLast) >= UNDER_HOLD_MS)
     {
-        bUnderLimit = false;
+        nUnderTime = 0;
         fUndercurrent = 0;
     }
 }

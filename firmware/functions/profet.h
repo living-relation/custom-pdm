@@ -239,8 +239,9 @@ private:
     Config_OutputExt *pExt = nullptr;
     bool bOverLimit = false;      // above the current limit since nOverLimitStart
     uint32_t nOverLimitStart = 0;
-    bool bUnderLimit = false;     // On and below the minimum current since nUnderLimitStart
-    uint32_t nUnderLimitStart = 0;
+    bool bUnderLimit = false;     // On and below the minimum current at the last check
+    uint32_t nUnderTime = 0;      // ms below the minimum, added up over a flasher's on phases
+    uint32_t nUnderLast = 0;      // last check below the minimum
     bool TripTimeExpired();
     void UpdateUndercurrent();
 #endif

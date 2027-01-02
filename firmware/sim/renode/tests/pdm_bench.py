@@ -647,11 +647,18 @@ class pdm_bench:
         for _ in range(n):
             s._x(f'emulation RunFor "{step_us / 1e6:.6f}"'); idle += lo <= s._n('sysbus.cpu PC', MACH[k]) < lo + 16
         s.now += n * step_us / 1000.0; return round(100 * (1 - idle / n), 1)
-    def _loop_ms(s, k, ms=500):
-        r0 = int(s._wd(k, 'Refreshes'), 0); s._run(ms); return round(ms / max(1, int(s._wd(k, 'Refreshes'), 0) - r0), 2)
+    def _loop_ms(s, k, elf, ms=500):
+        """Mean time of one control loop: a hook on SafetyService (called once per loop) counts in a word of its own memory."""
+        at, a = 0x10000000, s._symbol(elf, 'SafetyService()')
+        if k not in s.__dict__.setdefault('_scratch', set()):
+            s._x(f'machine LoadPlatformDescriptionFromString "loopCount: Memory.MappedMemory @ sysbus {at:#x} {{ size: 0x400 }}"', MACH[k]); s._scratch.add(k)
+        s._x(f'sysbus WriteDoubleWord {at:#x} 0', MACH[k])
+        s._x(f'sysbus.cpu AddHook {a:#x} "self.Bus.WriteDoubleWord({at:#x}, self.Bus.ReadDoubleWord({at:#x}) + 1)"', MACH[k])
+        s._run(ms); n = s._n(f'sysbus ReadDoubleWord {at:#x}', MACH[k]); s._x(f'sysbus.cpu RemoveHooksAt {a:#x}', MACH[k])
+        return round(ms / max(1, n), 2)
     def everything_on_at_once_leaves_time_to_spare(s):
         k, elf = 'A1', 'custompdm_a_unit1.elf'; b = BASE[k]; f32 = s.ps.f32; can = lambda i: s._var(k, 'canin', i)
-        s._ecu_on(); s._run(300); base = (s._busy(k, elf), s._loop_ms(k)); s._ecu('ClearStats')
+        s._ecu_on(); s._run(300); base = (s._busy(k, elf), s._loop_ms(k, elf)); s._ecu('ClearStats')
         for i in range(32):
             if i < 24 or i == ALIVE_SLOT: continue
             for sub, v in [(4, 0x4F8), (5, i), (6, 16), (7, f32(0.1)), (1, 1), (2, 1000), (0, 1)]: s._W(k, 0x1300 + i, sub, v)
@@ -671,8 +678,9 @@ class pdm_bench:
         for i in range(2): s._W(k, 0x3000 + i, 1, 0x15 + i); s._W(k, 0x3000 + i, 0, 1)
         failed = s._flush(30000); fl = s._ecu('FailedList')
         s._ecu('SetPeriodic 0x4F8 "1122334455667788" 1000'); s._set_cmd([1, 2, 3, 4, 5, 6, 7, 8]); s._run(500)
-        full = (s._busy(k, elf), s._loop_ms(k)); alive = not s._fatal(k) and int(s._wd(k, 'Resets'), 0) == 0
+        full = (s._busy(k, elf), s._loop_ms(k, elf)); alive = not s._fatal(k) and int(s._wd(k, 'Resets'), 0) == 0
         logger.info(f'A1 busy %, ms per control loop: this bench {base}; every function block on, 8 PWM outputs at 400 Hz, 1000 frames/s in, 800 frames/s out {full}', also_console=True)
+        s._set_cmd([]); s._ecu('ClearPeriodic 0x4F8'); s._x('machine Reset', MACH[k]); s._settle_inputs([k]); s._run(1500)   # back to the saved set-up
         s._check(failed == 0 and alive and full[0] <= 80 and full[1] <= 5.0, f'{failed} writes failed {fl}; busy %, ms per loop: before {base}, everything on {full}; alive {alive}')
 
     def no_stack_ran_low_in_the_whole_run(s):

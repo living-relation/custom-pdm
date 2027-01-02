@@ -120,7 +120,7 @@ with every earlier layout change): Write All again. Config: A 4812 -> 5148 bytes
 |---|---|---|---|
 | T1 lookup tables | 0x7E00 + n (n 0-3): 0 enable, 1 input var, 2 points (0-8), 3-10 x, 11-18 y; output var "Table n+1" | empty (all 0) | `functions/lookup_table.h`; updated right after the math blocks |
 | P1 trip time | 0x7D00 + o sub 0, 0-10000 ms | 50 ms: ECUMaster / Link / MoTeC publish none; 50 ms is below the shortest ISO 8820-3 3-40 A blade-fuse opening time at 350 % (80 ms; 150 ms at 200 %, Littelfuse ATO data sheet), so the PDM still opens first, and spikes under 50 ms ride through | `Profet::TripTimeExpired`; above the inrush limit or IS at full scale: at once |
-| P2 open load | 0x7D00 + o sub 1 min current A (0-100), sub 2 time ms (0-60000); flag var "Output n - Undercurrent" | off (0 A), 500 ms (proposal) | `Profet::UpdateUndercurrent`; counts only while On (and PWM duty not 0) |
+| P2 open load | 0x7D00 + o sub 1 min current A (0-100), sub 2 time ms (0-60000); flag var "Output n - Undercurrent" | off (0 A), 500 ms (proposal) | `Profet::UpdateUndercurrent`; counts only while On (and PWM duty not 0), added up over a flasher's on phases; the flag clears with the current back or 1 s after switch-off |
 | P3 master retry | 0x7F00 sub 6, var index | 0 = off | `device.cpp` CyclicUpdate before the outputs; rising edge only |
 
 Changes from the proposal: T1 checks the x order at run time (an unsorted / short table outputs 0, like a disabled

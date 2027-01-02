@@ -695,8 +695,18 @@ check('P2: the flag clears as soon as the current is back (2 A, within 4 ms), an
       before == 1 and t_clear is not None and t_clear <= 4 and not any(lv[1] for t, lv in s_ if t > t_clear) and r.pin(1) == 0, (before, t_clear))
 amps(r, 0, 0.3); s_ = r.sample([1], 300, vars=[v.uc(0)]); amps(r, 0, 2.0); s_ += r.sample([1], 400, vars=[v.uc(0)])
 check('P2: a 300 ms dip to 0.3 A (below the 0.5 A minimum, above the 0.2 A noise floor) does not set the flag (time 500 ms)', not any(lv[1] for t, lv in s_), edges(s_, 1))
-amps(r, 0, 0.3); r.run(600); on_ = r.var(v.uc(0)); r.sw(0, 0); r.run(30); cleared = r.var(v.uc(0))
-check('P2: 0.3 A for 600 ms sets the flag; switching the output off clears it', on_ == 1 and cleared == 0, (on_, cleared))
+amps(r, 0, 0.3); r.run(600); on_ = r.var(v.uc(0)); r.sw(0, 0); s_ = r.sample([0], 1400, vars=[v.uc(0)]); off_ = edges(s_, 1)
+check('P2: 0.3 A for 600 ms sets the flag; switching the output off clears it 1 s later (held through the off phase of a flasher)',
+      on_ == 1 and len(off_) == 1 and off_[0][1] == 0 and 990 <= off_[0][0] <= 1030, (on_, off_))
+# A blown turn-signal bulb (found 2026-12-27): the flasher gives 350 ms on / 350 ms off, the flag time is the lamp preset's 500 ms, so
+# a count that starts again at every flash never gets there. On-time below the minimum adds up over flashes instead.
+rf = Rig(); vf = rf.v; flasher(rf, 0, vf.TRUE, 350, 350); output(rf, 0, vf.fl0, limit=10.0, min_a=0.5, min_ms=500); output(rf, 1, vf.fl0, limit=10.0, min_a=0.5, min_ms=500)
+amps(rf, 0, 3.8); amps(rf, 1, 3.8); rf.run(3000); s_ = rf.sample([0], 2000, vars=[vf.uc(0), vf.uc(1)]); good = any(lv[1] or lv[2] for t_, lv in s_)
+amps(rf, 0, 0); s_ = rf.sample([0], 4000, vars=[vf.uc(0), vf.uc(1)]); up = edges(s_, 1); other = any(lv[2] for t_, lv in s_)
+check('P2 flashing lamp, 350 ms on / off, 500 ms flag time: no flag with both lamps good; the blown one is flagged within 1.5 s, steady from then on, only its own flag',
+      not good and len(up) == 1 and up[0][1] == 1 and up[0][0] - s_[0][0] <= 1500 and not other, (good, up, other))
+amps(rf, 0, 3.8); s_ = rf.sample([0], 1000, vars=[vf.uc(0)]); dn = edges(s_, 1)
+check('P2 flashing lamp: a new bulb clears the flag at the next flash (within 0.4 s)', len(dn) == 1 and dn[0][1] == 0 and dn[0][0] - s_[0][0] <= 400, dn)
 r.W(0x7D00, 2, 100); r.sw(0, 1); s_ = r.sample([0], 300, vars=[v.can(0), v.uc(0)]); e = lag(s_, 2, 1)
 check('P2: flag time 100 ms (0x7D00 sub 2): the flag sets 100 ms (+0..6) after switch-on', e is not None and len(e) == 1 and 100 <= e[0][0] <= 106, e)
 check('F12 (P2 part): no CAN overruns / time-outs, no fatal error', r.ok_bus())
