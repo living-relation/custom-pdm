@@ -88,6 +88,8 @@ public static partial class PdmFaults
             if (SleepProblem(b.Device) is { } sleep)
                 lines.Add($"Board {b.Role}: {sleep}");
 
+        lines.AddRange(SentIdProblems(view));
+
         foreach (var row in view.Outputs.Where(r => isConnected(r.Device) && r.Device.CustomPdm?.OpenLoad(r.BoardOutput - 1) == true))
         {
             // 0 = this PC has not read the settings yet: the board has a minimum, or it would not send the flag
@@ -97,6 +99,18 @@ public static partial class PdmFaults
                       ". Blown bulb, loose plug or broken wire?");
         }
         return lines;
+    }
+
+    // CAN outputs on an ID that is taken: by a board of this PDM (its commands or status), or sent by two boards
+    private static IEnumerable<string> SentIdProblems(PdmView view)
+    {
+        var sent = view.Boards.SelectMany(b => b.Device.CanOutputs.Where(c => c is { Enabled: true, Ide: false }).Select(c => (Board: b, Out: c))).ToList();
+        foreach (var (b, c) in sent)
+            if (view.Boards.FirstOrDefault(x => PdmEcu.IsBoardId(x, c.Id)) is { } taken)
+                yield return $"Board {b.Role}: CAN output {c.Number} sends on 0x{c.Id:X3}, an ID of board {taken.Role}. Its bytes could be read as a command and change a setting. Choose another ID.";
+        foreach (var g in sent.Where(x => !PdmEcu.IsPdmId(view, x.Out.Id)).GroupBy(x => x.Out.Id))
+            if (g.Select(x => x.Board.Role).Distinct().ToList() is { Count: > 1 } roles)
+                yield return $"Boards {string.Join(" and ", roles)} both send CAN message 0x{g.Key:X3}: they disturb each other. Give one of them another ID.";
     }
 
     // Settings that put a board to sleep for good: the car would stay dark until the battery is taken off or a USB cable plugged in

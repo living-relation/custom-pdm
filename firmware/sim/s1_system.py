@@ -704,3 +704,4 @@ check(f'S9 whole S1-S9 run ({nb} boards made, every scenario incl. power cycles,
 bad = [r for r in res if not r[1]]
 print(f'\nS1-S7: {len(res) - len(bad)} of {len(res)} checks passed'); print(json.dumps(info))
 json.dump(dict(checks=res, info=info, matrix=matrix), open('/tmp/s1_results.json', 'w'), indent=1)
+sys.exit(1 if bad else 0)

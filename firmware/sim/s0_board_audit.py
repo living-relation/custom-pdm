@@ -226,3 +226,4 @@ sleep_inputs(ps.BOARD_A, 'A'); sleep_inputs(ps.BOARD_B, 'B')
 print('   info: ' + str(INFO))
 bad = [r for r in res if not r[1]]
 print(f'\nS0: {len(res) - len(bad)} of {len(res)} checks passed')
+sys.exit(1 if bad else 0)     # until 2027-01-02 this said 0 whatever failed

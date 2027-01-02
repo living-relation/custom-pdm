@@ -471,6 +471,8 @@ public static class PdmValues
         if (Board(v, s.Board) is not { } q) return $"{s.Board} is not in this PDM.";
         if (s.Id is < 1 or > 0x7FF) return "The frame ID must be a standard (11-bit) ID, 0x001 to 0x7FF.";
         if (PdmEcu.IsPdmId(v, s.Id)) return $"0x{s.Id:X3} is inside a PDM board's own ID block: pick a free ID (the car's CAN ID table).";
+        if (v.Boards.FirstOrDefault(b => b.Role != s.Board && b.Device.CanOutputs.Any(c => c is { Enabled: true, Ide: false } && c.Id == s.Id)) is { } other)
+            return $"0x{s.Id:X3} is already sent by board {other.Role}: two boards may not send the same message. Pick another ID.";
         if (s.Length is < 1 or > 32) return "A signal is 1 to 32 bits.";
         var lastBit = s.Order == ByteOrder.LittleEndian ? s.StartBit + s.Length - 1 : (s.StartBit / 8) * 8 + 7 + 8 * ((s.Length - 1 - s.StartBit % 8 + 7) / 8);
         if (s.StartBit is < 0 or > 63 || s.Order == ByteOrder.LittleEndian && lastBit > 63) return "The signal must fit in the 8 data bytes.";
