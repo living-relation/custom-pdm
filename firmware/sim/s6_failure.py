@@ -77,7 +77,8 @@ for w in MODELS:
     o1 = MODELS[w]['outputs'][0][0]
     def overload(stall):
         r = boot(w, img, lambda b: None, ms=1500); b, bus = r['board'], r['bus']; b.set_load(0, 13.8 / 4.0); bus.run_for(300); on = b.level(o1)
-        b.L.sim_adc_stall(ctypes.c_int(stall)); bus.run_for(50); b.set_load(0, 13.8 / 12.0); log = []; msgs = []; bus.watch.append(lambda f: msgs.append(f.data[2]) if f.id == MODELS[w]['base'][1] and f.data[:2] == b'R\x10' else None)
+        msgs = []; bus.watch.append(lambda f: msgs.append(f.data[2]) if f.id == MODELS[w]['base'][1] and f.data[:2] == b'R\x10' else None)
+        b.L.sim_adc_stall(ctypes.c_int(stall)); bus.run_for(50); b.set_load(0, 13.8 / 12.0); log = []
         for _ in range(60): bus.run_for(50); log.append(b.level(o1))
         r['adc_msgs'] = msgs.count(5); return on, log, r
     on, log, r = overload(0); ref = log.index(0) if 0 in log else None
