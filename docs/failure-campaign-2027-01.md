@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **52 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **53 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -160,6 +160,7 @@ failing test first. No outline, hole, plug or look changed.
 | Overload on a PWM output never seen, at some frequencies (board B: 100 Hz at 16 %, 200 and 250 Hz at 25 %): current can only be read inside the pulse | the main loop (2.0 ms) and the PWM run from one crystal and can stay in step, so every reading falls in the pause | while an output runs PWM each round waits 0 to 0.9 ms longer, at random | `s10` R5 |
 | Soft start: a first pulse at full length | The ramp ran on while the output was off, so up to one switch-on in four began with one full pulse: just what soft start is there to prevent | No ramp while the output is off | s10_rules R6 |
 | Soft start: a new duty or a dimmer was not followed | After the ramp a fixed duty changed in the settings did nothing until the next switch-on; a dimmer turned up from 1 % during a 0.4 s ramp needed 30 s to get to 80 % | The ramp goes to the duty asked for now, and after it every change is followed | s10_rules R6, and its random settings changed while everything runs |
+| An overload or a dead short on a flashing output was never cut, when the flashes are shorter than the inrush window + the trip time (strobe 80 ms with the factory 100 + 50 ms; turn signal 350 ms with a 400 ms trip time) | Every flash started both times again | The time over the limit also adds up from flash to flash; three times what one switch-on may have = cut. A good lamp or motor with its inrush is never cut by it | s3 F12 |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.

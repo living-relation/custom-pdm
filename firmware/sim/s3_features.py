@@ -752,6 +752,15 @@ output(r, 3, v.can(3), limit=5.0, inrush=10.0, inrush_ms=100, reset_mode=0, trip
 amps(r, 3, 3.0); r.sw(3, 1); r.run(500); amps(r, 3, 8.0); s_ = r.sample([3], 1100); e = edges(s_)
 check('P1: trip time 1000 ms: 8 A held trips 1000 ms (+0..6) after the step', len(e) == 1 and 1000 <= e[0][0] <= 1006, e)
 check('F12 (P1 part): no CAN overruns / time-outs, no fatal error', r.ok_bus())
+# A flasher's on phase can be shorter than the inrush window + trip time: each flash started both again and an overload, or a dead short, went on for good
+for what, on_, off_, kw, load in [('strobe 80 ms on / 80 off, inrush window 100 ms, 8 A on a 5 A output', 80, 80, dict(inrush=10.0, inrush_ms=100, trip_ms=50), 8.0),
+                                  ('350 ms on / off, trip time 400 ms, 8 A on a 5 A output', 350, 350, dict(inrush=10.0, inrush_ms=0, trip_ms=400), 8.0),
+                                  ('strobe 80 ms on / 80 off, dead short, inrush limit 50 A (above what board A can measure)', 80, 80, dict(inrush=50.0, inrush_ms=100, trip_ms=50), None)]:
+    r = Rig(); v = r.v; switch(r, 0); flasher(r, 0, v.can(0), on_, off_); output(r, 0, v.fl(0), limit=5.0, reset_mode=0, **kw); amps(r, 0, load) if load else r.b.set_load(0, .05, fault=1)
+    r.sw(0, 1); r.run(4000); check(f'overload on a flashing output is cut within 4 s: {what}', r.b.L.sim_out_state(0) == FAULT_, r.b.L.sim_out_state(0))
+r = Rig(); v = r.v; switch(r, 0); output(r, 0, v.can(0), limit=5.0, inrush=10.0, inrush_ms=100, trip_ms=50, reset_mode=0)
+for k in range(40): amps(r, 0, 8.0); r.sw(0, 1); r.run(90); amps(r, 0, 3.0); r.run(60); r.sw(0, 0); r.run(150)
+check('a good lamp or motor switched 40 times, 90 ms of inrush each time, 60 ms at 3 A: never cut', r.b.L.sim_out_state(0) != FAULT_, r.b.L.sim_out_state(0))
 # PROFET fault while the trip time runs: IS at the ADC full scale is a hard overcurrent (functions/profet.h PROFET_IS_FULL_SCALE)
 r = Rig(); v = r.v; switch(r, 0); switch(r, 1)
 output(r, 0, v.can(0), limit=5.0, inrush=50.0, inrush_ms=100, reset_mode=0, trip_ms=1000)   # factory-like 50 A inrush limit: above the 15.0 A full-scale reading of board A (3.3 V x 5450 / 1.2k)

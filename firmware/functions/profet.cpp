@@ -157,6 +157,15 @@ void Profet::Update(bool bOutEnabled)
             eState = ProfetState::Overcurrent;
         }
 
+#if PRO_FEATURES
+        else if (OverForGood(bOver, fTrip > 0)) // custom-pdm: a flasher whose flashes end before the trip time does
+        {
+            nOcTriggerTime = SYS_TIME;
+            nOcCount++;
+            eState = ProfetState::Overcurrent;
+        }
+#endif
+
         // Inrush overcurrent
         if (fCurrent > pConfig->fInrushLimit && bInRushActive)
         {
@@ -242,6 +251,34 @@ bool Profet::TripTimeExpired(bool bFull)
     }
 
     return (uint32_t)(SYS_TIME - nOverLimitStart) >= pExt->nTripTime;
+}
+
+// custom-pdm: called each pass while On. A flasher starts the inrush window and the trip time again at every flash; with flashes
+// shorter than the two an overload, or a dead short, was never cut. So the time over the limit, inrush included, also adds up
+// from one switch-on to the next: three times what one switch-on may have = cut. Time at a healthy current takes off four times
+// its length (a good lamp is back at 0 in the same flash), a second without an overload takes off all.
+bool Profet::OverForGood(bool bOver, bool bCurrent)
+{
+    const uint32_t nNow = SYS_TIME;
+    const uint32_t nStep = nNow - nOverLast; // ForgetCurrent sets it at switch-on
+    nOverLast = nNow;
+
+    if ((uint32_t)(nNow - nOverSeen) >= 1000)
+        nOverSum = 0;
+
+    if (bOver)
+    {
+        nOverSum += nStep;
+        nOverSeen = nNow;
+    }
+    else if (bCurrent)
+        nOverSum -= (nOverSum < 4 * nStep) ? nOverSum : 4 * nStep;
+
+    const uint32_t nOnce = pConfig->nInrushTime + (pExt != nullptr ? pExt->nTripTime : 0);
+    if (!bOver || nOverSum <= 3 * nOnce)
+        return false;
+    nOverSum = 0;
+    return true;
 }
 
 // custom-pdm (P2, ECUMaster PMU "Min current" -> UNDERCURRENT): while the output is On (and its PWM duty is not 0),

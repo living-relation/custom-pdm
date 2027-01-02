@@ -249,7 +249,7 @@ private:
     Config_OutputExt *pExt = nullptr;
     // Under PWM the current is read only inside a window of the pulse, else the last reading stays. At every switch-on the
     // one from before goes: after a short it was the short-circuit current, and each retry tripped on it, repaired or not.
-    void ForgetCurrent() { nIS = nLastIS = 0; bPwmRead = false; }
+    void ForgetCurrent() { nIS = nLastIS = 0; bPwmRead = false; nOverLast = SYS_TIME; }
     volatile uint16_t nTestMs = 0;
     volatile uint32_t nTestStart = 0;
     bool InTest()
@@ -264,7 +264,11 @@ private:
     bool bUnderLimit = false;     // On and below the minimum current at the last check
     uint32_t nUnderTime = 0;      // ms below the minimum, added up over a flasher's on phases
     uint32_t nUnderLast = 0;      // last check below the minimum
+    uint32_t nOverSum = 0;        // ms over the limit, inrush included, added up over a flasher's on phases
+    uint32_t nOverSeen = 0;       // last check over the limit
+    uint32_t nOverLast = 0;       // last check while On
     bool TripTimeExpired(bool bFull);
+    bool OverForGood(bool bOver, bool bCurrent);
     void UpdateUndercurrent();
 #endif
 };
