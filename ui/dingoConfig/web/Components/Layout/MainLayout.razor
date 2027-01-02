@@ -112,8 +112,7 @@
     {
         InvokeAsync(() =>
         {
-            var status = AdapterManager.GetStatus();
-            Notification.NewError($"Adapter disconnected: {status.activeAdapter ?? "Unknown"}");
+            Notification.NewError($"Adapter disconnected: {(sender as domain.Interfaces.ICommsAdapter)?.Name ?? "Unknown"}"); // custom-pdm: it always said Unknown
             StateHasChanged();
         });
     }

@@ -296,7 +296,7 @@
     {
         return model switch
         {
-            "pkp1600" => KeypadModel.Blink2Key,
+            "pkp1600" => KeypadModel.Blink6Key, // custom-pdm: has 6 keys (was 2: the board did not hear the others)
             "pkp2200" => KeypadModel.Blink4Key,
             "pkp2300" => KeypadModel.Blink6Key,
             "pkp2400" => KeypadModel.Blink8Key,

@@ -11,6 +11,7 @@ namespace infrastructure.Comms;
 public class CommsAdapterManager(IServiceProvider serviceProvider, ILogger<CommsAdapterManager> logger) : ICommsAdapterManager
 {
     private ICommsAdapter? _activeAdapter;
+    private ICommsAdapter? _gone; // custom-pdm: the last one that was unplugged
     
     public ICommsAdapter?  ActiveAdapter => _activeAdapter;
 
@@ -85,7 +86,17 @@ public class CommsAdapterManager(IServiceProvider serviceProvider, ILogger<Comms
         };
     }
     
+    // custom-pdm: one connect at a time (two windows, or the tool connecting by itself): the second started the first one's adapter
+    private readonly SemaphoreSlim _connecting = new(1, 1);
+
     public async Task<bool> ConnectAsync(ICommsAdapter commsAdapter, string port, CanBitRate bitRate, CancellationToken ct = default)
+    {
+        await _connecting.WaitAsync(ct);
+        try { return await ConnectOneAsync(commsAdapter, port, bitRate, ct); }
+        finally { _connecting.Release(); }
+    }
+
+    private async Task<bool> ConnectOneAsync(ICommsAdapter commsAdapter, string port, CanBitRate bitRate, CancellationToken ct)
     {
         // Stop the previous adapter whatever its link state. One that has gone quiet
         // still holds its port, read loop and event handlers.
@@ -94,39 +105,48 @@ public class CommsAdapterManager(IServiceProvider serviceProvider, ILogger<Comms
             await DisconnectAsync();
         }
         
+        _gone = null;
         _activeAdapter = commsAdapter;
         _activePort = port;
         _activeBitRate = bitRate;
 
         OnConnect(commsAdapter);
 
-        _activeAdapter.DataReceived += OnDataReceived;
-        _activeAdapter.Disconnected += OnDisconnected;
+        commsAdapter.DataReceived += OnDataReceived;
+        commsAdapter.Disconnected += OnDisconnected;
 
-        var result = await _activeAdapter.InitAsync(port, bitRate, ct);
-
-        if (result == false)
+        // custom-pdm: whatever goes wrong, close it again. It kept its port ("access denied" at the next try), and an adapter without
+        // its driver was shown as connected. Disconnect pressed meanwhile: _activeAdapter is no longer this one
+        var step = "initialize";
+        try
         {
-            _activeAdapter.DataReceived -= OnDataReceived;
-            _activeAdapter.Disconnected -= OnDisconnected;
-            _activeAdapter = null;
-            logger.LogError("Failed to initialize comms adapter");
-            return await Task.FromResult(false);
+            if (await commsAdapter.InitAsync(port, bitRate, ct) && _activeAdapter == commsAdapter)
+            {
+                step = "start";
+                if (await commsAdapter.StartAsync(ct) && _activeAdapter == commsAdapter)
+                {
+                    logger.LogInformation($"Adapter connected: {commsAdapter.Name}");
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+            await Close(commsAdapter);
+            throw;
         }
 
-        result = await _activeAdapter.StartAsync(ct);
+        await Close(commsAdapter);
+        logger.LogError("Failed to {Step} comms adapter", step);
+        return false;
+    }
 
-        if (!result)
-        {
-            _activeAdapter.DataReceived -= OnDataReceived;
-            _activeAdapter.Disconnected -= OnDisconnected;
-            _activeAdapter = null;
-            logger.LogError("Failed to start comms adapter");
-            return await Task.FromResult(false);
-        }
-
-        logger.LogInformation($"Adapter connected: {_activeAdapter.Name}");
-        return await Task.FromResult(true);
+    private async Task Close(ICommsAdapter adapter)
+    {
+        adapter.DataReceived -= OnDataReceived;
+        adapter.Disconnected -= OnDisconnected;
+        if (_activeAdapter == adapter) _activeAdapter = null;
+        try { await adapter.StopAsync(); } catch (Exception ex) { logger.LogDebug(ex, "Closing {Adapter}", adapter.Name); }
     }
 
     // custom-pdm (uifix2): called just before the adapter goes (PdmOutputTestService.StopNow ends a running output test)
@@ -137,8 +157,8 @@ public class CommsAdapterManager(IServiceProvider serviceProvider, ILogger<Comms
         if (_activeAdapter == null) return await Task.FromResult(false);
         try { BeforeDisconnect?.Invoke(); } catch (Exception ex) { logger.LogError(ex, "Before disconnect"); } // custom-pdm (uifix2)
 
-        var adapter = _activeAdapter;
-        _activeAdapter = null; // Null immediately so IsConnected returns false
+        // Null immediately so IsConnected returns false
+        if (Interlocked.Exchange(ref _activeAdapter, null) is not { } adapter) return false; // custom-pdm: gone meanwhile
 
         adapter.DataReceived -= OnDataReceived;
         adapter.Disconnected -= OnDisconnected;
@@ -161,9 +181,11 @@ public class CommsAdapterManager(IServiceProvider serviceProvider, ILogger<Comms
 
     private void OnDisconnected(object? sender, EventArgs e)
     {
+        // custom-pdm: once for each adapter (the stop of an output test fails as well and came back here), and with its name: it said "Unknown"
+        if (sender is not ICommsAdapter gone || Interlocked.Exchange(ref _gone, gone) == gone) return;
         _ = DisconnectAsync();
-        logger.LogWarning("Adapter disconnected: {AdapterName}", _activeAdapter?.Name ?? "Unknown");
-        Disconnected?.Invoke(this, EventArgs.Empty);
+        logger.LogWarning("Adapter disconnected: {AdapterName}", gone.Name);
+        Disconnected?.Invoke(gone, EventArgs.Empty);
     }
 
 }
