@@ -326,6 +326,12 @@ def msg(d):
     for i in range(8):
         m = rep(m, f'(uint16_t)GetOutputCurrent({i});', f'(uint16_t)(GetOutputCurrent({i}) + 0.5f); // custom-pdm: nearest amp (stock truncates)')
     m = rep(m, '(uint16_t)GetTotalCurrent();', '(uint16_t)(GetTotalCurrent() + 0.5f); // custom-pdm: nearest amp (stock truncates)')
+    # Board temperature: signed, nearest 0.1. Stock casts the float to uint16: on the STM32 a negative float becomes 0 (the
+    # chip's convert instruction stops at 0; a PC wraps instead, so the host sim hid it), so below freezing the screen read
+    # 0.0 C. The PC tool decodes the field as signed. Battery volts: nearest 0.1 V, not cut off (12.6 V could read 12.5).
+    m = rep(m, '#include "status.h"\n', '#include "status.h"\n#include <cmath>\n')
+    m = rep(m, '(uint16_t)(GetBattVolt() * 10.0);', '(uint16_t)(GetBattVolt() * 10.0f + 0.5f); // custom-pdm: nearest 0.1 V (stock truncates)')
+    m = rep(m, '(uint16_t)(GetBoardTemp() * 10.0);', '(uint16_t)(int16_t)lroundf(GetBoardTemp() * 10.0f); // custom-pdm: signed (stock sends 0 below 0 C)')
     m += '''
 
 CANTxMsg TxMsg@N@()
@@ -487,6 +493,10 @@ for b in ('custompdm_a', 'custompdm_b'):
     # MCU safety (MCU_SAFETY in port.h): decision logic + STM32F446 register layer, custom boards only
     s = f.read_text()
     if 'core/safety.cpp' not in s: f.write_text(s.replace('core/sleep.cpp \\\n', 'core/sleep.cpp \\\n\t\t\t\tcore/safety.cpp \\\n\t\t\t\tboards/stm32f446/mcu_safety.cpp \\\n'))
+    # Interrupt stack 2 KB (stock 1 KB): all six interrupt priorities nested at their worst moment need 1,164 bytes
+    # (tools_custom/stack_check.py, 2027-01-02); below this stack is the start of RAM, so an overrun is a hard fault
+    s = f.read_text()
+    if 'USE_EXCEPTIONS_STACKSIZE' not in s: f.write_text(s.replace('# Shared variables\n', '# Interrupt stack: tools_custom/stack_check.py (the Makefile default is 0x400)\nUSE_EXCEPTIONS_STACKSIZE = 0x800\n\n# Shared variables\n'))
 # presim (ADR-2026-11-20-presim, docs/system-verification.md 1): the STM32F446 needs >= 10 us of sampling for the
 # temperature sensor and VREFINT (DS DocID027107 Tables 80 / 83); stock 15 cycles at 9 MHz = 1.7 us. 112 cycles =
 # 12.4 us. VREFINT sets GetVDDA(), so every current / voltage reading depends on it. The ADC sequence then takes

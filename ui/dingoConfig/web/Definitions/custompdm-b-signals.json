@@ -8,7 +8,7 @@
         {"target": "PdmTypeCheck", "dbc": {"name": "PdmType", "startBit": 12, "length": 4}},
         {"target": "TotalCurrent", "dbc": {"name": "TotalCurrent", "startBit": 16, "length": 16, "factor": 1.0, "unit": "A"}},
         {"target": "BatteryVoltage", "dbc": {"name": "BatteryVoltage", "startBit": 32, "length": 16, "factor": 0.1, "unit": "V"}},
-        {"target": "BoardTempC", "dbc": {"name": "BoardTemp", "startBit": 48, "length": 16, "factor": 0.1, "unit": "degC"}}
+        {"target": "BoardTempC", "dbc": {"name": "BoardTemp", "startBit": 48, "length": 16, "isSigned": true, "factor": 0.1, "unit": "degC"}}
       ]
     },
     {

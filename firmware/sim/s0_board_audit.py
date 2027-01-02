@@ -24,9 +24,17 @@ def audit(model, label):
     want_type = ps.DEVICE_TYPE[model['fw']]
     check(f'{label} reports its own device type {want_type} in msg 0 byte 1 bits 4-7 (stock 0 / 1; dingoConfig route A)', st.pdm_type() == want_type, st.pdm_type())
     check(f'{label} battery reading', abs((st.batt() or 0) - 13.8) < 0.15, st.batt())
+    bat = []
+    for vb in (9.05, 11.38, 12.64, 14.97): b.set_vbat(vb); bus.run_for(600); bat.append((vb, st.batt()))
+    b.set_vbat(13.8); bus.run_for(300)
+    check(f'{label} battery reading is the nearest 0.1 V, not cut off (mean error within 0.03 V, each within 0.1 V)',
+          abs(sum(r - v for v, r in bat)) / len(bat) <= 0.03 and all(abs(r - v) <= 0.1 for v, r in bat), bat)
     b.set_temp(44.0, 58.5); bus.run_for(400)      # unequal: a board / die mix-up is 14.5 C off
     check(f'{label} temperatures: board 44.0 C in msg 0, STM32 die 58.5 C in msg {ps.STATUS_MSG} (x10)', st.board_temp_x10() == 440 and abs((st.die_temp_x10() or 0) - ps.die_temp_can(58.5)) <= 4,
           f'board {st.board_temp_x10()}, die {st.die_temp_x10()} (want {ps.die_temp_can(58.5)})')
+    b.set_temp(-10.0, -10.0); bus.run_for(600)    # below freezing: signed in both messages (the STM32's own conversion: Renode bench)
+    check(f'{label} temperatures below freezing: board -10.0 C and STM32 die -10 C read as negative numbers, no temperature flag',
+          st.board_temp_x10() == -100 and abs((st.die_temp_x10() or 0) - ps.die_temp_can(-10.0)) <= 4 and st.thermal_flags() == 0, (st.board_temp_x10(), st.die_temp_x10(), st.thermal_flags()))
     # Dan s11c: steady thermal flags in every cyclic msg 3, byte 7 (bit 0 over warn, 1 critical soon, 2 critical)
     fl = []; td = ps.temp_default(model); temps = (td['warn'] + 0.5, td['crit'] - 3.0, td['crit'] + 1.0, 30.0)
     for c in temps: b.set_temp(c); bus.run_for(600); fl.append(st.thermal_flags())

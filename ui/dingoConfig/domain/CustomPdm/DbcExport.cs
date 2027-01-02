@@ -178,7 +178,7 @@ public static class DbcExport
 
     private static string? Comment(string name) => name switch
     {
-        "BoardTemp" => "MCP9808 board temperature; unsigned (stock dingoFW uint16), so a reading below 0 degC is not sent correctly",
+        "BoardTemp" => "MCP9808 board temperature, signed (stock dingoFW sends 0 below 0 degC)",
         "DieTemp" => "STM32 die temperature, signed (msg 37)",
         "AnalogInput1.Raw" => "analog input raw ADC value (msg 37)",
         "LostCanInput" => "lowest CAN input whose time-out has run out (its message stopped), 1-32; 0 = none (msg 3 byte 4 bits 2-7)",

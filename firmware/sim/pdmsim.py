@@ -325,7 +325,7 @@ class Status:
     def pdm_type(s): return s.m[0][1] >> 4 if 0 in s.m else None
     def current(s, i): return struct.unpack('<H', s.m[1 + i // 4][2 * (i % 4):2 * (i % 4) + 2])[0] if (1 + i // 4) in s.m else None
     def out_state(s, i): return (s.m[3][i // 2] >> (4 * (i % 2))) & 15 if 3 in s.m else None
-    def board_temp_x10(s): return struct.unpack('<H', s.m[0][6:8])[0] if 0 in s.m else None          # MCP9808, msg 0
+    def board_temp_x10(s): return struct.unpack('<h', s.m[0][6:8])[0] if 0 in s.m else None          # MCP9808, msg 0 (signed)
     def die_temp_x10(s): return struct.unpack('<h', s.m[STATUS_MSG][6:8])[0] if STATUS_MSG in s.m else None   # STM32 die, status msg
     def thermal_flags(s): return s.m[3][7] & 7 if 3 in s.m else None # msg 3 byte 7: bit 0 over warn, 1 critical soon, 2 critical
     def open_load(s): return (s.m[3][6] >> 4) | (s.m[3][7] & 0xF0) if 3 in s.m else None   # msg 3 bytes 6 / 7 bits 4-7: bit i = OUT(i + 1)

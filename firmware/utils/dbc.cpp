@@ -1,4 +1,6 @@
 #include "dbc.h"
+#include "port.h" // PRO_FEATURES
+#include <cmath>
 
 int32_t Dbc::DecodeInt(const uint8_t *pData, uint8_t nStartBit,
                        uint8_t nBitLength, ByteOrder eByteOrder, bool bSigned)
@@ -171,7 +173,20 @@ int32_t Dbc::ReverseScaling(float fPhysicalValue, float fScale, float fOffset)
     if (fScale == 0.0f)
         return 0;
 
+#if PRO_FEATURES
+    // custom-pdm: nearest count, held at the ends of the 32-bit range. Stock cuts off: 126 x 0.1 went out again as 125, and
+    // a value past the range is undefined in C++. Values from 2^31 up are raw counts of an unsigned 32-bit signal.
+    float fRaw = (fPhysicalValue - fOffset) / fScale;
+    if (!(fRaw > -2147483648.0f))
+        return (fRaw != fRaw) ? 0 : INT32_MIN;
+    if (fRaw >= 4294967296.0f)
+        return -1; // all bits set
+    if (fRaw >= 2147483648.0f)
+        return (int32_t)(uint32_t)fRaw;
+    return (int32_t)lroundf(fRaw);
+#else
     return (int32_t)((fPhysicalValue - fOffset) / fScale);
+#endif
 }
 
 // Float decode/encode with float scaling (value = raw * scale + offset)

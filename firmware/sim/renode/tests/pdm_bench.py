@@ -359,9 +359,13 @@ class pdm_bench:
 
     def board_and_die_temperatures_reach_can(s):
         s._temp('A1', 47.5, 63.0); s._temp('A2', 52.0, 41.0); s._run(800)
-        got = {k: (struct.unpack('<H', s._status(k, (0,)).m[0][6:8])[0], s._status(k, (s.ps.STATUS_MSG,)).die_temp_x10()) for k in ('A1', 'A2')}
-        want = {'A1': (475, s.ps.die_temp_can(63.0)), 'A2': (520, s.ps.die_temp_can(41.0))}
+        read = lambda: {k: (s._status(k, (0,)).board_temp_x10(), s._status(k, (s.ps.STATUS_MSG,)).die_temp_x10()) for k in ('A1', 'A2')}
+        got = read(); want = {'A1': (475, s.ps.die_temp_can(63.0)), 'A2': (520, s.ps.die_temp_can(41.0))}
+        # below freezing: a negative float turned straight into an unsigned number is 0 on the STM32 (a PC wraps it, so only
+        # this bench can see it); stock sends 0.0 C for every temperature below 0 C
+        s._temp('A1', -10.0); s._temp('A2', -25.25); s._run(800); cold = {k: v[0] for k, v in read().items()}
         s._temp('A1', 30, 30); s._temp('A2', 30, 30); s._run(400)
+        s._check(cold['A1'] == -100 and cold['A2'] in (-252, -253), f'board temperature x10 below 0 C: {cold}, want A1 -100, A2 -252 / -253')
         s._check(all(got[k][0] == want[k][0] and abs(got[k][1] - want[k][1]) <= 4 for k in got), f'board / die x10: got {got}, want {want}')
 
     def above_warn_outputs_unchanged(s):

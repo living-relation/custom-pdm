@@ -12,7 +12,7 @@
       { "id": "0x502", "name": "PDM A1 msg 0", "dlc": 8, "cycle_ms": 100,
         "channels": [
           { "byte": 1, "bit": 0, "bits": 4, "name": "A1_DeviceState", "dbc_signal": "A1_DeviceState", "scale": 1, "offset": 0, "unit": "" },
-          { "byte": 6, "length": 2, "name": "A1_BoardTemp", "dbc_signal": "A1_BoardTemp", "scale": 10, "offset": 0, "unit": "degC" }
+          { "byte": 6, "length": 2, "name": "A1_BoardTemp", "dbc_signal": "A1_BoardTemp", "scale": 10, "offset": 0, "unit": "degC", "signed": true }
         ] },
       { "id": "0x503", "name": "PDM A1 msg 1", "dlc": 8, "cycle_ms": 100,
         "channels": [
@@ -55,7 +55,7 @@
       { "id": "0x542", "name": "PDM A2 msg 0", "dlc": 8, "cycle_ms": 100,
         "channels": [
           { "byte": 1, "bit": 0, "bits": 4, "name": "A2_DeviceState", "dbc_signal": "A2_DeviceState", "scale": 1, "offset": 0, "unit": "" },
-          { "byte": 6, "length": 2, "name": "A2_BoardTemp", "dbc_signal": "A2_BoardTemp", "scale": 10, "offset": 0, "unit": "degC" }
+          { "byte": 6, "length": 2, "name": "A2_BoardTemp", "dbc_signal": "A2_BoardTemp", "scale": 10, "offset": 0, "unit": "degC", "signed": true }
         ] },
       { "id": "0x543", "name": "PDM A2 msg 1", "dlc": 8, "cycle_ms": 100,
         "channels": [
@@ -98,7 +98,7 @@
       { "id": "0x582", "name": "PDM B msg 0", "dlc": 8, "cycle_ms": 100,
         "channels": [
           { "byte": 1, "bit": 0, "bits": 4, "name": "B_DeviceState", "dbc_signal": "B_DeviceState", "scale": 1, "offset": 0, "unit": "" },
-          { "byte": 6, "length": 2, "name": "B_BoardTemp", "dbc_signal": "B_BoardTemp", "scale": 10, "offset": 0, "unit": "degC" }
+          { "byte": 6, "length": 2, "name": "B_BoardTemp", "dbc_signal": "B_BoardTemp", "scale": 10, "offset": 0, "unit": "degC", "signed": true }
         ] },
       { "id": "0x583", "name": "PDM B msg 1", "dlc": 8, "cycle_ms": 100,
         "channels": [

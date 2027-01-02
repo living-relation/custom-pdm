@@ -489,6 +489,18 @@ per = [round((fr[i + 1].t - fr[i].t) / 1000) for i in range(len(fr) - 1)]
 cur10, st, mv = struct.unpack('<H', fr[-1].data[0:2])[0], fr[-1].data[2], struct.unpack('<H', fr[-1].data[3:5])[0]
 check('CAN output stream 0x6A0 every 50 ms: three channels packed in one frame (OUT1 current x10 ~ 40, OUT1 state 1, analog ~2500 mV)',
       19 <= len(fr) <= 21 and all(49 <= p <= 51 for p in per) and 38 <= cur10 <= 42 and st == 1 and abs(mv - 2500) <= 30 and fr[-1].dlc == 5, (len(fr), sorted(set(per)), cur10, st, mv, fr[-1].dlc))
+# A number with a decimal factor is sent on (status msg 7: CAN inputs 1 / 2; CAN output) as the nearest count. 126 x 0.1 is stored
+# as 12.5999994; divided by 0.1 again and cut off it goes out as 125, so the screen and the ECU read 12.5 for 12.6.
+value(r, 0, 0, factor=0.1); value(r, 1, 2, factor=0.1, offset=-40.0, signed=1)
+for sub, val in [(0, 1)]: r.W(0x2200, sub, val)
+for sub, val in [(1, v.canval(0)), (2, 0), (3, 0x6A1), (4, 0), (5, 16), (6, 0.1), (10, 50), (0, 1)]: r.W(0x2000 + 3, sub, val)
+raws = (1, 3, 7, 59, 121, 126, 139, 147, 251, 999, 3333, 12601); off1 = []
+for n in raws:
+    r.frames[VAL_ID][0:4] = struct.pack('<Hh', n, -n); r.run(200); r.rx.clear(); r.run(250)
+    m7 = [f for f in r.rx if f.id == 0x500 + 2 + 7]; o = [f for f in r.rx if f.id == 0x6A1]
+    got = (struct.unpack('<i', m7[-1].data[0:4])[0], struct.unpack('<i', m7[-1].data[4:8])[0], struct.unpack('<H', o[-1].data[0:2])[0]) if m7 and o else None
+    if got != (n, -n, n): off1.append((n, got))
+check('numbers with a 0.1 factor are passed on unchanged: status message (CAN inputs 1 / 2, offset and minus sign too) and CAN output', off1 == [], off1)
 check('F10: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F11 CAN keypad (Blink Marine 12-key, CANopen)

@@ -82,7 +82,7 @@ Overcurrent Trip Time 50 ms: A 20 ms 10 A Spike Rides Through, 10 A Held Trips 5
 Board Temperature From The I2C Sensor Reaches The Status Frame And The Over-temperature State
     Board Temperature Reaches The Status Frame
 
-Board And STM32 Die Temperatures Reach CAN x10, Each Tracking Its Own Set Value
+Board And STM32 Die Temperatures Reach CAN x10, Each Tracking Its Own Set Value, Below Freezing Too
     Board And Die Temperatures Reach Can
 
 Above Warn: Over-temperature State And Error Message, Outputs Unchanged

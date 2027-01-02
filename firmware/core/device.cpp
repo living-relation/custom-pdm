@@ -200,7 +200,14 @@ struct DeviceThread : chibios_rt::BaseStaticThread<DEVICE_THREAD_STACK>
 static DeviceThread deviceThread;
 
 #if (HAS_BATT_VOLT_SENSE || HAS_EXT_TEMP_SENSOR)
-struct SlowThread : chibios_rt::BaseStaticThread<256>
+#if THERMAL_LIMIT_PARAMS
+// custom-pdm: the sensor read with its fault handling goes deeper than the stock one: 596 of the 640 bytes that 256
+// gives (tools_custom/stack_check.py)
+#define SLOW_THREAD_STACK 512
+#else
+#define SLOW_THREAD_STACK 256
+#endif
+struct SlowThread : chibios_rt::BaseStaticThread<SLOW_THREAD_STACK>
 {
     void main()
     {

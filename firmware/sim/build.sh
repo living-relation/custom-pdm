@@ -17,8 +17,9 @@ INC="-I$FW/sim/include -I$FW/boards/$B -I$FW -I$FW/core -I$FW/comms -I$FW/functi
 FLAGS="$DEF -std=c++20 -O1 -g -fPIC -fsingle-precision-constant -fno-exceptions -fno-threadsafe-statics -fvisibility=hidden -Wall -Wno-register -Wno-unused -Wno-deprecated"
 # SAN=1: address + undefined-behaviour checks. Then: LD_PRELOAD="$(g++ -print-file-name=libasan.so) $(g++ -print-file-name=libubsan.so)"
 # ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0 python3 sim/s6_failure.py <outdir>
-LD=""; [ -n "$SAN" ] && LD="-fsanitize=address,undefined" && FLAGS="$FLAGS $LD -fno-omit-frame-pointer"
+LD=""; [ -n "$SAN" ] && LD="-fsanitize=address,undefined,float-cast-overflow" && FLAGS="$FLAGS $LD -fno-omit-frame-pointer"
 OBJS=""
-for s in $SRC; do o=$OUT/obj_$N/$(echo $s | tr / _).o; g++ $FLAGS $INC -c $FW/$s -o $o & OBJS="$OBJS $o"; done; wait
+for s in $SRC; do o=$OUT/obj_$N/$(echo $s | tr / _).o; rm -f $o; g++ $FLAGS $INC -c $FW/$s -o $o & OBJS="$OBJS $o"; done; wait
+for o in $OBJS; do [ -f $o ] || { echo "FAILED: $o did not compile"; exit 1; }; done   # never link an object of an earlier build
 g++ -shared $LD -Wl,-Bsymbolic -o $OUT/$N.so $OBJS
 echo built $OUT/$N.so

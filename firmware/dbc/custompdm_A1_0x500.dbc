@@ -48,7 +48,7 @@ BO_ 1282 A1_Msg0: 8 A1
  SG_ A1_PdmType : 12|4@1+ (1,0) [0|15] "" Vector__XXX
  SG_ A1_TotalCurrent : 16|16@1+ (1,0) [0|65535] "A" Vector__XXX
  SG_ A1_BatteryVoltage : 32|16@1+ (0.1,0) [0|6553.5] "V" Vector__XXX
- SG_ A1_BoardTemp : 48|16@1+ (0.1,0) [0|6553.5] "degC" Vector__XXX
+ SG_ A1_BoardTemp : 48|16@1- (0.1,0) [-3276.8|3276.7] "degC" Vector__XXX
 
 BO_ 1283 A1_Msg1: 8 A1
  SG_ A1_Output1_Current : 0|16@1+ (1,0) [0|65535] "A" Vector__XXX
@@ -385,7 +385,7 @@ CM_ SG_ 1282 A1_DigitalInput4_State "PDM-wide name PDM_In4_State";
 CM_ SG_ 1282 A1_DigitalInput5_State "PDM-wide name PDM_In5_State";
 CM_ SG_ 1282 A1_DigitalInput6_State "PDM-wide name PDM_In6_State";
 CM_ SG_ 1282 A1_DigitalInput7_State "PDM-wide name PDM_In7_State";
-CM_ SG_ 1282 A1_BoardTemp "MCP9808 board temperature; unsigned (stock dingoFW uint16), so a reading below 0 degC is not sent correctly";
+CM_ SG_ 1282 A1_BoardTemp "MCP9808 board temperature, signed (stock dingoFW sends 0 below 0 degC)";
 CM_ SG_ 1283 A1_Output1_Current "PDM-wide name PDM_Out1_Current";
 CM_ SG_ 1283 A1_Output2_Current "PDM-wide name PDM_Out2_Current";
 CM_ SG_ 1283 A1_Output3_Current "PDM-wide name PDM_Out3_Current";
