@@ -60,7 +60,7 @@ public class WarningTests : BunitContext, IAsyncLifetime
     {
         var pdm = new FakePdm();
         var b = pdm.Dev("B");
-        string? Said() => PdmFaults.Warnings(pdm.View, _ => false).SingleOrDefault();   // also before the board is connected
+        string? Said() => PdmFaults.Warnings(pdm.View, _ => false).SingleOrDefault(w => !w.Contains("sending on CAN"));   // also before the board is connected
 
         b.SleepEnabled = true;
         Assert.Null(Said());                                  // wakes by CAN
@@ -80,6 +80,23 @@ public class WarningTests : BunitContext, IAsyncLifetime
         Assert.StartsWith("Board B: its force-sleep input is \"always on\"", Said());
         (b.ForceSleepInput, b.MuteCanTxInput) = (0, PdmFaults.AlwaysTrueVar);
         Assert.StartsWith("Board B: its \"mute CAN\" input is \"always on\"", Said());
+    }
+
+    // Each board's own status messages keep the others awake: auto sleep needs all of them quiet, or the parked car's battery runs down
+    [Fact]
+    public void AutoSleepThatNeverComesIsSaid()
+    {
+        var pdm = new FakePdm();
+        string[] Said() => PdmFaults.Warnings(pdm.View, _ => true).Where(w => w.Contains("sending on CAN, so")).ToArray();
+        Assert.Empty(Said());
+        pdm.Dev("B").SleepEnabled = true;
+        Assert.StartsWith("Boards A1 and A2 never stop sending on CAN", Assert.Single(Said())); // board B waits for the others
+        foreach (var b in pdm.View.Boards) b.Device.MuteCanTxInput = 9;
+        Assert.Empty(Said());
+        pdm.Dev("A1").MuteCanTxInput = 0;
+        Assert.StartsWith("Board A1 never stops sending on CAN", Assert.Single(Said()));
+        pdm.Dev("A1").ForceSleepInput = 9;                                        // it sleeps itself, and is quiet then
+        Assert.Empty(Said());
     }
 
     // Made by hand on the Advanced screen or in a file. On another board's command ID (its base ID) the bytes are read as orders: a 5 in the

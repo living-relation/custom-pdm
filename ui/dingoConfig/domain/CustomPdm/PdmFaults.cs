@@ -88,6 +88,11 @@ public static partial class PdmFaults
             if (SleepProblem(b.Device) is { } sleep)
                 lines.Add($"Board {b.Role}: {sleep}");
 
+        // Auto sleep waits for a quiet bus: a board that never mutes keeps the others awake, and the car battery runs down
+        if (view.Boards.Count > 1 && view.Boards.Where(b => b.Device.SleepEnabled).Select(b => b.Role).ToList() is { Count: > 0 } sleepers)
+            if (view.Boards.Where(b => b.Device is { MuteCanTxInput: 0, ForceSleepInput: 0 } && sleepers.Any(r => r != b.Role)).Select(b => b.Role).ToList() is { Count: > 0 } loud)
+                lines.Add($"{(loud.Count > 1 ? "Boards" : "Board")} {string.Join(" and ", loud)} never stop{(loud.Count > 1 ? "" : "s")} sending on CAN, so auto sleep never comes and the car battery may run down. Use the key-off setting on this page, or choose a \"mute CAN\" input");
+
         lines.AddRange(SentIdProblems(view));
 
         foreach (var row in view.Outputs.Where(r => isConnected(r.Device) && r.Device.CustomPdm?.OpenLoad(r.BoardOutput - 1) == true))
