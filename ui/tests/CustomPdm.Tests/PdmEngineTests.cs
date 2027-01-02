@@ -75,6 +75,27 @@ public class PdmEngineTests
             Assert.Single(Of(v, PdmProblemKind.OutputDrivenTwice)));
     }
 
+    // the firmware links only real pairs (core/config_handler.cpp); any other setting leaves the output on its own, and nothing said so
+    [Fact]
+    public void APairTheBoardDoesNotMakeIsReported()
+    {
+        var v = NewPdm();
+        var b = Dev(v, "B");
+        b.Outputs[1].PrimaryOutput = 0;
+        b.Outputs[2].PrimaryOutput = 0;
+        b.Outputs[2].Input = Di(b, 3);
+        Assert.Equal("Output 19 (B OUT3) is set to follow B OUT1, but B OUT2 already does and only two outputs can share a load: it does not follow, it uses its own settings.",
+            Assert.Single(Of(v, PdmProblemKind.PairNotMade)));
+        Assert.Empty(Of(v, PdmProblemKind.OutputDrivenTwice)); // its own trigger is the one that counts
+        b.Outputs[2].PrimaryOutput = 1;
+        Assert.Equal("Output 19 (B OUT3) is set to follow B OUT2, but B OUT2 follows another output itself: it does not follow, it uses its own settings.",
+            Assert.Single(Of(v, PdmProblemKind.PairNotMade)));
+        b.Outputs[2].PrimaryOutput = 2;
+        Assert.Equal("Output 19 (B OUT3) is set to follow itself: it does not follow, it uses its own settings.", Assert.Single(Of(v, PdmProblemKind.PairNotMade)));
+        b.Outputs[2].PrimaryOutput = 3;
+        Assert.Empty(Of(v, PdmProblemKind.PairNotMade));
+    }
+
     [Fact]
     public void AResourceUsedByTwoOwnersIsReported()
     {

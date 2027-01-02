@@ -913,6 +913,14 @@ def pair(a0, a1, ms, duty=None):
 odd = [(x, y, d, got) for x, y, d, want in ((7, 7, None, 1), (8.4, 5.6, None, 1), (14, 0, None, FAULT_), (0, 14, None, FAULT_), (0, 14, 50, FAULT_), (9, 0, None, 1), (8, 8, None, FAULT_), (8, 8, 50, FAULT_), (7, 7, 50, 1))
        for got in [pair(x, y, 1000, d)] if got != (want, int(want == 1), int(want == 1))]
 check('pairing, limit 15 A: 7 + 7 and 8.4 + 5.6 A run; 14 A through one chip alone (the other wire off) is cut, also under PWM; 9 A through one runs; 8 + 8 A is cut, also under PWM', odd == [], odd)
+# A third output set to the same first one: only two can share a limit. The stock firmware lets it follow with nobody watching its current.
+r = Rig(); switch(r, 0); output(r, 0, r.v.can(0), limit=15.0, inrush=40.0, inrush_ms=100, reset_mode=0, trip_ms=50)
+for o in (1, 2): output(r, o, r.v.FALSE, limit=15.0, inrush=40.0, primary=0)
+for o in range(3): amps(r, o, 3.0)
+r.sw(0, 1); r.run(300); three = [r.pin(o) for o in range(3)]
+amps(r, 1, 20.0); r.run(1000); big2 = [r.pin(o) for o in range(3)]
+amps(r, 1, 3.0); amps(r, 2, 20.0); r.b.L.sim_out_state(0); r.sw(0, 0); r.run(100); r.W(0x1000, 0, 0); r.run(50); r.W(0x1000, 0, 1); r.run(50); r.sw(0, 1); r.run(1000); big3 = [r.pin(o) for o in range(3)]
+check('pairing: a third output that names the same first one stays off; 20 A through the second is cut, through the third nothing flows', three == [1, 1, 0] and big2 == [0, 0, 0] and big3 == [1, 1, 0], (three, big2, big3))
 check('F13: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F14 analog input as a switch / rotary, digital input frequency + duty

@@ -56,7 +56,7 @@ public enum PdmClaimKind { Free, Reserved, Link, Shared, Trigger, Hand, Value }
 // Outputs = the outputs of a function of several outputs (editor2: turn signals, wiper), e.g. ",9,11,"
 public record PdmClaim(PdmClaimKind Kind, string Text, int Output = 0, string? Outputs = null);
 
-public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched }
+public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade }
 
 public record PdmProblem(PdmProblemKind Kind, string Text);
 
@@ -453,12 +453,29 @@ public sealed class PdmModel
 
     private string VarText(PdmRef r) => r.To is { } to ? to.Text : $"variable {r.Var}";
 
+    // The pairs the firmware refuses (ApplyConfig, core/config_handler.cpp): null = a real pair, or not paired at all
+    private static string? PairNotMade(PdmOutputRow o)
+    {
+        int first = o.Output.PrimaryOutput, me = o.BoardOutput - 1;
+        var all = o.Device.Outputs;
+        if (first < 0 || first >= all.Count) return null;
+        if (first == me) return "itself";
+        if (all[first].PrimaryOutput >= 0) return $"{o.Board} OUT{first + 1}, but {o.Board} OUT{first + 1} follows another output itself";
+        for (var i = 0; i < me; i++)
+            if (i != first && all[i].PrimaryOutput == first)
+                return $"{o.Board} OUT{first + 1}, but {o.Board} OUT{i + 1} already does and only two outputs can share a load";
+        return null;
+    }
+
     private void FindProblems()
     {
         var v = View;
         // output driven twice: a paired output (it follows its primary) that also has its own trigger
         foreach (var o in v.Outputs)
-            if (o.Output.PrimaryOutput >= 0 && o.Output.Input != 0)
+            if (PairNotMade(o) is { } why)
+                P(PdmProblemKind.PairNotMade,
+                    $"Output {o.Number} ({o.Board} OUT{o.BoardOutput}) is set to follow {why}: it does not follow, it uses its own settings.");
+            else if (o.Output.PrimaryOutput >= 0 && o.Output.Input != 0)
                 P(PdmProblemKind.OutputDrivenTwice,
                     $"Output {o.Number} ({o.Board} OUT{o.BoardOutput}) follows {o.Board} OUT{o.Output.PrimaryOutput + 1} (paired) and also has its own trigger ({Words(o)}): the pairing wins, the trigger does nothing.");
 

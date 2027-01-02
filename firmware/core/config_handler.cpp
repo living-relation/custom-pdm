@@ -227,6 +227,10 @@ void ApplyConfig(uint16_t nIndex)
             if (!stConfig.stOutput[pri].bEnabled)                    continue; // primary not enabled
             #endif
 
+            #if PRO_FEATURES
+            if (pf[pri].pFollower != nullptr)                        continue; // custom-pdm: it has one. Stock let both follow and watched the last one only: no limit on the other
+            #endif
+
             pf[i].pPrimary      = &pf[pri];
             pf[pri].pFollower   = &pf[i];
         }

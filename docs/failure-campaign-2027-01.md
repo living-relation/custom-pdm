@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **43 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **44 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -151,6 +151,7 @@ failing test first. No outline, hole, plug or look changed.
 | One lost character on the USB cable, towards the board: the line was run as another message and could change another setting | the line length was not checked | only whole lines count | `s9_usb_line.py` |
 | Messages with long (29-bit) numbers showed up on the PC as another, short number | the number was cut to 11 bits | shown in full | `s9_usb_line.py` |
 | A CAN "please send" message (it has no data) was read with the data of the message before it, and could change a setting | nothing looked at the message kind | ignored | `s9_usb_line.py` |
+| Three outputs set as one "pair": nobody watched the current of the second one (20 A through it, never cut) | both followed the first output, only the last was added to its sum | two outputs make a pair; a further one does not follow, and the PC tool says so for every pair the board refuses | `s3` F13, `PdmEngineTests` |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 
