@@ -402,21 +402,20 @@ ok_0 = t6.write(BASE['A1'], ps.TEMP_INDEX, ps.TEMP_PARAM['soon'], 0) is not None
 t6.write(BASE['A1'], ps.TEMP_INDEX, ps.TEMP_PARAM['soon'], 5); a1.set_temp(40.0); b6.run_for(700)
 check('critical-soon margin set over CAN (0x7F00 sub 4) acts at once: margin 8 -> flag at 72.0 C, not 71.5 C; margin 0 -> no flag even at 79.5 C',
       ok_m and ok_0 and m8 == [W_, W_ | S_, 0] and m0 == W_, (ok_m, ok_0, m8, m0))
-# A failed I2C read is "no reading": it must never trip or clear critical. Board A1 from S4 (ECU commands outputs 1, 2, 4).
+# The board sensor fails (I2C). Up to 4 reads in a row (1 s) are "no reading": nothing trips or clears. From then on the board takes the
+# temperature inside its control chip, a few degrees warmer than the board: the heat protection and the fan go on. Board A1 from S4.
 TS = 14                                           # MsgSrc::TempSensor
 def ts_msgs(): return [x for x in infos if x[1] == TS]
-infos.clear(); seen0 = (temp_step(40.0), st6.dev_state())
-a1.mcp_fail(-1); a1.set_temp(90.0); b6.run_for(2000)          # the sensor would say 90 C if it could be read
-hold_w = (pins_high(a1), st6.dev_state(), st6.board_temp_x10()); m_w = ts_msgs()
-a1.mcp_fail(0); trip = (temp_step(90.0), st6.dev_state())
-check('reads fail while cool (40 C) and the board heats to 90 C: no trip for 2 s (outputs on, state Run, msg 0 keeps 40.0 C); the first good read trips critical',
-      seen0 == (CMD_ON, 0) and hold_w == (CMD_ON, 0, 400) and trip == ([], 2), (seen0, hold_w, trip))
-check('8 failed reads in a row: exactly one CAN error message, src TempSensor (14), count 4', len(m_w) == 1 and m_w[0][2] == 4, m_w)
-infos.clear(); a1.mcp_fail(-1); a1.set_temp(40.0); b6.run_for(2000)    # in critical now; it cools while reads fail
-hold_c = (pins_high(a1), st6.dev_state(), st6.board_temp_x10()); n_fail = a1.mcp_info()['fw_fails']
-a1.mcp_fail(0); b6.run_for(400); rec = (pins_high(a1), st6.dev_state(), st6.board_temp_x10(), a1.mcp_info()['fw_fails'])
-check('in critical (90 C), reads fail while it cools to 40 C: critical held for 2 s (all off, msg 0 keeps 90.0 C); good reads clear it (outputs back, Run, 40.0 C, count 0)',
-      hold_c == ([], 2, 900) and n_fail >= 7 and rec == (CMD_ON, 0, 400, 0), (hold_c, n_fail, rec))
+def now6(): return pins_high(a1), st6.dev_state(), st6.board_temp_x10()
+infos.clear(); a1.set_temp(40.0, 48.0); b6.run_for(800); seen0 = now6()
+a1.mcp_fail(-1); a1.set_temp(90.0, 48.0); b6.run_for(600); first = now6(); b6.run_for(1400); dead_cool = now6(); m_w = ts_msgs()
+a1.set_temp(90.0, 84.0); b6.run_for(600); dead_hot = now6(); a1.set_temp(90.0, 58.0); b6.run_for(600); dead_back = now6()
+near = lambda v, want, die: v[:2] == want and abs(v[2] - ps.die_temp_can(die)) <= 6
+check('board sensor fails: 1 s on the last reading (40 C), then the chip temperature (48 C) is shown and used: all off at 84 C (limit 80), on again at 58 C (still over the 55 C warning)',
+      seen0 == (CMD_ON, 0, 400) and first == (CMD_ON, 0, 400) and near(dead_cool, (CMD_ON, 0), 48) and near(dead_hot, ([], 2), 84) and near(dead_back, (CMD_ON, 2), 58), (seen0, first, dead_cool, dead_hot, dead_back))
+check('the failed sensor: exactly one CAN error message, src TempSensor (14), count 4', len(m_w) == 1 and m_w[0][2] == 4, m_w)
+a1.mcp_fail(0); a1.set_temp(40.0, 48.0); b6.run_for(600); rec = now6() + (a1.mcp_info()['fw_fails'],)
+check('the sensor answers again: its own reading is back (40 C, count 0)', rec == (CMD_ON, 0, 400, 0), rec)
 infos.clear(); a1.mcp_fail(3); b6.run_for(1500); m3 = ts_msgs(); a1.mcp_fail(4); b6.run_for(1500); m4 = ts_msgs()
 check('fault message threshold: 3 failed reads then good ones = no message; later 4 in a row = one message again (count 4)', m3 == [] and len(m4) == 1 and m4[0][2] == 4, (m3, m4))
 # Wake-up = MCU reset without a power-on reset: the MCP9808 is still in shutdown and holds 85 C from before sleep

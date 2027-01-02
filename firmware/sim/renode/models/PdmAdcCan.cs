@@ -27,7 +27,7 @@ namespace Antmicro.Renode.Peripherals.Analog
     // Voltages: per-pin volts set from the monitor, plus the PROFET sense current into 1.2 k (same rule as
     // firmware/sim/sim_core.cpp chanVolts). Channel to pin: IN0-7 = PA0-7, IN8-9 = PB0-1, IN10-15 = PC0-5 (DS10693).
     // Not modelled: analog watchdog, injected channels, overrun, external triggers, resolution other than 12 bit,
-    // noise, settling. Channels 16 and 18 both return the die-temperature voltage; 17 returns VREFINT (1.21 V).
+    // noise, settling. Channel 18 returns the die-temperature voltage (STM32F446: IN18, shared with VBAT; IN16 is not connected); 17 returns VREFINT (1.21 V).
     public class PDM_ADC : IDoubleWordPeripheral, IWordPeripheral, IKnownSize
     {
         // the DMA model reads DR with 16-bit accesses (PSIZE = half word)
@@ -199,7 +199,7 @@ namespace Antmicro.Renode.Peripherals.Analog
         private double ChannelVolts(int ch)
         {
             if(ch == 17) return 1.21;
-            if(ch == 16 || ch == 18) return 0.76 + (DieTemperature - 25.0) * 0.0025;
+            if(ch == 18) return 0.76 + (DieTemperature - 25.0) * 0.0025;
             if(ch > 15) return 0;
             var v = pinVolts[ch];
             foreach(var o in outputs)

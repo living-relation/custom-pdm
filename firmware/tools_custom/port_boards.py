@@ -80,7 +80,7 @@ THERMAL = '''// Board temperature limits are config params (0x7F00 sub 0-2, core
 #define THERMAL_LIMIT_PARAMS 1
 // MCP9808 reading (core/device.cpp UpdateBoardTemp): a failed I2C read is "no reading" (last valid temperature and
 // warn / critical state kept). 4 failures in a row (1 s at the 250 ms read period) = one CAN error message, src
-// TempSensor. Readings in the first 100 ms after the sensor starts are skipped (> 3 x tCONV 30 ms typ at 0.5 C).
+// TempSensor, and the STM32's own temperature is used until the sensor answers. Readings in the first 100 ms after the sensor starts are skipped (> 3 x tCONV 30 ms typ at 0.5 C).
 #define TEMP_SENSOR_FAIL_LIMIT 4
 #define TEMP_SENSOR_SETTLE_MS 100
 // Sleep (Dan s7a, core/sleep.cpp EnterLowPower): every PROFET IN / DEN / DSEL low, MCP9808 alert off + shutdown
@@ -512,6 +512,11 @@ for b in ('custompdm_a', 'custompdm_b'):
     f = B/b/'port.cpp'; s = f.read_text()
     for ch in ('SENSOR', 'VREF'):
         s = rep(s, f'ADC_SMPR1_SMP_{ch}(ADC_SAMPLE_15)', f'ADC_SMPR1_SMP_{ch}(ADC_SAMPLE_112)')
+    # STM32F446: the temperature sensor is on IN18, shared with VBAT (ST stm32f4xx_hal_adc_ex.h ADC_CHANNEL_TEMPSENSOR, DS10693);
+    # ChibiOS' ADC_CHANNEL_SENSOR is IN16 (F405 / F407), not connected on the F446: the reading was nonsense on a real chip
+    s = rep(s, 'ADC_SMPR1_SMP_SENSOR(ADC_SAMPLE_112)', 'ADC_SMPR1_SMP_VBAT(ADC_SAMPLE_112)')
+    s = rep(s, '_N(ADC_CHANNEL_SENSOR)', '_N(ADC_CHANNEL_VBAT)')
+    s = rep(s, 'msg_t InitAdc()', '// custom-pdm: on the STM32F446 the temperature sensor is IN18 (ADC_CHANNEL_VBAT; VBATE stays off), not IN16\nmsg_t InitAdc()')
     s = rep(s, TS_OLD, TS_NEW)
     f.write_text(s)
 f = B/'custompdm_a'/'port.h'; s = f.read_text()

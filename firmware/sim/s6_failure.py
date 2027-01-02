@@ -67,6 +67,11 @@ for w in MODELS:
     check(f'{w} C4 a chip holds the bus while running: temperature readings come back', st.board_temp_x10() == 610, st.board_temp_x10())
     r = boot(w, img, lambda b: b.L.sim_fram_low_until(ctypes.c_uint64(540000)))
     check(f'{w} C5 +3V3 reaches the FRAM minimum 40 ms after the first read: settings kept', good(r), tell(r))
+    def dead_sensor(b): b.mcp_fail(-1); b.set_temp(25.0, 41.0)
+    r = boot(w, img, dead_sensor); b = r['board']; st = ps.Status(MODELS[w]['base'][1]); r['bus'].watch.append(st.feed); r['bus'].run_for(300); cold = (good(r), st.board_temp_x10())
+    b.set_temp(25.0, 110.0); r['bus'].run_for(900); hot = b.level(MODELS[w]['outputs'][0][0]); b.L.sim_i2c_busy(1); r['bus'].run_for(600); b.mcp_fail(0); r['bus'].run_for(7000); back = (b.level(MODELS[w]['outputs'][0][0]), st.board_temp_x10())
+    check(f'{w} C7 dead temperature sensor at start-up: the board starts, outputs work, heat protection runs on the chip temperature; the sensor is used once it answers',
+          cold[0] and abs(cold[1] - ps.die_temp_can(41.0)) <= 6 and hot == 0 and back == (1, 250), (tell(r), cold, hot, back))
     worn = bytearray(img); worn[100] ^= 0xFF; r = boot(w, bytes(worn), lambda b: None, ms=8000)
     check(f'{w} C6 settings really damaged: factory settings, board answers', r['alive'] and r['limit'] != LIMIT and r['out1'] == 0, tell(r))
 

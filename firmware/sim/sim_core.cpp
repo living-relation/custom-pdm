@@ -466,7 +466,9 @@ static float chanVolts(int ch)
     // STM32F446 ADC1 channel to pin (DS10693 Table 10): IN0-7 = PA0-7, IN8-9 = PB0-1, IN10-15 = PC0-5
     int port, pad;
     if (ch <= 7) { port = 0; pad = ch; } else if (ch <= 9) { port = 1; pad = ch - 8; } else if (ch <= 15) { port = 2; pad = ch - 10; }
-    else if (ch == ADC_CHANNEL_SENSOR) return 0.76f + (dieTempC - 25.0f) * 0.0025f;
+    // STM32F446: the temperature sensor is on IN18 (shared with VBAT), not on IN16 as on the F405 / F407 (ST stm32f4xx_hal_adc_ex.h
+    // ADC_CHANNEL_TEMPSENSOR; DS10693 3.37); ChibiOS' ADC_CHANNEL_SENSOR is 16 = nothing connected here
+    else if (ch == ADC_CHANNEL_VBAT) return 0.76f + (dieTempC - 25.0f) * 0.0025f;
     else if (ch == ADC_CHANNEL_VREFINT) return 1.21f;
     else return 0;
     ioline_t l = PAL_LINE(port, pad);
@@ -547,7 +549,11 @@ static float boardTempC = 30.0f;
 // mcpFail: the next n reads fail on I2C (-1 = every read until cleared).
 static int mcpShutdown = 0, mcpAlertOn = 0, mcpFail = 0; static uint32_t mcpShutdownCalls = 0, mcpReads = 0, mcpFailed = 0;
 static float mcpHeld = NAN; static uint64_t mcpFreshAt = 0;
-bool MCP9808::Init(float, float) { mcpShutdown = 0; mcpAlertOn = 1; mcpFreshAt = nowUs + 30000; return true; }
+bool MCP9808::Init(float, float)
+{
+    if (!i2cTransfer() || mcpFail) { if (mcpFail > 0) mcpFail--; return false; }   // hardware/mcp9808.cpp: any failed transfer = false
+    mcpShutdown = 0; mcpAlertOn = 1; mcpFreshAt = nowUs + 30000; return true;
+}
 bool MCP9808::ReadTemp(float *t)
 {
     mcpReads++;

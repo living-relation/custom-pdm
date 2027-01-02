@@ -90,7 +90,7 @@ static const ADCConversionGroup adc1_cfg = {
     .smpr1 = ADC_SMPR1_SMP_AN12(ADC_SAMPLE_15) |
              ADC_SMPR1_SMP_AN13(ADC_SAMPLE_15) |
              ADC_SMPR1_SMP_AN14(ADC_SAMPLE_15) |
-             ADC_SMPR1_SMP_SENSOR(ADC_SAMPLE_112) |
+             ADC_SMPR1_SMP_VBAT(ADC_SAMPLE_112) |
              ADC_SMPR1_SMP_VREF(ADC_SAMPLE_112),
     .smpr2 = ADC_SMPR2_SMP_AN0(ADC_SAMPLE_15) |
              ADC_SMPR2_SMP_AN1(ADC_SAMPLE_15) |
@@ -106,7 +106,7 @@ static const ADCConversionGroup adc1_cfg = {
             ADC_SQR2_SQ8_N(ADC_CHANNEL_IN14) |
             ADC_SQR2_SQ9_N(ADC_CHANNEL_IN3) |
             ADC_SQR2_SQ10_N(ADC_CHANNEL_IN9) |
-            ADC_SQR2_SQ11_N(ADC_CHANNEL_SENSOR) |
+            ADC_SQR2_SQ11_N(ADC_CHANNEL_VBAT) |
             ADC_SQR2_SQ12_N(ADC_CHANNEL_VREFINT),
     .sqr3 = ADC_SQR3_SQ1_N(ADC_CHANNEL_IN13) |
             ADC_SQR3_SQ2_N(ADC_CHANNEL_IN12) |
@@ -115,6 +115,7 @@ static const ADCConversionGroup adc1_cfg = {
             ADC_SQR3_SQ5_N(ADC_CHANNEL_IN2) |
             ADC_SQR3_SQ6_N(ADC_CHANNEL_IN4)};
 
+// custom-pdm: on the STM32F446 the temperature sensor is IN18 (ADC_CHANNEL_VBAT; VBATE stays off), not IN16
 msg_t InitAdc()
 {
     msg_t ret;
