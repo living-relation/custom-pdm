@@ -158,8 +158,26 @@ def asleep(model, name, rounds):
             if woke: break
     check(f'{name} R7 asleep with random switches, pulls and wake-up inputs: stays asleep, feeds nothing, wakes by its wake-up switches only ({n} boards)', not bad, (len(bad), bad[:2]))
 
+def let_go(model, name):
+    """A wake-up switch at battery level when the board falls asleep is held low (+3V3). Let go, it must wake the board again: after the next look (2 s), with and without the 10k pull-up"""
+    base = model['base'][1]; bad = []; n = 0
+    for i in range(len(model['inputs'])):
+        for dip, pull in (('up', 1), ('up', 2), ('down', 2), ('off', 1)):
+            bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(model, name, SO); bus.add(b, tool); bus.run_for(1200)
+            dip = dip if model['inputs'][i][1] != 'direct' else 'off'
+            for k in range(len(model['inputs'])): b.set_input(k, '12v' if k == i else 'gnd', dip if k == i else 'off')
+            tool.write(base, 0x1200 + i, 4, pull); tool.write(base, ps.TEMP_INDEX, ps.WAKE_SUB, 1 << i)
+            if tool.read(base, ps.TEMP_INDEX, ps.WAKE_SUB) != 1 << i: continue          # an input that cannot wake
+            high = dip == 'up' or dip == 'off' and pull == 1; n += 1
+            tool.write(base, 0x0000, 2, 1); bus.run_for(36500 + LATE); f = [b.flags()['asleep'], not b.flags()['wake_edge']]
+            b.set_input(i, 'open'); bus.run_for(6000); f += [not b.flags()['wake_edge'], not b.inputs_into_3v3()]
+            b.set_input(i, 'gnd' if high else '12v'); bus.run_for(50); f.append(bool(b.flags()['wake_edge']))
+            if not all(f): bad.append((i, dip, pull, f))
+    check(f'{name} R7 a wake-up switch that had battery level on it when the board fell asleep wakes it again once let go ({n} cases)', n > 8 and not bad, (len(bad), bad[:4]))
+
 run(ps.BOARD_A, 'A1'); run(ps.BOARD_B, 'B')
 in_step(ps.BOARD_A, 'A1'); in_step(ps.BOARD_B, 'B')
 soft_start(ps.BOARD_A, 'A1'); soft_start(ps.BOARD_B, 'B')
 asleep(ps.BOARD_A, 'A1', ROUNDS); asleep(ps.BOARD_B, 'B', ROUNDS)
+let_go(ps.BOARD_A, 'A1'); let_go(ps.BOARD_B, 'B')
 print(f'{sum(res)} of {len(res)} PASS (seed {seed})'); sys.exit(0 if all(res) else 1)

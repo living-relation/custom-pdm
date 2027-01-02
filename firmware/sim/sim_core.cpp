@@ -648,7 +648,7 @@ API void sim_run_until(uint64_t target)
         {
             uint64_t per = (uint64_t)(rtcWut + 1U) * 16U * 1000000ULL / lsiHz;
             uint64_t n = (target - wdgLast) / per; rtcWakes += (uint32_t)n; wdgLast += n * per; wdgRefreshes += (uint32_t)n;
-            if (n) { nowUs = target; polledClk = 16000000U; SleepInputsRtc(); polledClk = STM32_HCLK; }   // after STOP the core runs on the 16 MHz HSI
+            if (n) { nowUs = target; polledClk = 16000000U; SleepInputsRtc(); polledClk = STM32_HCLK; if (wakePinCharging()) wakeEdge = 1; }   // after STOP the core runs on the 16 MHz HSI
         }
         if (halted()) { nowUs = target; return; }
         uint64_t t = nextEvent();
