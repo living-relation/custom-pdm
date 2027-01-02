@@ -154,8 +154,9 @@
         ("Light Green", "#8BC34A")
     };
 
-    // Track data point counts per trace to use ExtendTrace
-    private Dictionary<string, int> _traceSampleCounts = new();
+    // custom-pdm: time of the last point given to each trace (was a count: the plot stood still once the buffer was full)
+    private readonly Dictionary<string, DateTime> _traceTimes = new();
+    private const int MaxPoints = 1200; // one minute, as the service keeps
 
     protected override void OnInitialized()
     {
@@ -223,13 +224,12 @@
         for (var i = 0; i < _activeSignals.Count && i < _data.Count; i++)
         {
             var reference = _activeSignals[i];
-            var plotData = PlotService.GetPlotData(Device.Guid, reference);
 
             // Get new data points since last update
-            var previousCount = _traceSampleCounts.GetValueOrDefault(reference.Name, 0);
-            var newPoints = plotData.Skip(previousCount).ToList();
+            var newPoints = PlotService.GetPlotData(Device.Guid, reference, _traceTimes.GetValueOrDefault(reference.Name));
 
             if (!newPoints.Any()) continue;
+            _traceTimes[reference.Name] = newPoints[^1].Timestamp; // custom-pdm: before the await, or a slow browser got points twice
 
             try
             {
@@ -238,15 +238,16 @@
                 var yData = newPoints.Select(p => (object)p.Value).ToList();
 
                 // Extend trace with new data
-                await _chart.ExtendTrace(xData, yData, i);
-
-                // Update sample count
-                _traceSampleCounts[reference.Name] = plotData.Count;
+                await _chart.ExtendTrace(xData, yData, i, MaxPoints);
             }
             catch (JSException ex)
             {
                 // Log the exception to understand what's happening
                 Console.WriteLine($"ExtendTrace failed for trace {i}: {ex.Message}");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+            {
+                return; // custom-pdm: the page was closed
             }
         }
     }
@@ -280,12 +281,12 @@
 
         // Clear chart data and traces
         _data.Clear();
-        _traceSampleCounts.Clear();
+        _traceTimes.Clear();
     }
 
     private void AddSignal()
     {
-        if (_selectedProp == null) return;
+        if (_selectedProp == null || _activeSignals.Any(s => s.Name == _selectedProp.Name)) return; // custom-pdm: twice shifted the lines after it
 
         PlotService.AddSignal(Device.Guid, _selectedProp, _selectedColor);
         _activeSignals = PlotService.GetActiveSignals(Device.Guid);
@@ -313,7 +314,7 @@
             _data.RemoveAt(traceIndex);
         }
 
-        _traceSampleCounts.Remove(reference.Name);
+        _traceTimes.Remove(reference.Name);
     }
 
     private EventCallback<MudChip<IPlotReference>> CreateRemoveCallback(IPlotReference reference)
@@ -337,7 +338,7 @@
         };
 
         _data.Add(scatter);
-        _traceSampleCounts[reference.Name] = plotData.Count;
+        if (plotData.Count > 0) _traceTimes[reference.Name] = plotData[^1].Timestamp;
     }
 
     public void Dispose()

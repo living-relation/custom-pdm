@@ -19,7 +19,7 @@
                         <MudCardContent>
                             <MudText Typo="Typo.body1">CAN</MudText>
                             <MudTextField Value="@_baseId"
-                                          ValueChanged="@((string val) => @Device.BaseId = Utils.ParseId(val, UserPrefs.Preferences.IdFormat, Notification))"
+                                          ValueChanged="@((string val) => @Device.BaseId = Utils.ParseId(val, UserPrefs.Preferences.IdFormat, Notification, Device.BaseId))"
                                           Label="Base ID"
                                           Variant="Variant.Outlined"
                                           Style="max-width: 200px"

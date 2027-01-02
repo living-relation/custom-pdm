@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **91 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **99 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -203,6 +203,14 @@ failing test first. No outline, hole, plug or look changed.
 | Values from a CAN description file landed on the wrong message | A long (29-bit) message number did not fit, and its values went to the message before it. Files made with Vector tools have such a block as a rule | Such a message is left out | `ALongMessageNumberDoesNotLandOnTheMessageBefore` |
 | One impossible value in such a file, or a message shorter than it says, and the other values of that message stayed still | Reading it failed at each message | An impossible value is left out; missing bytes read as 0; a signed 64-bit value keeps its sign | `AValueThatCannotBeInTheMessageIsLeftOut`, `AShortMessageStillGivesItsOtherValues`, `ASigned64BitValueKeepsItsSign` |
 | Emptying the path box in Open or Save As, to type another path, killed the page | The button "one folder up" asked for the folder above nothing | No path: the button is off | `AnEmptyOrWrongPathInTheBoxIsNoCrash`, found by `browser_clicks.js` |
+| PC tool: a device's plot stood still after one minute of recording | the page counted the points it had drawn; the store holds one minute and then stays at the same count | the page asks for the points after the last one it drew, and keeps one minute on screen | `PlotAndSignalTests.ThePlotGoesOnWhenItsMemoryIsFull` |
+| PC tool: adding or removing a line while a plot records could end the whole program | the recorder walked the list of lines while the page changed it | the list is replaced, never changed | `PlotAndSignalTests.LinesMayComeAndGoWhileItRecords` |
+| PC tool: after removing a plot line and adding another, lines could show each other's values | the new line took the free place in the middle of the list, the chart put it last | a new line always comes last | `PlotAndSignalTests.ANewLineComesLastAlsoAfterOneWasTakenAway` |
+| PC tool: adding the same signal to a plot twice shifted the values of the lines after it | the page drew a second line, the recorder kept one | a signal is added once | `PlotAndSignalTests.TheSameSignalIsDrawnOnce` |
+| PC tool: a deleted device went on being recorded, and after File > New the old project's signals stayed in the plot | the recorder was not stopped, and clearing the list told nobody | deleting or clearing stops the recording and removes the signals | `PlotAndSignalTests.TheOldProjectIsGoneFromThePlotsAfterNew`, `ARemovedDeviceIsNoLongerRecorded` |
+| PC tool: two signals with the same name ("Counter" in two messages) could not both be plotted | signals were told apart by name only | the second one carries its message number in its name | `PlotAndSignalTests.TwoSignalsWithOneNameCanBothBePlotted` |
+| PC tool: adding a second CAN signal by hand changed the first one into it | the form kept writing into the signal it had just added | the form starts a new signal after each one | `PlotAndSignalTests.ASecondSignalMadeByHandLeavesTheFirstAlone` |
+| PC tool: a typing mistake in an ID box set the ID to 0 | the text could not be read and 0 was used | the ID stays as it was; a new device is not made | `PlotAndSignalTests.ATypingMistakeKeepsTheId` |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
@@ -219,7 +227,7 @@ with "all well" for a script that called them, whatever had failed; the printed 
 | Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
 | Every logic block (conditions, timers, flashers, counters, switches, pairs, PWM, CAN inputs and outputs) against a second version written from the description, random settings and random inputs (`s8_blocks.py`) | 42 of 42 after the fixes above |
 | Random settings on all outputs, pairs and PWM, random switches, shorts and heat, every pin edge held against plain safety rules (`s10_rules.py`): off means off, over the limit means cut, healthy means on | holds after the three fixes it led to |
-| All checks at the end of this night | s0 97, s1 94, s3 181, s4 10, s5 34 + 31, s6 76, s8 42, s9 5, s10 22, emulated chip 41, PC tool 587: all pass. Memory checker clean, stacks fit, original firmware unchanged byte for byte |
+| All checks at the end of this night | s0 97, s1 94, s3 181, s4 10, s5 34 + 31, s6 76, s8 42, s9 5, s10 22, emulated chip 41, PC tool 599: all pass. Memory checker clean, stacks fit, original firmware unchanged byte for byte |
 | Random rules for every output made with the PDM page's own code and changed again, written to three simulated boards, 25 random switch positions each (`RandomPdmLiveSimTests`, 33 sets) | every output does what its rule says, whichever board the switch is on; a second PC reads the same rules |
 | Every status message read with the published CAN file and compared with the board's own numbers; the two lamps on the board; one block alone | no fault |
 | The board software broken on purpose: 432 single small changes in 12 files, all simulator suites run on each | 261 noticed. The rest were looked at one by one: the real gaps (keypad models, filter with all inputs, inverted PWM input) got a test, and two of those found a fault; the others change nothing that can be seen (limits nothing can reach, an output switched off twice, one step later) |

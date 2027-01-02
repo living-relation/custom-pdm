@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using application.Common;
 using application.Models;
 using domain.Common;
@@ -15,18 +16,19 @@ public class DevicePlotService : IDisposable
     private readonly DeviceManager _deviceManager;
     private readonly ILogger<DevicePlotService> _logger;
 
-    private readonly Dictionary<Guid, DevicePlotData> _devicePlots = new();
+    private readonly ConcurrentDictionary<Guid, DevicePlotData> _devicePlots = new(); // custom-pdm: the sampling thread reads it too
     private readonly Dictionary<Guid, List<IPlotReference>> _deviceProps = new();
     private readonly Dictionary<Guid, EventHandler> _signalsChangedHandlers = new();
 
     private const int SamplesPerSecond = 20;
     private const int WindowSeconds = 60;
-    private const int BufferCapacity = SamplesPerSecond * WindowSeconds; // 1200
+    private readonly int _bufferCapacity; // custom-pdm: was a constant, tests use a short one
 
-    public DevicePlotService(DeviceManager deviceManager, ILogger<DevicePlotService> logger)
+    public DevicePlotService(DeviceManager deviceManager, ILogger<DevicePlotService> logger, int bufferCapacity = SamplesPerSecond * WindowSeconds)
     {
         _deviceManager =  deviceManager;
         _logger = logger;
+        _bufferCapacity = bufferCapacity;
         
         _deviceManager.DeviceAdded += DeviceAddedHandler;
         _deviceManager.DeviceRemoved += DeviceRemovedHandler;
@@ -59,6 +61,7 @@ public class DevicePlotService : IDisposable
     private void DeviceRemovedHandler(object? sender, DeviceEventArgs e)
     {
         _deviceProps.Remove(e.Device.Guid);
+        if (_devicePlots.TryRemove(e.Device.Guid, out var plotData)) StopSamplingTimer(plotData); // custom-pdm: it went on for ever
 
         // Unsubscribe from SignalsChanged event for DbcDevice
         if (e.Device is DbcDevice dbcDevice && _signalsChangedHandlers.TryGetValue(e.Device.Guid, out var handler))
@@ -100,11 +103,11 @@ public class DevicePlotService : IDisposable
         var timeSeries = new SignalTimeSeries
         {
             Reference = reference,
-            DataPoints = new CircularBuffer<PlotDataPoint>(BufferCapacity),
+            DataPoints = new CircularBuffer<PlotDataPoint>(_bufferCapacity),
             Color = color
         };
 
-        plotData.Signals[reference.Name] = timeSeries;
+        plotData.Signals = new Dictionary<string, SignalTimeSeries>(plotData.Signals) { [reference.Name] = timeSeries };
 
         // Start sampling timer if state is Recording and this is first signal
         if (plotData is { State: RecordingState.Recording, Signals.Count: 1 })
@@ -124,7 +127,7 @@ public class DevicePlotService : IDisposable
         if (!_devicePlots.TryGetValue(deviceId, out var plotData))
             return;
 
-        plotData.Signals.Remove(reference.Name);
+        plotData.Signals = plotData.Signals.Where(s => s.Key != reference.Name).ToDictionary();
 
         // Stop timer if no more signals and state is Recording
         if (plotData.Signals.Count == 0 && plotData.State == RecordingState.Recording)
@@ -161,6 +164,10 @@ public class DevicePlotService : IDisposable
         var dataPoints = timeSeries.DataPoints.GetAll();
         return dataPoints.Select(p => (p.Timestamp, p.Value)).ToList();
     }
+
+    // custom-pdm: the points after this time. By count, the plot stood still once the buffer was full (1 minute)
+    public List<(DateTime Timestamp, double Value)> GetPlotData(Guid deviceId, IPlotReference reference, DateTime after) =>
+        GetPlotData(deviceId, reference).Where(p => p.Timestamp > after).ToList();
 
     /// <summary>
     /// Gets the color assigned to a signal
@@ -344,6 +351,8 @@ public enum RecordingState
 internal class DevicePlotData
 {
     public Guid DeviceId { get; set; }
+    // custom-pdm: never changed, always replaced by a new one. The sampling thread walks it: a line added meanwhile ended the whole
+    // program. And a new line took the place of a removed one in the order, so the chart gave it the values of another
     public Dictionary<string, SignalTimeSeries> Signals { get; set; } = new();
     public Timer? SamplingTimer { get; set; }
     public RecordingState State { get; set; }

@@ -47,9 +47,11 @@ public static class PlotReferenceFactory
                             if (GetPlotable(itemProp) is not { } itemAttr) continue;
 
                             // DbcSignals are identified by their own name and unit
+                            // custom-pdm: a second "Counter" in another message gets its message number, it could not be plotted
+                            var dbcName = item is DbcSignal d && plotRefs.Any(r => r.Name == d.Name) ? $"{d.Name} (0x{d.Id:X3})" : (item as DbcSignal)?.Name ?? "";
                             plotRefs.Add(item is DbcSignal signal
-                                ? new PlotReference(item, itemProp, signal.Name, signal.Unit, prop.Name,
-                                    property: () => signal.Name)
+                                ? new PlotReference(item, itemProp, dbcName, signal.Unit, prop.Name,
+                                    property: () => dbcName == signal.Name ? signal.Name : dbcName)
                                 : new PlotReference(item, itemProp, $"{prop.Name}[{index}].{itemAttr.DisplayName}",
                                     itemAttr.Unit, prop.Name, OwnerOf(item, $"{prop.Name}[{index}]"),
                                     () => itemAttr.DisplayName));

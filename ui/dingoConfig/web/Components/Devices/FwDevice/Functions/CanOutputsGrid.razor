@@ -43,7 +43,7 @@
                     <MudTextField @key="@($"id-{context.Item.Number}-{_refreshCounter}")"
                                   Value="@_id[context.Item.Number-1]"
                                   Disabled="!context.Item.Enabled"
-                                  ValueChanged="@((string val) => @context.Item.Id = Utils.ParseId(val, UserPrefs.Preferences.IdFormat, Notification))"/>
+                                  ValueChanged="@((string val) => @context.Item.Id = Utils.ParseId(val, UserPrefs.Preferences.IdFormat, Notification, context.Item.Id))"/>
                 </EditTemplate>
             </TemplateColumn>
             <PropertyColumn Property="x => x.Ide" Title="Extended" CellStyle="max-width: 100px">
