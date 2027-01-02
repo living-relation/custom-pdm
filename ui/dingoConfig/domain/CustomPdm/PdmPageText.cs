@@ -33,7 +33,11 @@ public static partial class PdmPageText
         var off = view.Boards.Where(b => !isConnected(b.Device) && handling?.Invoke(b.Role) != true).Select(b => b.Role).ToList();
         if (off.Count == 0) return null;
         var all = off.Count == view.Boards.Count;
+        // auto sleep: with the key off a board goes quiet by itself, and Burn then waits for ever
+        var quiet = view.Boards.Any(b => off.Contains(b.Role) && PdmKeyOff.SleepTimer(b.Device) != null);
         return $"{string.Join(", ", off)} {(off.Count == 1 ? "is" : "are")} offline (no CAN messages" +
+               (quiet ? ": with the key off the boards go quiet by themselves (auto sleep), turn the key on" : "") +
+               (all && quiet ? ". Still offline" : "") +
                (all ? ": check power, the CAN wiring and the bit rate" : "") + "). " +
                $"{(off.Count == 1 ? "Its" : "Their")} outputs and inputs below show the last values received; " +
                "Write All and Burn wait until the PDM is complete.";

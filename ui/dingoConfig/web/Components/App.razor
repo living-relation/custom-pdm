@@ -9,7 +9,8 @@
     <link rel="stylesheet" href="app.css" />
     <link rel="icon" type="image/png" href="icon.png" />
     <HeadOutlet />
-    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    @* custom-pdm: the font comes from the internet and may come late or never: in a garage without internet the page stayed white until that request gave up *@
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <title>dingoConfig</title>
 </head>

@@ -186,6 +186,19 @@ public class UiWalkTests
         Assert.Empty(PdmPageText.OffLines(null, null, null));
     }
 
+    // failure tests, 2027-01-02, real browser: with the key off each board goes quiet 10 s after Write All (auto sleep), so Burn
+    // stays off, and the page sent the person to the power, the wiring and the bit rate. Turning the key on is all it takes
+    [Fact]
+    public void QuietBoardsWithAutoSleepAskForTheKeyFirst()
+    {
+        var pdm = new FakePdm();
+        Assert.DoesNotContain("key", PdmPageText.OfflineLine(pdm.View, true, _ => false));
+        Assert.Null(PdmKeyOff.SetAutoSleep(pdm.View, 1));
+        foreach (var off in new Func<FwDevice, bool>[] { _ => false, d => d.Name != "B" })
+            Assert.Contains("turn the key on", PdmPageText.OfflineLine(pdm.View, true, off));
+        Assert.Contains("the CAN wiring", PdmPageText.OfflineLine(pdm.View, true, _ => false));   // still the next thing to look at
+    }
+
     [Fact]
     public void AnOfflineBoardIsSaidAtTheTopOfThePage()
     {

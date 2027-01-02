@@ -50,6 +50,19 @@ public class St185CarTests
         return svc;
     }
 
+    // Two windows that load it at the same moment leave three boards, not six with the same IDs (nothing was sent to any of them then)
+    [Fact]
+    public async Task LoadedFromManyWindowsAtOnceIsStillOnePdm()
+    {
+        var (mgr, svc) = NewApp();
+        for (var i = 0; i < 20; i++)
+        {
+            await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => PdmStarter.LoadAsync(CarPath(), Files(), mgr, svc.Ops, "car config"))));
+            Assert.Equal(3, svc.BuildView().Boards.Count);
+            Assert.Equal(["A1", "A2", "B"], mgr.GetAllDevices().Select(d => d.Name));   // and in this order on the screen
+        }
+    }
+
     private static async Task<PdmOpsService> Loaded()
     {
         var (mgr, svc) = NewApp();

@@ -8,6 +8,7 @@
 @inject NotificationService Notification
 @typeparam TDevice where TDevice : domain.Interfaces.IDeviceConfigurable
 
+@* custom-pdm: uiguide: Burn and Write All have one more reason to be off (CustomPdmGuards). Never a comment inside a tag: the browser refuses it and the page dies *@
 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
             <MudButton Variant="Variant.Outlined"
                        Color="@(DeviceManager.GetDeviceUiState(Device.Guid).NeedsRead && Device.Connected ? Color.Warning : Color.Default)"
@@ -30,7 +31,7 @@
                        Color="Color.Default"
                        Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Save"
-                       Disabled="@(!Device.Connected || !AdapterConnected || CustomPdmGuards.PerBoardOpReason(Device) != null)" @* custom-pdm: uiguide *@
+                       Disabled="@(!Device.Connected || !AdapterConnected || CustomPdmGuards.PerBoardOpReason(Device) != null)"
                        OnClick="@OnBurnSettingsAsync">
                 Burn
             </MudButton>
@@ -70,7 +71,7 @@
                        Color="Color.Default"
                        Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Upload"
-                       Disabled="@(!Device.Connected || !AdapterConnected || CustomPdmGuards.WriteAllBlockedReason(Device) != null || CustomPdmGuards.PerBoardOpReason(Device) != null)" @* custom-pdm: uiguide *@
+                       Disabled="@(!Device.Connected || !AdapterConnected || CustomPdmGuards.WriteAllBlockedReason(Device) != null || CustomPdmGuards.PerBoardOpReason(Device) != null)"
                        OnClick="@OnWriteAllDeviceAsync">
                 Write All
             </MudButton>
@@ -89,7 +90,7 @@
                     <MudChip T="string" Variant="Variant.Outlined" Size="Size.Small" Icon="@Icons.Material.Filled.Info">Read / Write Modified off</MudChip>
                 </MudTooltip>
             }
-            @if (CustomPdmGuards.PerBoardOpReason(Device) is { } perBoard) @* custom-pdm: uiguide *@
+            @if (CustomPdmGuards.PerBoardOpReason(Device) is { } perBoard)
             {
                 <MudTooltip Text="@perBoard">
                     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Info" Size="Size.Small">Write All / Burn: PDM page</MudChip>

@@ -321,7 +321,7 @@ automations:
     owner: claude
   - id: ui-launcher
     script: ui/Start-PdmUi.ps1
-    helpers: ["ui/Start PDM UI.cmd", ui/tests/sim_bridge.py, firmware/sim/build.sh]   # the .cmd is the double-click entry; Desktop shortcut "PDM UI.lnk" points at it
+    helpers: ["ui/Start PDM UI.cmd", ui/tests/sim_bridge.py, ui/tests/browser_clicks.js, firmware/sim/build.sh]   # the .cmd is the double-click entry; Desktop shortcut "PDM UI.lnk" points at it
     trigger: manual                 # Dan's one-click start (2026-11-21)
     reads: ["firmware/**", "ui/dingoConfig/**"]   # sim built from a git archive of main in WSL (/home/daniel/scratch/ui-play)
     writes: []                      # pid file + build .sh in %LOCALAPPDATA%\custom-pdm; Desktop shortcut with -InstallShortcut (not in git)

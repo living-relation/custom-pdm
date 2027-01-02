@@ -53,8 +53,11 @@ public static class PdmStarter
         var boards = loaded?.OfType<FwDevice>().ToList() ?? [];
         if (loaded == null || boards.Count != loaded.Count) return $"The {what} file could not be read.";
         if (Problem(boards) is { } why) return $"The {what} file is not a PDM project: " + why;
-        devices.ClearDevices();
-        devices.AddDevices(loaded);
+        lock (devices) // two windows at the same moment: cleared twice, then six boards
+        {
+            devices.ClearDevices();
+            devices.AddDevices(loaded);
+        }
         foreach (var d in boards) d.CustomPdm!.FactoryNew = true;
         ops.ClearResults();
         return null;
