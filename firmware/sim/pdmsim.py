@@ -311,6 +311,16 @@ class Tool(PyNode):
         s.rxlog.clear(); s.send(base + 1, bytes([CMD['Version'], 0, 0, 0, 0, 0, 0, 0])); f = s._wait(base, CMD['Version'])
         return None if f is None else (f.data[4], f.data[5], (f.data[6] << 8) | f.data[7])
 
+class UsbTool(Tool):
+    """The same PC tool on the board's own USB plug. It is no CAN node: it does not acknowledge anything on the bus."""
+    def __init__(s, bus, board): super().__init__(bus); s.name = 'usb'; s.board = board; s.watch = []; board.L.sim_set_usb(1)
+    def bitrate(s): return 0
+    def send(s, id, data): s.board.L.sim_usb_put(ctypes.c_uint32(id), bytes(data) + bytes(8 - len(data)), len(data))
+    def run_until(s, t):
+        i, d = ctypes.c_uint32(), ctypes.create_string_buffer(8)
+        while (n := s.board.L.sim_usb_get(ctypes.byref(i), d)) >= 0:
+            f = Frame(i.value, d.raw[:n], src='usb'); f.t = s.bus.now; s.rxlog.append(f); [w(f) for w in s.watch]
+
 class Status:
     """Decodes the cyclic status frames of one board (base + 2 + n), like a dashboard would."""
     def __init__(s, base): s.base = base; s.m = {}; s.last = -1

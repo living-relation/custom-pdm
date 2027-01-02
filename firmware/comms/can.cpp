@@ -76,6 +76,9 @@ void CanTxThread(void *arg)
     chRegSetThreadName("CAN Tx");
 
     CANTxFrame msg;
+    #if PRO_FEATURES
+    bool bNoBus = false;
+    #endif
 
     while (1)
     {
@@ -101,7 +104,14 @@ void CanTxThread(void *arg)
                                       (CanId(msg) == (uint32_t)(stConfig.stDevice.nBaseId + CONFIG_TX_OFFSET));
 
             if (!bTxQuiet || bConfigReply)
+                #if PRO_FEATURES
+                // custom-pdm: nobody on CAN (only a USB cable plugged in, or the CAN plug off): every frame would wait its 10 ms
+                // here, the queue fills up, and the PC gets nothing either, because USB is fed as frames enter this queue. So
+                // after one frame that could not go, the next ones do not wait until one goes again.
+                bNoBus = canTransmitTimeout(canDrivers[nBus], CAN_ANY_MAILBOX, &msg, bNoBus ? TIME_IMMEDIATE : TIME_MS2I(10)) != MSG_OK;
+                #else
                 canTransmitTimeout(canDrivers[nBus], CAN_ANY_MAILBOX, &msg, TIME_MS2I(10));
+                #endif
 
             // Pacing between frames, set CAN_TX_MSG_SPLIT to 0 to send at bus rate
             #if CAN_TX_MSG_SPLIT > 0

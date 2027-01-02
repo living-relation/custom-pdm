@@ -9,6 +9,11 @@
 #include "mcu_utils.h"
 #include "hardware/mb85rc.h"
 #include "usb.h"
+#include "can_frame.h"
+#include "mailbox.h"
+#include "param_protocol.h"
+#include <deque>
+#include <cstring>
 #include "safety.h"
 #include "sleep.h"
 #include <ucontext.h>
@@ -557,7 +562,27 @@ float MCP9808::GetTemp() { return boardTempC; }
 bool MCP9808::OverTempLimit() { return boardTempC > BOARD_TEMP_WARN; }
 bool MCP9808::CritTempLimit() { return boardTempC > BOARD_TEMP_CRIT; }
 static bool usbConnected = false;
-msg_t InitUsb() { return MSG_OK; }
+// USB serial port (comms/usb.cpp): the same three steps, without the ASCII line between: queued frames go to the PC, frames from the PC
+// go to the parameter thread or the receive queue. 64 frames a millisecond stands for "faster than the board makes them".
+static std::deque<CANTxFrame> usbToPc; static std::deque<CANRxFrame> usbFromPc;
+static void simUsbThread(void *)
+{
+    chRegSetThreadName("USB Tx");
+    while (true)
+    {
+        chThdSleepMilliseconds(usbConnected ? 1 : 50);
+        CANTxFrame f;
+        for (int i = 0; usbConnected && i < 64 && FetchTxUsbFrame(&f, TIME_IMMEDIATE) == MSG_OK; i++) usbToPc.push_back(f);
+        for (; usbConnected && !usbFromPc.empty(); usbFromPc.pop_front()) if (!RouteParamFrame(&usbFromPc.front())) PostRxFrame(&usbFromPc.front());
+    }
+}
+msg_t InitUsb() { spawn(simUsbThread, nullptr, nullptr, NORMALPRIO + 1); return MSG_OK; }
+API void sim_usb_put(uint32_t id, const uint8_t *d, int dlc) { CANRxFrame f{}; CanSetId(f, id); f.DLC = dlc; memcpy(f.data8, d, 8); usbFromPc.push_back(f); }
+API int sim_usb_get(uint32_t *id, uint8_t *d)
+{
+    if (usbToPc.empty()) return -1;
+    *id = CanId(usbToPc.front()); int n = usbToPc.front().DLC; memcpy(d, usbToPc.front().data8, 8); usbToPc.pop_front(); return n;
+}
 bool GetUsbConnected() { return usbConnected; }
 void EnterStopMode() { asleepFlag = 1; park(); }   // real MCU stops here and resets on wake-up
 void RequestBootloader() { bootloaderFlag = 1; park(); }

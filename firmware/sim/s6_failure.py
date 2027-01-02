@@ -104,6 +104,22 @@ for w in MODELS:
     low[0] = 0; done = tool.write_all(base, vals, crc, batch=1); bus.run_for(1000); now = tool.read_all(base)
     check(f'{w} W4 a whole Write All after that is taken, and a load that stays on never blinks', done and now == (vals, crc) and low[0] == 0, f'taken {done}, OUT1 seen off {low[0]} times')
 
+    # ---------------------------------------------------------------- U: a board on the bench with only a USB cable, nobody on CAN
+    bus = ps.Bus(); b = ps.Board(m, w, SO, fram=img); bus.add(b); usb = ps.UsbTool(bus, b); bus.add(usb)
+    bus.run_for(1500)
+    for i in (0x1300, 0x1301, 0x1302, 0x1303, 0x1400, 0x1500, 0x1600, 0x1700, 0x1900, 0x1A00, 0x1C00, 0x1C01, 0x1C02, 0x3000, 0x3001): usb.write(base, i, 0, 1)   # CAN inputs, logic, keypads: many status messages
+    bus.run_for(3000); usb.rxlog.clear(); bus.run_for(2000); seen = {}
+    for f in usb.rxlog: seen[f.id] = seen.get(f.id, 0) + 1
+    slow = {hex(k): n for k, n in seen.items() if base + 2 <= k < base + 40 and n < 18}
+    check(f'{w} U1 USB only, nothing on CAN: all {len(seen)} status messages reach the PC ten times a second', len(seen) > 10 and not slow, slow or sorted(set(seen.values())))
+    t_ = bus.now; got = usb.read_all(base); took = (bus.now - t_) / 1e6
+    check(f'{w} U2 USB only: Read All is complete', got is not None and len(got[0]) == len(params), f'{len(got[0]) if got else None} of {len(params)} settings in {took:.1f} s')
+    vals, crc = got if got and len(got[0]) == len(params) else ([], 0); t_ = bus.now
+    done = bool(vals) and usb.write_all(base, vals, crc, batch=1); check(f'{w} U3 USB only: Write All is taken and saved', done and usb.burn(base), f'{(bus.now - t_) / 1e6:.1f} s')
+    ecu = ps.PyNode('ecu'); heard = []; ecu.on_rx = heard.append; bus.add(ecu); t_ = bus.now; bus.run_for(1000)
+    check(f'{w} U4 then the CAN plug goes in: status on CAN within 0.2 s, every message', heard and heard[0].t - t_ < 200000 and len({f.id for f in heard if base + 2 <= f.id < base + 40}) == len([k for k in seen if base + 2 <= k < base + 40]),
+          (round((heard[0].t - t_) / 1000) if heard else None, len({f.id for f in heard})))
+
     # ---------------------------------------------------------------- F: fuzz
     rounds = opt('--fuzz', 60); bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO); bus.add(tool, b); bus.run_for(1200)
     fatal = 0
