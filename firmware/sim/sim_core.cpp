@@ -488,16 +488,21 @@ static float chanVolts(int ch)
     }
     return v;
 }
+// adcStall 1: an overrun stopped the conversions (ChibiOS ADCv2 on OVR: group off, no callback, DMA stopped) until the next start;
+// 2: the converter is dead, no start helps
+static int adcStall = 0;
 static void adcRefresh()
 {
-    if (!adcGrp || !adcBuf) return;
+    if (!adcGrp || !adcBuf || adcStall) return;
     for (int s = 0; s < adcGrp->num_channels; s++)
     {
         float v = chanVolts(adcChanOfSlot(s)); if (v < 0) v = 0; if (v > vdda) v = vdda;
         adcBuf[s] = (adcsample_t)lroundf(v / vdda * 4095.0f);
     }
+    if (adcGrp->end_cb) adcGrp->end_cb(&ADCD1);
 }
-void adcStartConversion(ADCDriver *, const ADCConversionGroup *g, adcsample_t *samples, size_t) { adcGrp = g; adcBuf = samples; adcRefresh(); }
+API int sim_adc_stall(int mode) { if (mode >= 0) adcStall = mode; return adcStall; }
+void adcStartConversion(ADCDriver *, const ADCConversionGroup *g, adcsample_t *samples, size_t) { adcGrp = g; adcBuf = samples; if (adcStall == 1) adcStall = 0; adcRefresh(); }
 
 //================================================================== device stubs (class level)
 // I2C driver as ChibiOS I2Cv1 (hal_i2c_lld.c): a transfer first waits for the BUSY flag, 50 ms (STM32_I2C_BUSY_TIMEOUT), then

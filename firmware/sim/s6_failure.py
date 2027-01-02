@@ -6,6 +6,7 @@ Board A and board B, real firmware logic (host sim), with the disturbances a car
     C3 a chip cut off in mid-byte holds the data line low after an MCU reset, for every number of bits left (1-9)
     C4 the same while running (temperature reading)   C5 +3V3 still under the FRAM's 3.0 V when it is read
     C6 settings really damaged: factory settings, as before
+ M. the current measurement (ADC) stops: M1 once (overrun), M2 for good
  P. settings that must be refused: P1 NaN in every number setting (a NaN current limit never trips), P2 a pair partner
     that is not an output
  W. the PC cable pulled while it writes all settings: the old settings stay, whatever comes next
@@ -72,6 +73,18 @@ for w in MODELS:
     b.set_temp(25.0, 110.0); r['bus'].run_for(900); hot = b.level(MODELS[w]['outputs'][0][0]); b.L.sim_i2c_busy(1); r['bus'].run_for(600); b.mcp_fail(0); r['bus'].run_for(7000); back = (b.level(MODELS[w]['outputs'][0][0]), st.board_temp_x10())
     check(f'{w} C7 dead temperature sensor at start-up: the board starts, outputs work, heat protection runs on the chip temperature; the sensor is used once it answers',
           cold[0] and abs(cold[1] - ps.die_temp_can(41.0)) <= 6 and hot == 0 and back == (1, 250), (tell(r), cold, hot, back))
+    # M. the current measurement (ADC + DMA) stops: overrun after a disturbance, or a dead converter
+    o1 = MODELS[w]['outputs'][0][0]
+    def overload(stall):
+        r = boot(w, img, lambda b: None, ms=1500); b, bus = r['board'], r['bus']; b.set_load(0, 13.8 / 4.0); bus.run_for(300); on = b.level(o1)
+        b.L.sim_adc_stall(ctypes.c_int(stall)); bus.run_for(50); b.set_load(0, 13.8 / 12.0); log = []; msgs = []; bus.watch.append(lambda f: msgs.append(f.data[2]) if f.id == MODELS[w]['base'][1] and f.data[:2] == b'R\x10' else None)
+        for _ in range(60): bus.run_for(50); log.append(b.level(o1))
+        r['adc_msgs'] = msgs.count(5); return on, log, r
+    on, log, r = overload(0); ref = log.index(0) if 0 in log else None
+    on1, log1, r1 = overload(1); got = log1.index(0) if 0 in log1 else None
+    check(f'{w} M1 current measuring stops (ADC overrun): it is started again and an overload still switches off in time, one warning', on == on1 == 1 and ref is not None and got is not None and abs(got - ref) <= 1 and not r1['board'].resets and (r['adc_msgs'], r1['adc_msgs']) == (0, 1), (f'off after {ref} / {got} x 50 ms', len(r1['board'].resets)))
+    on2, log2, r2 = overload(2)
+    check(f'{w} M2 the ADC is dead for good: outputs off at once and they stay off', on2 == 1 and not any(log2[3:]), ''.join(map(str, log2)))
     worn = bytearray(img); worn[100] ^= 0xFF; r = boot(w, bytes(worn), lambda b: None, ms=8000)
     check(f'{w} C6 settings really damaged: factory settings, board answers', r['alive'] and r['limit'] != LIMIT and r['out1'] == 0, tell(r))
 

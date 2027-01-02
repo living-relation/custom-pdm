@@ -62,12 +62,53 @@ void SafetyCheckIn(SafetyTask t)
     nCheckIn[static_cast<uint8_t>(t)] = 1;
 }
 
+static volatile uint32_t nAdcScans;
+
+void SafetyAdcScan(ADCDriver *)
+{
+    nAdcScans = nAdcScans + 1;
+}
+
+bool SafetyAdcRuns()
+{
+    const uint32_t n = nAdcScans;
+    for (uint32_t i = 0; i < SAFETY_ADC_STALL_MS && nAdcScans == n; i++)
+        chThdSleepMilliseconds(1);
+    return nAdcScans != n;
+}
+
+static void AdcService()
+{
+    static uint32_t nSeen, nSeenAt, nStartAt;
+    static uint16_t nStalled;
+    const uint32_t n = nAdcScans;
+    const uint32_t now = SYS_TIME;
+    if (n != nSeen)
+    {
+        nSeen = n;
+        nSeenAt = nStartAt = now;
+        if (nStalled)
+            SendInfoMsg(MsgType::Warning, MsgSrc::Init, stConfig.stDevice.nBaseId, SAFETY_MSG_ADC_RESTART, nStalled, 0);
+        nStalled = 0;
+        return;
+    }
+    if (now - nSeenAt >= SAFETY_ADC_DEAD_MS)
+        McuSystemReset();
+    if (now - nStartAt < SAFETY_ADC_STALL_MS)
+        return;
+    nStalled = (uint16_t)(now - nSeenAt);
+    nStartAt = now;
+    DeInitAdc();
+    InitAdc();
+}
+
 // Device thread, after CyclicUpdate / States: refresh only when every essential thread has run since the last
 // refresh. A thread that stops (stuck loop, dead I2C read, blocked CAN) stops the refreshes; the IWDG then resets the
 // MCU after SAFETY_WDG_MIN_MS .. 2.8 s and every output starts off.
 void SafetyService()
 {
     nCheckIn[static_cast<uint8_t>(SafetyTask::Device)] = 1;
+    AdcService();
     if (!bWdgOn)
         return;
     for (uint8_t i = 0; i < static_cast<uint8_t>(SafetyTask::Count); i++)

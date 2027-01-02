@@ -517,6 +517,8 @@ for b in ('custompdm_a', 'custompdm_b'):
     s = rep(s, 'ADC_SMPR1_SMP_SENSOR(ADC_SAMPLE_112)', 'ADC_SMPR1_SMP_VBAT(ADC_SAMPLE_112)')
     s = rep(s, '_N(ADC_CHANNEL_SENSOR)', '_N(ADC_CHANNEL_VBAT)')
     s = rep(s, 'msg_t InitAdc()', '// custom-pdm: on the STM32F446 the temperature sensor is IN18 (ADC_CHANNEL_VBAT; VBATE stays off), not IN16\nmsg_t InitAdc()')
+    s = rep(s, '.end_cb = NULL', '.end_cb = SafetyAdcScan')   # core/safety.h: every scan is counted, a stopped ADC is started again
+    s = rep(s, '#include "port.h"', '#include "port.h"\n#include "safety.h"')
     s = rep(s, TS_OLD, TS_NEW)
     f.write_text(s)
 f = B/'custompdm_a'/'port.h'; s = f.read_text()

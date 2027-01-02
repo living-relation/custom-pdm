@@ -307,6 +307,9 @@ void InitDevice()
         Error::SetFatalError(FatalErrorType::ErrADC, MsgSrc::Init);
 
     #if MCU_SAFETY
+    // custom-pdm: no current readings = no overload protection: the outputs stay off
+    if (!SafetyAdcRuns())
+        Error::SetFatalError(FatalErrorType::ErrADC, MsgSrc::Init);
     // custom-pdm: brown-out level 3 in the option bytes (once; resets the MCU after the write). Outputs are all off
     // and CAN is not started yet.
     SafetyBoot(GetBattVolt);

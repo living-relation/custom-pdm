@@ -213,6 +213,7 @@ public class PdmThermalTests
     [InlineData(3, 96, 3, "BOR not set (low battery): 9.6 V, needs 10 V; tried again at the next start")]
     [InlineData(4, 3, 0, "BOR write failed: brown-out level reads off after the write; tried again at the next start")]
     [InlineData(4, 0, 0, "BOR write failed: brown-out level reads level 3 after the write; tried again at the next start")]
+    [InlineData(5, 12, 0, "current measuring had stopped for 12 ms and was started again")]
     public void BootWarningsInWords(int code, int d1, int d2, string words) =>
         Assert.Equal(words, CustomPdmBootMessages.Words(MessageType.Warning, MessageSrc.Init, code, d1, d2));
 
@@ -221,7 +222,7 @@ public class PdmThermalTests
     {
         Assert.Null(CustomPdmBootMessages.Words(MessageType.Error, MessageSrc.Init, 1, 0, 0));
         Assert.Null(CustomPdmBootMessages.Words(MessageType.Warning, MessageSrc.CAN, 1, 0, 0));
-        Assert.Null(CustomPdmBootMessages.Words(MessageType.Warning, MessageSrc.Init, 5, 0, 0));
+        Assert.Null(CustomPdmBootMessages.Words(MessageType.Warning, MessageSrc.Init, 6, 0, 0));
         Assert.Null(CustomPdmBootMessages.Words(MessageType.Warning, MessageSrc.Init, 0, 0, 0));
     }
 
@@ -234,6 +235,7 @@ public class PdmThermalTests
         Assert.Equal(CustomPdmBootMessages.BorReset, (int)Num(h, @"#define SAFETY_MSG_BOR_RESET (\d+)U"));
         Assert.Equal(CustomPdmBootMessages.BorLowVbat, (int)Num(h, @"#define SAFETY_MSG_BOR_LOW_VBAT (\d+)U"));
         Assert.Equal(CustomPdmBootMessages.BorFailed, (int)Num(h, @"#define SAFETY_MSG_BOR_FAILED (\d+)U"));
+        Assert.Equal(CustomPdmBootMessages.AdcRestart, (int)Num(h, @"#define SAFETY_MSG_ADC_RESTART (\d+)U"));
         Assert.Equal(CustomPdmBootMessages.BorMinVbatX10, (int)(Num(h, @"#define SAFETY_BOR_MIN_VBAT ([0-9.]+)f") * 10));
     }
 }

@@ -1,4 +1,5 @@
 #include "port.h"
+#include "safety.h"
 #include "mcu_utils.h"
 
 static const CANConfig canConfig1000 =
@@ -83,7 +84,7 @@ volatile adcsample_t adc1_samples[ADC1_NUM_CHANNELS] = {0};
 static const ADCConversionGroup adc1_cfg = {
     .circular = true,
     .num_channels = ADC1_NUM_CHANNELS,
-    .end_cb = NULL,
+    .end_cb = SafetyAdcScan,
     .error_cb = NULL,
     .cr1 = 0,
     .cr2 = ADC_CR2_SWSTART | ADC_CR2_CONT,

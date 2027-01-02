@@ -149,7 +149,7 @@ public static partial class PdmFaults
             (MessageType.Error, MessageSrc.StateOvertemp) => $"over temperature: board at {t0}",
             (MessageType.Error, MessageSrc.OverTemp) => FormattableString.Invariant($"critical temperature: board at {t0}, limit {d1 / 10.0:0.#} C, outputs off (but the ones kept on at critical)"),
             (MessageType.Warning, MessageSrc.OverTemp) => FormattableString.Invariant($"close to critical temperature: board at {t0}, critical at {d1 / 10.0:0.#} C (warned {d2} C before)"),
-            (MessageType.Error, MessageSrc.TempSensor) => $"board temperature sensor not answering ({d0} failed reads in a row, {d1} in all)",
+            (MessageType.Error, MessageSrc.TempSensor) => $"board temperature sensor not answering ({d0} failed reads in a row), the temperature inside the control chip is used instead",
             (MessageType.Error, MessageSrc.StateError) => "the board stopped in its error state",
             (MessageType.Warning, MessageSrc.BatteryVoltage) => FormattableString.Invariant($"battery voltage {d0 / 10.0:0.0} V is {(d0 > 130 ? "above 16 V" : "below 10 V")}"),
             (MessageType.Info, MessageSrc.StateRun) => "running",
