@@ -454,6 +454,58 @@ w_ = wash(); check('wiper speed knob at park, wash: washer output on with the sw
 r.W(0x1900, 5, v.can(SLOW)); r.W(0x1900, 1, 2); r.val16(0, 3); m.run(500); off_ = r.pin(0); r.sw(SLOW, 1); m.run(1500); on_ = r.pin(0); r.sw(SLOW, 0); m.run(1500)
 check('wiper on switch + speed number: runs only with the switch on, parks after it', (off_, on_, r.pin(0)) == (0, 1, 0) and (m.pos % 1) < 0.10, (off_, on_, r.pin(0)))
 w_ = wash(); check('wiper on switch off, wash: washer output on with the switch, 3 more wipes after it, parked', w_[0] == 1 and w_[1] in (3, 4) and w_[2:4] == (0, 0) and w_[4] < 0.10, w_)
+# The same wiper on a motor that needs time to spin up and coasts on after it is switched off (no brake: high-side outputs), and every
+# mix of switch and wash / one-wipe button, in the three ways to drive it. Then a park switch that breaks.
+SWIPE = 4; switch(r, SWIPE); r.W(0x1900, 9, v.can(SWIPE))
+class RealMotor(Motor):
+    def __init__(s, r, turn=1300.0, cam=0.08): super().__init__(r); s.turn, s.cam, s.w, s.stuck = turn, cam, 0.0, None
+    def step(s, ms):
+        want = (1.6 if s.r.pin(1) else 1.0) / s.turn if s.r.pin(0) else 0.0
+        s.w += (want - s.w) * ms / 120.0; p = s.pos + s.w * ms
+        if int(p) > int(s.pos): s.turns += 1
+        s.pos = p; s.r.b.set_input(1, '12v' if (s.stuck if s.stuck is not None else (s.pos % 1.0) < s.cam) else 'gnd')
+def knob(how, pos):                                        # 'park', 'slow', 'fast', 'inter' in the three ways
+    if how == 0: [r.sw(k, int(n == pos)) for k, n in ((SLOW, 'slow'), (FAST, 'fast'), (INT, 'inter'))]
+    else: r.val16(0, {'park': 0, 'inter': 1, 'slow': 3, 'fast': 4}[pos] if how == 1 or pos != 'park' else 3); r.sw(SLOW, int(pos != 'park'))
+def parked(m): return r.pin(0) == 0 and r.pin(1) == 0 and (m.pos % 1) < m.cam + 0.16 and bool(r.var(v.wiper('park')))
+for how, name in enumerate(('switches', 'speed number', 'on switch + speed number')):
+    r.W(0x1900, 0, 0)
+    if how == 0: [r.W(0x1900, k_, x_) for k_, x_ in ((2, v.can(SLOW)), (3, v.can(FAST)), (4, v.can(INT)))]
+    else: [r.W(0x1900, k_, 0) for k_ in (2, 3, 4)]
+    r.W(0x1900, 1, how); knob(how, 'park'); m = RealMotor(r); r.W(0x1900, 0, 1); m.run(3500); bad = []
+    for pos in ('park', 'slow', 'fast', 'inter'):
+        knob(how, pos); m.run(900); m.turns = 0; r.sw(WASH, 1); rec = []
+        for _ in range(900): m.run(1); rec.append((r.pin(0), r.pin(2)))
+        if sum(x[1] for x in rec[60:]) < 840: bad.append((pos, 'washer output on only', sum(x[1] for x in rec[60:]), 'of 840 ms'))
+        if sum(x[0] for x in rec[60:]) < 840: bad.append((pos, 'wiper runs only', sum(x[0] for x in rec[60:]), 'of 840 ms'))
+        r.sw(WASH, 0); m.run(6500); now_ = (r.pin(0), r.pin(1), r.pin(2))
+        if pos != 'inter' and now_ != {'park': (0, 0, 0), 'slow': (1, 0, 0), 'fast': (1, 1, 0)}[pos]: bad.append((pos, 'after the wash', now_))
+        if pos == 'inter' and (r.pin(2) or not r.var(v.wiper('inter'))): bad.append((pos, 'after the wash', now_))
+        knob(how, 'park'); m.run(3500)
+        if not parked(m): bad.append((pos, 'not parked', r.pin(0), round(m.pos % 1, 3)))
+    check(f'wiper by {name}, motor that coasts: wash works from park, slow, fast and intermittent, the wiper goes on as before, then parks', not bad, bad)
+    bad = []
+    for at in range(0, 3000, 250):                          # switched off at any moment of an intermittent turn and its pause
+        knob(how, 'inter'); m.run(1600 + at); knob(how, 'park'); m.run(3500)
+        if not parked(m): bad.append((at, r.pin(0), round(m.pos % 1, 3)))
+    check(f'wiper by {name}, motor that coasts: intermittent switched off at any moment, it parks', not bad, bad)
+    bad = []
+    for start in (0.0, 0.01, 0.05, 0.12):
+        m.pos = start; m.w = 0; m.turns = 0; m.run(50); r.sw(SWIPE, 1); m.run(100); r.sw(SWIPE, 0); m.run(4000)
+        if m.turns != 1 or not parked(m): bad.append((start, m.turns, round(m.pos % 1, 3)))
+    check(f'wiper by {name}: the one-wipe button gives one whole wipe, wherever in the park zone the blade rests', not bad, bad)
+    bad = []
+    for stuck in (False, True):
+        for pos in ('slow', 'inter', 'wash', 'swipe'):
+            m.stuck = stuck
+            if pos in ('wash', 'swipe'): k_ = WASH if pos == 'wash' else SWIPE; r.sw(k_, 1); m.run(500); r.sw(k_, 0)
+            else: knob(how, pos); m.run(2500); knob(how, 'park')
+            m.run(25000)
+            if r.pin(0) or r.pin(2): bad.append((pos, 'park switch stuck ' + ('on' if stuck else 'off')))
+    check(f'wiper by {name}, broken park switch: the motor stops by itself within 25 s of switching off', not bad, bad); m.stuck = None
+    knob(how, 'park'); m.run(3500)
+knob(1, 'slow'); r.W(0x1900, 1, 1); m.run(500); r.sw(WASH, 1); m.run(500); r.W(0x1900, 0, 0); r.run(50)
+check('wiper block switched off in the middle of a wash: motor and washer output off', (r.pin(0), r.pin(1), r.pin(2)) == (0, 0, 0), (r.pin(0), r.pin(1), r.pin(2)))
 check('F8: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F9 starter interlock / master shutdown, load shedding on battery voltage

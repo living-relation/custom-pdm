@@ -141,4 +141,12 @@ private:
     WiperState eLastState;
     uint16_t nLastParkSw;
     WiperState eStatePreWash;
+
+    #if PRO_FEATURES // custom-pdm: see WatchPark()
+    void WatchPark();
+    static constexpr uint32_t WIPER_PARK_TIMEOUT_MS = 10000;
+    uint32_t nParkTime;
+    bool bParkLeft, bParkWas;
+    WiperState eStateWas;
+    #endif
 };

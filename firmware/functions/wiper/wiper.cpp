@@ -6,8 +6,16 @@ void Wiper::Update()
     if (!pConfig->bEnabled)
     {
         SetMotorSpeed(MotorSpeed::Off);
+        #if PRO_FEATURES // custom-pdm: switched off in the middle of a wash, the washer output stayed on
+        fInterOut = fWashOut = fSwipeOut = 0;
+        eState = WiperState::Parked;
+        #endif
         return;
     }
+
+    #if PRO_FEATURES
+    WatchPark();
+    #endif
 
     UpdateInter();
 
@@ -62,7 +70,19 @@ void Wiper::Update()
         break;
     }
 
+    #if PRO_FEATURES
+    // custom-pdm: the wiper switch ended a wash in the same pass it began, so the washer output stayed off with the wiper running.
+    // A wash runs to its end; what the switch asks for meanwhile is what the wiper goes on with.
+    const bool bWashing = eState == WiperState::Wash;
     pMode->CheckInputs();
+    if (bWashing && eState != WiperState::Wash)
+    {
+        eStatePreWash = eState;
+        eState = WiperState::Wash;
+    }
+    #else
+    pMode->CheckInputs();
+    #endif
 
     //Set var map values
     //Fast/Slow set in SetMotorSpeed()
@@ -72,8 +92,35 @@ void Wiper::Update()
     fSwipeOut = (eState == WiperState::Swipe) ? 1 : 0;
 }
 
+#if PRO_FEATURES
+// custom-pdm: a real motor needs time to leave the park switch and coasts on after it is switched off (no brake)
+void Wiper::WatchPark()
+{
+    const bool bPark = GetParkSw();
+    if (!bPark)
+        bParkLeft = true;
+
+    // Park switch broken (always or never on): the motor ran for ever. No change for this long with the motor meant to stop: stop.
+    if (bPark != bParkWas || eState != eStateWas || (eState == WiperState::Wash && GetWashInput()))
+        nParkTime = SYS_TIME;
+    bParkWas = bPark;
+    eStateWas = eState;
+    if (SYS_TIME - nParkTime <= WIPER_PARK_TIMEOUT_MS)
+        return;
+    if (eState == WiperState::Parking || eState == WiperState::Swipe)
+        eState = WiperState::Parked;
+    else if (eState == WiperState::Wash)
+        nWashWipeCount = pConfig->nWashWipeCycles;
+}
+#endif
+
 void Wiper::Parking()
 {
+    #if PRO_FEATURES // custom-pdm: switched off in the pause, with the blade coasted past the park switch: it stood still there
+    if (!GetParkSw() && GetMotorSpeed() == MotorSpeed::Off)
+        SetMotorSpeed(MotorSpeed::Slow);
+    #endif
+
     // Park detected - stop motor
     if (GetParkSw())
     {
@@ -86,7 +133,11 @@ void Wiper::Parking()
 void Wiper::InterOn()
 {
     //Delay checking switch to allow motor to spin off of switch
+    #if PRO_FEATURES // custom-pdm: not a fixed time: until the switch has opened
+    if (!bParkLeft)
+    #else
     if (!((SYS_TIME - nMotorOnTime) > 1000))
+    #endif
         return;
 
     // Park detected
@@ -148,7 +199,11 @@ void Wiper::Wash()
 void Wiper::Swipe()
 {
     //Delay checking switch to allow motor to spin off of switch
+    #if PRO_FEATURES // custom-pdm: after 100 ms a real motor is still on the switch: the wipe ended before it began
+    if (!bParkLeft)
+    #else
     if (!((SYS_TIME - nMotorOnTime) > 100))
+    #endif
         return;
 
     // Park switch high
@@ -163,6 +218,10 @@ void Wiper::SetMotorSpeed(MotorSpeed speed)
 {
     if((speed != eLastMotorSpeed) && (speed != MotorSpeed::Off))
         nMotorOnTime = SYS_TIME;
+    #if PRO_FEATURES
+    if (eLastMotorSpeed == MotorSpeed::Off && speed != MotorSpeed::Off)
+        bParkLeft = !GetParkSw();
+    #endif
     
     eLastMotorSpeed = speed;
         
