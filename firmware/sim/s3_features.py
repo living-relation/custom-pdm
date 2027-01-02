@@ -929,8 +929,27 @@ check('F14: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 print('--- F15 sleep on an input')
 r = Rig(); v = r.v; switch(r, 0)
 r.W(0x0000, 8, v.can(0)); r.run(200); awake = not r.b.flags()['asleep']
-r.sw(0, 1); r.run(300)
+r.run(3200); r.sw(0, 1); r.run(300)
 check('force-sleep input (0x0000 sub 8 = a CAN bit, e.g. ignition off from the ECU): board stays awake while 0, sleeps once it is 1', awake and r.b.flags()['asleep'], r.b.flags())
+
+# The wrong thing chosen there ("always on", or a switch the wrong way round) and saved: the board fell asleep in the instant it started, each time, also
+# with a USB cable in it, and could never be set right again. Now it stays up 3 s after a start, silent but for answers to the PC tool, longer
+# while that talks to it, and as long as a USB cable is in.
+def set_wrong():
+    r = Rig(); r.W(0x0000, 8, r.v.TRUE); saved = r.tool.burn(r.base); r.run(3500); return saved and r.b.flags()['asleep'], r.b.fram(), r.base
+was, fram, base_ = set_wrong()
+def restart(usb):
+    bus = ps.Bus(); t = ps.Tool(bus); ecu = ps.PyNode('ecu'); b = ps.Board(ps.BOARD_A, 'A1', SO, fram=fram); rx = []; bus.add(t, ecu, b); bus.watch.append(lambda f: f.src == 'A1' and rx.append(f.id))
+    if usb: t = ps.UsbTool(bus, b); bus.add(t)
+    return bus, t, b, rx
+bus, t, b, rx = restart(False); bus.run_for(700); rx.clear(); bus.run_for(1300); up = not b.flags()['asleep']; quiet = list(rx); bus.run_for(2500); back = b.flags()['asleep']
+check('always-asleep setting saved: after a start the board is up 3 s, without a word on CAN after the first instant (it would keep the others awake), then asleep', was and up and not quiet and back, (was, up, [hex(i) for i in quiet], back))
+bus, t, b, rx = restart(False); bus.run_for(1500); ok_ = []
+for _ in range(6): ok_.append(t.read(base_, 0x0000, 8) == 1); bus.run_for(900)
+ok_.append(t.write(base_, 0x0000, 8, 0) is not None and t.burn(base_)); bus.run_for(5000)
+check('always-asleep setting saved: the PC tool on CAN reaches it after a start, it stays up while the tool talks, and can be set right', all(ok_) and not b.flags()['asleep'] and len(rx) > 50, (ok_, b.flags()['asleep'], len(rx)))
+bus, t, b, rx = restart(True); bus.run_for(20000); up = not b.flags()['asleep']; ok_ = t.write(base_, 0x0000, 8, 0) is not None and t.burn(base_)
+check('always-asleep setting saved: with a USB cable in it stays up, and can be set right', up and ok_, (up, ok_))
 
 # ====================================================================== F16 tach-style output: frequency follows a CAN value
 print('--- F16 tach output (frequency from a CAN value)')

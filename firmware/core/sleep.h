@@ -8,6 +8,9 @@
 // Sleep management functions extracted from pdm.cpp
 
 bool CheckEnterSleep();
+#if PRO_FEATURES
+void NoteToolRequest(); // custom-pdm: the PC tool sent a settings request
+#endif
 void EnterSleep();
 void EnableLineEventWithPull(ioline_t line, InputPull pull);
 

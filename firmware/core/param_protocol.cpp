@@ -10,6 +10,7 @@
 
 #if PRO_FEATURES && NUM_OUTPUTS > 0
 #include "profet.h"
+#include "sleep.h" // custom-pdm
 extern Profet pf[NUM_OUTPUTS]; // custom-pdm: output test
 #endif
 
@@ -193,6 +194,10 @@ static void ProcessParamMsg(CANRxFrame *rx) {
 
     if (rx->DLC != 8)
         return;
+
+    #if PRO_FEATURES && CAN_SLEEP
+    NoteToolRequest(); // custom-pdm: no forced sleep while the PC tool talks, see core/sleep.cpp
+    #endif
 
     DecodeParamCmd(rx, &msg);
 

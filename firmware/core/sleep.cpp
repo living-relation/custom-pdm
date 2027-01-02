@@ -27,6 +27,35 @@ extern DeviceConfig stConfig;
 bool bSleepRequest;
 extern Profet pf[NUM_OUTPUTS];
 
+#if PRO_FEATURES
+// custom-pdm: with "always on" or a switch the wrong way round as force-sleep input, a board fell asleep in the instant it
+// started, each time and with a USB cable in it too: it could never be set right again. So that input puts it to sleep only
+// 3 s after the start and after the last word from the PC tool, and never with USB connected. Until then it is silent on CAN
+// (but for answers to the tool): its status messages would wake the other boards, and theirs this one, without end.
+static uint32_t nLastToolTime;
+void NoteToolRequest() { nLastToolTime = SYS_TIME; }
+
+static bool ForcedSleep()
+{
+    static constexpr int32_t FORCED_SLEEP_WAIT = 3000;
+    static bool bStarted, bQuiet;
+    if (!bStarted)
+    {
+        bStarted = true;
+        nLastToolTime = SYS_TIME;
+    }
+    const bool bForced = *pVarMap[stConfig.stDevice.nForceSleepInput];
+    const bool bWait = GetUsbConnected() || (static_cast<int32_t>(SYS_TIME - nLastToolTime) <= FORCED_SLEEP_WAIT);
+    const bool bQuietNow = bForced && !GetUsbConnected();
+    if (bQuietNow != bQuiet)
+    {
+        bQuiet = bQuietNow;
+        SetCanTxQuiet(bQuiet);
+    }
+    return bForced && !bWait;
+}
+#endif
+
 bool CheckEnterSleep()
 {
     bool bEnterSleep = false;
@@ -67,7 +96,11 @@ bool CheckEnterSleep()
                   ((SYS_TIME - nAllOutputsOffTime) > SLEEP_TIMEOUT) &&
                   (nCanRxIdleTime > SLEEP_TIMEOUT);
 
+    #if PRO_FEATURES
+    return ForcedSleep() || bEnterSleep || bSleepRequest;
+    #else
     return bEnterSleep || bSleepRequest || *pVarMap[stConfig.stDevice.nForceSleepInput];
+    #endif
 }
 
 void EnableLineEventWithPull(ioline_t line, InputPull pull) 
