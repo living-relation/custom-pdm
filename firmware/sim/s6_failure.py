@@ -127,6 +127,12 @@ for w in MODELS:
     base_id = [x for x in m_ if x[0] == 11 and x[1:3] not in [y[:2] for y in few]]
     check(f'{w} P4 only the changed settings sent: one missing = nothing taken; complete = taken, all others at the factory value; and only those come back when asked', bad_[1][2] == 0 and kept and a[1][:3] == (22, 2, 1) and lim() == ps.f32(4.5) and len(base_id) <= 1 and (0x1000, 2) in [x[1:3] for x in m_ if x[0] == 11] and m_[-1][0] == 12 and m_[-1][1] == len([x for x in m_ if x[0] == 11]), (bad_[:2], kept, a[:2], m_[:4]))
 
+    # the messages for the PC tool's log: what happened, which output, how much
+    bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO); bus.add(tool, b); bus.run_for(1200); said = []; bus.watch.append(lambda f: f.src == w and f.id == base and f.data[0] in (70, 82, 69) and said.append((chr(f.data[0]), f.data[1], *struct.unpack('<3H', f.data[2:8]))))
+    for s_, v in {1: 1, 2: ps.f32(5.0), 3: ps.f32(50.0), 4: 0, 5: 1, 6: 300, 7: 2, 8: 0, 17: 0xFFFFFFFF, 0: 1}.items(): tool.write(base, 0x1002, s_, v)
+    b.set_load(2, b.vbat / 7.0); bus.run_for(1000); b.set_vbat(9.5); bus.run_for(600); b.set_vbat(13.8); bus.run_for(600); b.set_vbat(16.6); bus.run_for(600)
+    check(f'{w} P5 messages for the log: two trips and the fault of output 3 with its current (whole A), battery low and high, each once', [x[:3] for x in said[:3]] == [('R', 5, 2), ('R', 5, 2), ('E', 5, 2)] and all(x[3] in (6, 7) for x in said[:3]) and [x[:2] for x in said[3:]] == [('R', 6), ('R', 6)] and abs(said[3][2] - 95) <= 2 and abs(said[4][2] - 166) <= 4, said)
+
     # ---------------------------------------------------------------- W: the PC cable pulled while it writes all settings
     bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO, fram=img); bus.add(tool, b); bus.run_for(1200); pin = m['outputs'][0][0]
     b.set_load(0, 6.0); bus.run_for(1000); vals, crc = tool.read_all(base); low = [0]; bus.run_for(200)
