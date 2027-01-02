@@ -1,5 +1,5 @@
 """S0: per-board audit. Does the firmware port drive the redesigned board the way the pin map says?"""
-import sys, struct, pdmsim as ps
+import os, sys, struct, pdmsim as ps
 SO = sys.argv[1] if len(sys.argv) > 1 else '/tmp/simout'
 res = []
 def check(name, ok, detail=''):
@@ -230,6 +230,8 @@ audit(ps.BOARD_A, 'A'); audit(ps.BOARD_B, 'B')
 safety(ps.BOARD_A, 'A'); safety(ps.BOARD_B, 'B')
 sleep_inputs(ps.BOARD_A, 'A'); sleep_inputs(ps.BOARD_B, 'B')
 print('   info: ' + str(INFO))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tools_custom')); import param_ranges
+check('the PC tool knows the smallest and largest value of every setting as this firmware has them (else: python3 firmware/tools_custom/param_ranges.py <out dir>)', param_ranges.main(SO, True))
 bad = [r for r in res if not r[1]]
 print(f'\nS0: {len(res) - len(bad)} of {len(res)} checks passed')
 sys.exit(1 if bad else 0)     # until 2027-01-02 this said 0 whatever failed

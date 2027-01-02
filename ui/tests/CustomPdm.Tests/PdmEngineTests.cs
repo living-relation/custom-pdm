@@ -96,6 +96,22 @@ public class PdmEngineTests
         Assert.Empty(Of(v, PdmProblemKind.PairNotMade));
     }
 
+    // The board refuses the whole Write All for one such value; before, only the log said so, after the write had failed
+    [Fact]
+    public void AValueTheBoardWouldRefuseIsReported()
+    {
+        var v = NewPdm();
+        string[] Said() => Of(v, PdmProblemKind.OutOfRange).ToArray();
+        foreach (var b in v.Boards)                               // every setting of the PC tool is in the board's table, and a new PDM fits it
+            Assert.DoesNotContain(b.Device.Params, p => PdmParamRanges.Of(b.Device, p) == null);
+        Assert.Empty(Said());
+        Dev(v, "B").Outputs[2].InrushCurrentLimit = 150;
+        Assert.Equal("Board B: output 3, inrush current limit is 150, the board takes 0 to 100. Nothing can be written to this board until it is changed.", Assert.Single(Said()));
+        Dev(v, "B").Outputs[2].InrushCurrentLimit = 100;
+        Dev(v, "A1").DigitalInputs[0].DebounceTime = -1;
+        Assert.StartsWith("Board A1: input 1, debounce time is -1, the board takes 0 to 1000", Assert.Single(Said()));
+    }
+
     [Fact]
     public void ARetryThatIsNoneIsReported()
     {

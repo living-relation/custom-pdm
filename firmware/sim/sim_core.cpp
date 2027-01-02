@@ -731,6 +731,13 @@ API void sim_plant_set(int idx, float loadOhms, int fault) { plant[idx].loadOhms
 // this (pdmsim.py Board.set_is_clamp)
 API void sim_plant_clamp(int idx, float vclamp) { plant[idx].vclamp = vclamp; }
 // state for checks
+// the settings table of this build: row n as index, sub, type, minimum, maximum (raw 32 bits); returns the number of rows
+#include "param_registry.h"
+API int sim_param_row(int n, uint32_t *o)
+{
+    if (n < NUM_PARAMS) { const ParamInfo &p = stParams[n]; o[0] = p.nIndex; o[1] = p.nSubIndex; o[2] = (uint32_t)p.eType; o[3] = p.nMinVal; o[4] = p.nMaxVal; }
+    return NUM_PARAMS;
+}
 API int sim_flags() { return fatalFlag | (asleepFlag << 1) | (bootloaderFlag << 2) | (restartFlag << 3) | (wdgResetFlag << 4) | (wakeEdge << 5); }
 // MCU safety (core/safety.h): option bytes, LSI, reset flags at boot, watchdog statistics, a thread that stops
 API void sim_opt_set(uint32_t v) { optBytes = v; }

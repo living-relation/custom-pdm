@@ -56,7 +56,7 @@ public enum PdmClaimKind { Free, Reserved, Link, Shared, Trigger, Hand, Value }
 // Outputs = the outputs of a function of several outputs (editor2: turn signals, wiper), e.g. ",9,11,"
 public record PdmClaim(PdmClaimKind Kind, string Text, int Output = 0, string? Outputs = null);
 
-public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade, RetryTooFast }
+public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade, RetryTooFast, OutOfRange }
 
 public record PdmProblem(PdmProblemKind Kind, string Text);
 
@@ -478,6 +478,9 @@ public sealed class PdmModel
     private void FindProblems()
     {
         var v = View;
+        foreach (var b in v.Boards)
+            foreach (var what in PdmParamRanges.Refused(b.Device))
+                P(PdmProblemKind.OutOfRange, $"Board {b.Role}: {what}. Nothing can be written to this board until it is changed.");
         foreach (var o in v.Outputs.Where(o => o.Output.Enabled))
             if (RetryTooFast(o.Output) is { } fast)
                 P(PdmProblemKind.RetryTooFast, $"Output {o.Number} ({o.Board} OUT{o.BoardOutput}) {fast}");
