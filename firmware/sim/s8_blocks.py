@@ -374,8 +374,63 @@ def outputs(r, tag):
     check(f'{tag} output pairs: the second output shows its own pin, current and flags, PWM on and off while running, trips and comes back with the first', n > 20 and not bad, bad[:4] if bad else '')
     for o in range(N): r.W(0x1000 + o, 17, 0xFFFFFFFF); r.W(0x1000 + o, 0, 0)
 
+def status(r, tag):
+    """the status messages, read with the DBC file other devices get, against the board's own numbers"""
+    import os, re
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dbc', {'A': 'custompdm_A1_0x500.dbc', 'B': 'custompdm_B_0x580.dbc'}[tag]); sig = []; mid = None
+    for line in open(path):
+        if m := re.match(r'BO_ (\d+) ', line): mid = int(m[1])
+        if m := re.match(r' SG_ \w+?_(\w+) : (\d+)\|(\d+)@(\d)([+-]) \(([^,]+),([^)]+)\)', line): sig.append((mid, m[1], int(m[2]), int(m[3]), m[4] == '0', m[5] == '-', float(m[6]), float(m[7])))
+    N = r.n_out; n_di = len(r.m['inputs']); R = rnd.randrange; can = lambda k: r.can0 + 2 * k
+    fac = [rnd.choice([1.0, .1, .5, .01]) for _ in range(32)]; off = [rnd.choice([0.0, -40.0, 10.0]) for _ in range(32)]
+    for k in range(8): r.P(0x1300 + k, {3: 0, 4: 0x4F0, 5: k, 6: 1, 7: 1.0, 8: 0.0, 9: 0, 10: 0, 11: EQ, 12: 1.0, 13: 0, 1: 0}); fac[k], off[k] = 1.0, 0.0
+    for k in range(8, 32): r.P(0x1300 + k, {3: 0, 4: 0x600 + k // 4, 5: 16 * (k % 4), 6: 16, 7: fac[k], 8: off[k], 9: 0, 10: 1, 11: GT, 12: 0.0, 13: 0, 1: int(k >= 12), 2: 60000})
+    r.ecu.q.append(ps.Frame(0x4F0, b'\0', src='ecu')); r.bus.run_for(20); need = {m for m, *_ in sig}; bad = []; n = 0; seen = set()
+    for i in range(n_di): r.P(0x1200 + i, {1: 0, 2: R(2), 3: 20, 5: 0})
+    for i in (0, 2, 4): r.P(0x1200 + i, {1: 0, 2: 0, 3: 20, 5: 1})                    # these measure PWM
+    r.W(0x2200, 0, 1)
+    for k in range(16): r.P(0x1400 + k, {1: R(2), 2: can(R(8)), 3: 0, 4: 0, 5: 1, 6: 0, 7: 0, 8: 0, 9: 0})
+    for k in range(32): r.P(0x1500 + k, {1: can(R(8)), 2: R(2), 3: 1.0})
+    for k in range(4): r.P(0x1600 + k, {1: can(k), 2: 0, 3: 0, 4: 0, 5: 9, 6: 2, 7: 0, 8: 0, 9: 1, 10: 0}); r.P(0x1700 + k, {1: can(k + 4), 2: 5000, 3: 20, 4: 0})
+    for k in range(8): r.P(0x1A00 + k, {1: can(k), 2: 0, 3: 0, 4: 700}); r.P(0x1C00 + k, {1: 2, 2: can(8 + k) + 1, 3: 0, 4: rnd.choice([.123, -2.5, 1.0]), 5: 1.0, 6: 0.0})
+    for o in range(N):
+        r.b.set_load(o, r.b.vbat / rnd.choice([.7, 1.6, 2.4, 2.9, 3.6])); r.P(0x1000 + o, {1: can(R(8)), 2: 6.0, 3: 12.0, 4: 0, 5: 0, 8: int(o in (4, 5)), 9: 0, 10: 0, 12: 60 if o == 4 else 35, 13: 200, 17: 0xFFFFFFFF}); r.W(0x7D00 + o, 1, 5.0 if o < 4 else 0.0)
+    r.b.set_analog(1.9); r.W(0x1900, 0, 0); duty = {4: 60, 5: 35}; t_on = None; clear = {k: R(-9999, 9999) for k in range(8, 32)}
+    for turn in range(max(3, ROUNDS // 2)):
+        bits = [0xFF, 0, R(256)][turn % 3]; r.ecu.q.append(ps.Frame(0x4F0, bytes([bits]), src='ecu'))
+        for f in range(2, 8): r.ecu.q.append(ps.Frame(0x600 + f, struct.pack('<4h', *[clear[4 * f + j] for j in range(4)]), src='ecu'))
+        for i in range(1, n_di): r.b.set_input(i, rnd.choice(['gnd', '12v']))
+        r.bus.run_for(1000); r.rx.clear(); r.bus.run_for(260)
+        last = {f.id: f.data for f in r.rx if not f.ide}; seen |= need & set(last); V = r.var
+        for m_, name_, st, ln, be, sg, f_, o_ in sig:
+            if m_ not in last: continue
+            raw, _ = raw_bits(last[m_], st, ln, be); raw -= (1 << ln) if sg and raw >> (ln - 1) else 0; got = raw * f_ + o_; k = int((re.search(r'\d+', name_) or [0])[0]) - 1; x = re.sub(r'\d+', '#', name_.replace('_M37', '')); tol = f_ * (1.0001 if f_ < 1 else .5001)                          # numbers are cut off, not rounded
+            out = lambda o: [V(r.out0 + 4 * o + i) for i in range(4)]
+            want = {'DigitalInput#_State': lambda: V(r.di0 + k), 'Output#_State': lambda: 1 if out(k)[0] else 2 if out(k)[2] else 3 if out(k)[3] else 0, 'Output#_Current': lambda: out(k)[1],
+                    'TotalCurrent': lambda: sum(out(o)[1] for o in range(N)), 'BatteryVoltage': lambda: V(4), 'BoardTemp': lambda: V(3), 'Output#_OpenLoad': lambda: V(r.uc0 + k), 'Output#_DutyCycle': lambda: duty.get(k, 0) * out(k)[0] if k in duty else None,
+                    'Output#_ResetCount': lambda: 0, 'CanInput#': lambda: V(can(k)), 'VirtualInput#': lambda: V(r.vi0 + k), 'Counter#': lambda: V(r.cnt0 + k), 'Condition#': lambda: V(r.cond0 + k), 'Flasher#': lambda: V(r.fl0 + k),
+                    'CanInput#_Value': lambda: clear[k] if k >= 8 else bits >> k & 1, 'Timer#_Output': lambda: V(r.tm0 + 2 * k), 'Timer#_Running': lambda: 0, 'Timer#_Elapsed': lambda: 0, 'Math#_Value': lambda: V(r.math0 + k),
+                    'DigitalInput#_Duty': lambda: V(r.dipwm0 + 2 * k), 'DigitalInput#_Frequency': lambda: V(r.dipwm0 + 2 * k + 1), 'WiperSlowState': lambda: 0, 'WiperFastState': lambda: 0, 'LostCanInput': lambda: 0,
+                    'AnalogInput#_Millivolts': lambda: V(r.di0 + n_di + 1), 'DeviceState': lambda: 0}.get(x, lambda: None)()
+            if want is None: continue
+            n += 1; tol = max(tol, {'AnalogInput#_Millivolts': 3, 'BatteryVoltage': .11, 'BoardTemp': .11}.get(x, 0)) + 4e-7 * abs(want)
+            if abs(got - want) > tol: bad.append((name_, round(got, 3), round(want, 3)))
+    check(f'{tag} status messages: {n} signals read with the DBC file equal the board\'s own numbers', n > 300 and not bad, bad[:12] if bad else '')
+    check(f'{tag} status messages: every message of the DBC file is sent when its blocks are in use', seen == need, sorted(hex(i) for i in need - seen))
+    bad = []; f = lambda i: struct.unpack('<4H', [q.data for q in r.rx if q.id == i][-1]); r.ecu.q.append(ps.Frame(0x4F0, b'\0', src='ecu')); r.bus.run_for(100)
+    r.ecu.q.append(ps.Frame(0x4F0, b'\xFF', src='ecu')); r.bus.run_for(400); r.rx.clear(); r.bus.run_for(110); m27 = [q.data for q in r.rx if q.id == r.base + 2 + 27][-1]
+    for i, b_ in enumerate((28, 29)):
+        for j, e in enumerate(f(r.base + 2 + b_)):
+            if not 28 <= e <= 53: bad.append((f'timer {4 * i + j + 1} elapsed', e))
+    if m27[:2] != b'\0\xFF': bad.append(('timers running', m27.hex()))
+    for k in (14, 17): r.P(0x1300 + k, {1: 1, 2: 100})
+    r.bus.run_for(400); r.rx.clear(); r.bus.run_for(110); lost = [q.data for q in r.rx if q.id == r.base + 2 + 3][-1][4] >> 2
+    if lost != 15: bad.append(('lowest lost CAN input', lost, 15))
+    check(f'{tag} status messages: timers show running and the time gone by; the lowest lost CAN input is named', not bad, bad)
+    for o in range(N): r.W(0x1000 + o, 0, 0)
+
 for model, name in ((ps.BOARD_A, 'A'), (ps.BOARD_B, 'B')):
     r = Rig(model, name + '1' if name == 'A' else name)
-    blocks(r, name); can_in(r, name); can_out(r, name); wires(r, name); outputs(r, name)
+    blocks(r, name); can_in(r, name); can_out(r, name); wires(r, name); outputs(r, name); status(r, name)
     check(f'{name} nothing lost, no reset, no fatal error', r.ok(), r.b.counters())
 bad = [n for n, ok in res if not ok]; print(f'{len(res) - len(bad)} of {len(res)} PASS'); sys.exit(1 if bad else 0)
