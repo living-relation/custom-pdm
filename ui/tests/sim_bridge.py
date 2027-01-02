@@ -28,7 +28,7 @@ stdio commands (one per line, every reply ends with a line "OK"):
                               <count>" for each listed ID (hex, comma separated) seen
   QUIT
 """
-import os, sys, time, socket, select
+import traceback, os, sys, time, socket, select
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'firmware', 'sim'))
@@ -142,7 +142,7 @@ def slcan_tcp(so, port):
     print(f'SLCAN TCP on port {port}: dingoConfig adapter "SLCAN TCP", port localhost:{port}, 1000K', flush=True)
     rates = {'3': 100000, '4': 125000, '5': 250000, '6': 500000, '8': 1000000}
     while True:
-        conn, addr = srv.accept(); conn.setblocking(False); buf = b''; t0 = time.monotonic(); s0 = bus.now
+        conn, addr = srv.accept(); conn.settimeout(10); buf = b''; t0 = time.monotonic(); s0 = bus.now
         print(f'connected {addr}', flush=True)
         try:
             while True:
@@ -155,7 +155,9 @@ def slcan_tcp(so, port):
                     while b'\r' in buf:
                         line, buf = buf.split(b'\r', 1); line = line.decode(errors='replace').strip()
                         if line[:1] == 't' and len(line) >= 5:
-                            n = int(line[4], 16); tool.send(int(line[1:4], 16), bytes.fromhex(line[5:5 + 2 * n]))
+                            try: n = int(line[4], 16); i = int(line[1:4], 16); d = bytes.fromhex(line[5:5 + 2 * n])
+                            except ValueError: n = -1                                 # a garbled line ended the bridge, the app stayed up without boards
+                            if 0 <= n <= 8 and len(d) == n: tool.send(i, d)
                         elif line[:1] == 'S' and line[1:] in rates:
                             tool._bitrate = rates[line[1:]]
                         elif line[:1] == '!':   # uipolish: a play line from the app's /pdm Simulator panel, in band
@@ -180,11 +182,15 @@ def slcan_tcp(so, port):
                 for i, p in periodic.items():   # uiwalk: TXP frames (an ECU stand-in) on the bus clock
                     while bus.now >= p[2]: tool.send(i, p[0]); p[2] += p[1]
                 # real time: run the bus up to the wall clock (it lags if the PC is slower)
+                # more than 1 s behind (the PC slept or was busy): go on from here, do not play it all back at once
+                s0 -= max(0, s0 + int((time.monotonic() - t0) * 1e6) - bus.now - 1_000_000)
                 out.clear(); bus.run(s0 + int((time.monotonic() - t0) * 1e6))
                 if out:
                     conn.sendall(''.join(f't{f.id:03X}{f.dlc}{f.data[:f.dlc].hex().upper()}\r' for f in out).encode())
         except (ConnectionError, OSError):
             pass
+        except Exception:                                                             # whatever it is: the boards stay, the app can connect again
+            traceback.print_exc()
         conn.close(); print('disconnected', flush=True)
 
 

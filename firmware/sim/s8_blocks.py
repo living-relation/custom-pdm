@@ -257,17 +257,17 @@ def wires(r, tag):
         if c['en']: r.W(0x1200 + i, 0, 1)
     r.bus.run_for(400)
     # the first edge tells where a latching input stands; from there on the model follows
-    st = [dict(level=lv[i], at=None, val=r.var(r.di0 + i)) for i in range(n_di)]
+    st = [dict(level=lv[i], at=None, chg=None, val=r.var(r.di0 + i)) for i in range(n_di)]
     for i in range(n_di): push[i].last = bool(r.var(r.di0 + i)) if not cfg[i]['latch'] else False; push[i].out = bool(r.var(r.di0 + i))
     synced = [not c['latch'] for c in cfg]; sync = [None] * n_di; t = 0; log = []; h = []
     for _ in range(ROUNDS * 6):
         hold = rnd.choice([8, 8, 50, 150, 400])                                       # 8 ms = contact bounce, long enough for the board's loop to see it
         for i in range(n_di):
-            s = st[i]; near = s['at'] is not None and abs(t - s['at'] - cfg[i]['ms']) <= GUARD + 2     # not just when the debounce time ends: both answers are right then
+            s = st[i]; near = s['chg'] is not None and abs(t - s['chg'] - cfg[i]['ms']) <= GUARD + 2     # not just when the debounce time ends: both answers are right then
             if rnd.random() < .5 and not near and (hold > 20 or cfg[i]['ms']): r.b.set_input(i, rnd.choice(['gnd', '12v']))
         now = [r.b.level(p[0]) for p in r.m['inputs']]
         for i in range(n_di):
-            if now[i] != st[i]['level']: st[i]['level'] = now[i]; st[i]['at'] = t
+            if now[i] != st[i]['level']: st[i]['level'] = now[i]; st[i]['at'] = st[i]['chg'] = t
         for _ in range(hold):
             t += 1; r.bus.run_for(1)
             for i, c in enumerate(cfg):

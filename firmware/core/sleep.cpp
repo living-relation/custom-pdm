@@ -252,8 +252,10 @@ void SleepInputsRtc()
         if (!(nHeldWakeInputs & (1U << i)))
             continue;
         const ioline_t line = digIn[i].GetLine();
+        // Same look as InputFedAboveRail (its 10 nF is empty: it was held low). 200 us was long enough for the 10k pull-up to
+        // look like the battery: with that jumper fitted the switch stayed held low and never woke the board again
         palSetLineMode(line, PAL_MODE_INPUT_PULLDOWN);
-        chSysPolledDelayX(US2RTC(16000000U, 200)); // STOP wakes on the 16 MHz HSI (RM0390 5.3.4)
+        chSysPolledDelayX(US2RTC(16000000U, 20)); // STOP wakes on the 16 MHz HSI (RM0390 5.3.4)
         if (palReadLine(line))
         {
             HoldInputLow(line);
@@ -261,6 +263,7 @@ void SleepInputsRtc()
         }
         nHeldWakeInputs &= ~(1U << i);
         ArmWakeInput(i);
+        chSysPolledDelayX(US2RTC(16000000U, 3000)); // a pull-up charges the 10 nF first (50k: 2.5 ms): its edge is no switch
         EXTI_PENDING = 1U << PAL_PAD(line); // the pin's own mode changes can latch an edge
     }
 }

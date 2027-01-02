@@ -231,9 +231,9 @@ if ($NoSim) {
     } else {
         if ($Rebuild -or -not (Test-SimCurrent $stamp)) { Build-Sim $stamp }
         else { Say "The simulated boards are up to date with '$FirmwareRef'." }
-        Say "Starting the simulator bridge on port $BridgePort (minimised window) ..."
+        Say "Starting the simulator bridge on port $BridgePort (no window: closing it took the boards away while the app stayed up) ..."
         $bridgePy = ConvertTo-WslPath (Join-Path $UiDir 'tests\sim_bridge.py')
-        $bp = Start-Process -FilePath 'wsl.exe' -WindowStyle Minimized -PassThru `
+        $bp = Start-Process -FilePath 'wsl.exe' -WindowStyle Hidden -PassThru `
             -ArgumentList @('-e', 'python3', "`"$bridgePy`"", $SoDir, '--slcan-tcp', "$BridgePort")
         $bridgeEntry = New-PidEntry $bp
         Save-Pids $null $bridgeEntry
