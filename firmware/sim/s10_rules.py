@@ -13,7 +13,7 @@ The other suites know what a given setting should do. This one only knows what m
 Settings are also changed one at a time while everything runs.
 usage: python3 firmware/sim/s10_rules.py <sim out dir> [--rounds n] [--seed n]     (exit 1 on any broken rule)
 """
-import sys, random, struct, pdmsim as ps
+import os, sys, random, struct, pdmsim as ps
 def opt(name, d): return int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else d
 SO = sys.argv[1]; ROUNDS = opt('--rounds', 40); seed = opt('--seed', 1); rnd = random.Random(seed); res = []
 def check(name, ok, info=''): res.append(ok); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f' : {info}'), flush=True)
@@ -138,6 +138,7 @@ def soft_start(model, name):
     W(0, 0); W(9, 0); W(0, 1); bus.run_for(50); W(9, 1); bus.run_for(30); a = [high(300)[0]]; bus.run_for(500); a.append(high(300)[0]); check(f'{name} R6 soft start switched on in the settings while the output is on: it stays on', all(abs(x - 20) <= 2 for x in a), a)
     W(0, 0); duty(1); W(10, 1); bus.run_for(50); W(0, 1); bus.run_for(50); duty(80); bus.run_for(RAMP); a = high(300)[0]; check(f'{name} R6 soft start: a dimmer turned up during the ramp is followed by its end', abs(a - 80) <= 2, a)
 
+LATE = 10_000 if int(os.environ.get('SIM_CLOCK_START_MS', 0)) > 1 << 31 else 0   # s7: 'never on since the start' counts again from the roll-over (once in 49.7 days)
 def asleep(model, name, rounds):
     R = rnd.randrange; base = model['base'][1]; ni = len(model['inputs']); bad = []; n = 0
     lvl = lambda wire, dip, pull: 1 if wire == '12v' else 0 if wire == 'gnd' else 1 if dip == 'up' else 0 if dip == 'down' else {0: None, 1: 1, 2: 0}[pull]
@@ -145,7 +146,7 @@ def asleep(model, name, rounds):
         bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(model, name, SO); bus.add(b, tool); bus.run_for(1200); mask = R(1 << ni) & R(1 << ni); pull = [R(3) for _ in range(ni)]; dip = [rnd.choice(['up', 'down', 'off']) if kind != 'direct' else 'off' for _, kind in model['inputs']]
         wire = [rnd.choice(['open', 'gnd', '12v']) for _ in range(ni)]; [b.set_input(i, wire[i], dip[i]) for i in range(ni)]
         for i in range(ni): tool.write(base, 0x1200 + i, 4, pull[i])
-        tool.write(base, ps.TEMP_INDEX, ps.WAKE_SUB, mask); mask = tool.read(base, ps.TEMP_INDEX, ps.WAKE_SUB); tool.write(base, 0x0000, 2, 1); bus.run_for(31500); hist = [dict(mask=mask, wire=list(wire), dip=dip, pull=pull)]; n += 1
+        tool.write(base, ps.TEMP_INDEX, ps.WAKE_SUB, mask); mask = tool.read(base, ps.TEMP_INDEX, ps.WAKE_SUB); tool.write(base, 0x0000, 2, 1); bus.run_for(31500 + LATE); hist = [dict(mask=mask, wire=list(wire), dip=dip, pull=pull)]; n += 1
         if not b.flags()['asleep'] or b.flags()['wake_edge']: bad.append(('not asleep', k, b.flags(), hist)); continue
         for _ in range(8):
             bus.run_for(5000)

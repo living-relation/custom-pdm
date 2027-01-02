@@ -1,15 +1,15 @@
 """S7: the clock rolls over. SYS_TIME (32-bit ms) and the system tick (32-bit, 10 kHz) both pass 2^32 at 49.7 days of
-running; a board that never sleeps (battery master, bench) gets there. Every suite S1, S3-S6 is run again with the
+running; a board that never sleeps (battery master, bench) gets there. Every suite S1, S3-S6, S8 and S10 is run again with the
 board clock started just before that moment (SIM_CLOCK_START_MS, sim_core.cpp), at five different distances, so the
 roll-over lands in the boot, the config load, debounce, inrush, retry, time-out, flasher and sleep timing in turn.
 The suites without a sleep check also run with the clock at 100 s, as if the car had been on for a while: a test that
 only ever acts just after power-up hid a dead counter button (2027-01-02).
-A suite passes here only if every one of its own checks passes. About 2 minutes on 4 cores.
+A suite passes here only if every one of its own checks passes. About 5 minutes on 4 cores.
 Usage: python3 s7_rollover.py <so-dir>"""
 import glob, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); SO = sys.argv[1] if len(sys.argv) > 1 else '/tmp/simout'
-SUITES = ['s1_system', 's3_features', 's4_can_system', 's5_car_cycle', 's5_drive_cycle', 's6_failure']
+SUITES = ['s1_system', 's3_features', 's4_can_system', 's5_car_cycle', 's5_drive_cycle', 's6_failure', 's8_blocks', 's10_rules']
 BEFORE_MS = [700, 1500, 2200, 4000, 8000]                # power-up this long before the roll-over
 
 def run(job):

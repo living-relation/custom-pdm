@@ -2,7 +2,7 @@
 Repo: custom-pdm
 Branch: main
 Last_Verified_SHA: 338b43d
-Updated: 2027-01-02 -- claude (failure thread): both board weak spots fixed (Dan U2 a), order files remade for all four boards; drawings H.02 / D.02 still wait for Dan
+Updated: 2027-01-02 -- claude (failure thread): second night of run-to-failure tests done, 69 more faults fixed (docs/failure-campaign-2027-01.md 6); drawings H.02 / D.02 still wait for Dan
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -18,6 +18,6 @@ Updated: 2027-01-02 -- claude (failure thread): both board weak spots fixed (Dan
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2027-01-01-board-change-u2, ADR-2027-01-01-failure-limits, ADR-2027-01-01-settings-reread
+- Latest_ADR: ADR-2027-01-02-overnight-fixes, ADR-2027-01-01-board-change-u2, ADR-2027-01-01-failure-limits
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N9

@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **68 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **69 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -65,6 +65,10 @@ for these part numbers: any other capacitor on the 12 V side fails the check.
 - The surge diode D2 shorting: how these parts are meant to fail; the main fuse blows.
 - A chip resistor shorting: they fail open, not short.
 - One supply part (regulator, its diode, its capacitors) gone: that board's 8 outputs go **off**. Ground lost on one board: the same.
+- One board's ground terminal loose with the USB cables to the built-in hub in place (worked out by hand): the board keeps running, its ground current goes
+  through its USB cable. 0.2 A normally; with a PWM motor on board B the freewheel diode's current too, 1.5 A on average at most (the diode's own rating).
+  A USB-C cable carries 3 A, so nothing burns; nothing on the screen tells of it either. Battery wire or ground wire lost with a coil switched on: inside the
+  surge tests (the ISO pulse for exactly this, and the surge diode limits the rest).
 
 ## 3. How far past normal before something breaks (`tools/verify_failure_points.py`)
 
@@ -176,6 +180,7 @@ failing test first. No outline, hole, plug or look changed.
 | A PWM input set to inverted: 5 % read as 5 %, but 0 % as 100 % | Inverted was used for a steady wire, not for a running signal | Inverted both ways: 5 % reads 95 % | s3 F14 (signal stops, comes back, slow, inverted) |
 | A project file opened and written to the boards: every keypad key and dial was wiped (switched off, no colour, no signal), on all three boards | The page showed the file's keys, and sent those of an empty keypad | What is sent are the file's keys | RandomSettingsFileTests: all 7,950 settings at random values, through a file and over the bus |
 | On a PC set to decimal commas (most of Europe) a CAN file's 0.1 was read as 1: every value from it ten times too high | The number was read by the PC's own language | Read the same on every PC | DbcExportTests; the whole PC tool suite once in German |
+| On a slow or busy PC the PDM page fell further and further behind: a click was answered later and later | The page asked for a new drawing ten times a second, also while the last one was not finished | A refresh that comes while one is being drawn is skipped | RandomClicksTests (busy for 1.5 s) |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
@@ -184,7 +189,7 @@ with "all well" for a script that called them, whatever had failed; the printed 
 
 | Run | Result |
 |---|---|
-| The board clock running over its end (49.7 days awake), 0.7 to 8 s after power-up, through the whole feature, system, car-day and failure suites | 30 of 30 runs pass |
+| The board clock running over its end (49.7 days awake), 0.7 to 8 s after power-up, through the whole feature, system, car-day, failure, logic-block and random-rule suites | 46 of 46 runs pass |
 | Everything on at once on the emulated chip: every function block, 8 outputs at 400 Hz, 1,000 CAN frames a second in, 800 out | processor 37 % busy, control loop 3.1 ms (2.5 ms idle) |
 | Dead short on one output, 72 cases of battery, feed wire and short place (`tools/verify_supply_dip.py`) | 70 pass; +12 V peak 31 V. With a cold weak battery on a thin feed a short on a 31 A output restarts all boards: outputs off, and again while the switch stays on |
 | The PC cable pulled in the middle of writing all settings | the old settings stay, the load never blinks, the next write works |
@@ -192,6 +197,9 @@ with "all well" for a script that called them, whatever had failed; the printed 
 | Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
 | Every logic block (conditions, timers, flashers, counters, switches, pairs, PWM, CAN inputs and outputs) against a second version written from the description, random settings and random inputs (`s8_blocks.py`) | 42 of 42 after the fixes above |
 | Random settings on all outputs, pairs and PWM, random switches, shorts and heat, every pin edge held against plain safety rules (`s10_rules.py`): off means off, over the limit means cut, healthy means on | holds after the three fixes it led to |
+| All checks at the end of this night | s0 97, s1 94, s3 181, s4 10, s5 34 + 31, s6 76, s8 42, s9 5, s10 22, emulated chip 41, PC tool 542: all pass. Memory checker clean, stacks fit, original firmware unchanged byte for byte |
 | Random rules for every output made with the PDM page's own code and changed again, written to three simulated boards, 25 random switch positions each (`RandomPdmLiveSimTests`, 33 sets) | every output does what its rule says, whichever board the switch is on; a second PC reads the same rules |
 | Every status message read with the published CAN file and compared with the board's own numbers; the two lamps on the board; one block alone | no fault |
+| The board software broken on purpose: 432 single small changes in 12 files, all simulator suites run on each | 261 noticed. The rest were looked at one by one: the real gaps (keypad models, filter with all inputs, inverted PWM input) got a test, and two of those found a fault; the others change nothing that can be seen (limits nothing can reach, an output switched off twice, one step later) |
+| The PDM page used at random (rules, links, functions, values made, changed and removed in any order; 22 sets of 300 steps), and random clicks with nonsense typed in on the real page (2,700 clicks) | holds after the fixes above: no crash, no number a board cannot hold, nothing left behind |
 | The one-board's small-signal circuit next to boards A, A and B (181, 181 and 247 parts) | the same part for part, so the two-fault result above holds for it too |

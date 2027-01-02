@@ -17,7 +17,7 @@ namespace CustomPdm.Tests;
 // loads the car config like a New PDM (writable).
 public class St185CarButtonTests : BunitContext, IAsyncLifetime
 {
-    private sealed class Env : IWebHostEnvironment
+    internal sealed class Env : IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = AppContext.BaseDirectory;
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
