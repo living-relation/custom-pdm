@@ -75,6 +75,9 @@ THIN_STOCK = {
     "ECS-80-18-30Q-CES-TR": "no LCSC number (global sourcing); Digi-Key 50-ECS-80-18-30Q-CES-TRCT-ND",
     "74650074R": "no LCSC number (global sourcing); Digi-Key 732-74650074RCT-ND",
     "CY15B064J-SXE": "0 at LCSC on 2026-11-23 (C2953601, global sourcing); Digi-Key 448-CY15B064J-SXE-ND (hwtemp FRAM)",
+    "C0805Y473K5RAC7800": "0 at LCSC on 2027-01-02 (C2173330, global sourcing); 605 at Digi-Key",      # crack-safe caps: cap_safe.py
+    "CGA4J1X7R1H475KT0Y0S": "0 at LCSC on 2027-01-02 (C5159416, global sourcing); 0 at Digi-Key, more due 2027-03-10; the alternate "
+                            "C49296963 had 2,800 at LCSC",
 }
 NO_ALT = "none approved: if JLCPCB cannot get it, quote the board at PCBWay by MPN (`*-bom-full.csv`)"
 # JLCPCB limits (capabilities page). 4-layer board, 1 oz outer copper (the stackup is left as it is).

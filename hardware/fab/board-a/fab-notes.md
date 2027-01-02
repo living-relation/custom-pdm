@@ -33,6 +33,8 @@ Thin stock (order soon; if JLCPCB shows a part short, use its approved alternate
 
 | Parts | Qty per board | Part | Stock seen | Approved alternate |
 |---|---|---|---|---|
+| C3, C55, C56 | 3 | TDK CGA4J1X7R1H475KT0Y0S | 0 at LCSC on 2027-01-02 (C5159416, global sourcing); 0 at Digi-Key, more due 2027-03-10; the alternate C49296963 had 2,800 at LCSC | TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S) |
+| C10, C22, C30, C35 | 4 | KEMET C0805Y473K5RAC7800 | 0 at LCSC on 2027-01-02 (C2173330, global sourcing); 605 at Digi-Key | KEMET C0805Y473K5RACTU (same part, other reel code; DK 399-C0805Y473K5RACTUCT-ND); TDK CEU4J2X7R1H473M125AE (two in series + soft termination, 20 %; LCSC C2173321, DK 445-12031-1-ND); KEMET C0805X473K5RACTU (soft termination only; LCSC C2172168, DK 399-C0805X473K5RACTUCT-ND) |
 | D2 | 1 | Bourns SM8S24CA-Q | 400 at Digi-Key on 2026-11-22; LCSC C1976790 not checked | Vishay SM8S24CAHM3/I (LCSC C20036943, DK 112-SM8S24CAHM3/ITR-ND); Panjit SM8H24CAS-AU |
 | U5 | 1 | Infineon CY15B064J-SXE | 0 at LCSC on 2026-11-23 (C2953601, global sourcing); Digi-Key 448-CY15B064J-SXE-ND (hwtemp FRAM) | RAMXEED MB85RC64TAPNF-G-AWERE2 (LCSC C43379785; 105 C part: fit only with the board's critical limit keeping the FRAM <= 105 C, docs/heat-analysis.md 5) |
 | U21 | 1 | Texas Instruments LMZM23601V5SILR | 135 at LCSC on 2026-11-22 (C2868357) | TI LMZM23601V5SILT (same part, 250 reel, LCSC C2876787) |

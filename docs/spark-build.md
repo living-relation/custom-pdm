@@ -42,7 +42,7 @@ Later boards of the same design go faster.
 | Finest pitch | 1.25 mm (J1 JST GH) | 0.5 mm (U4 LQFP-64, pads 0.3 mm) | 0.5 mm (U4 LQFP-64, pads 0.3 mm) |
 | Leadless (pads under body) | 0 | 3: U21 MicroSiP-10 (0.6 mm), D26, D27 | 3: U27 MicroSiP-10 (0.6 mm), D29, D30 |
 | Exposed thermal pad (leaded) | 0 | 4 TDSO-14 (U8, U10, U11, U13) + D2 (DO-218AB tab 10.7 x 9.8 mm) | 4 TSDSO-24 (U8-U11) + 4 TDSO-14 (U23-U26) + D2 |
-| Via-in-pad (plain, back tented; was filled + capped, section 9) | 6 (J1 x5, R26) | 55 (12 in each TDSO + U21 6 + R59) | 140 (21 in each TSDSO, 12 in each TDSO, U27 6, FB1, U22) |
+| Via-in-pad (plain, back tented; was filled + capped, section 9) | 7 (J1 x6, R26) | 55 (12 in each TDSO + U21 6 + R59) | 140 (21 in each TSDSO, 12 in each TDSO, U27 6, FB1, U22) |
 | Sides | top only | top only | top only |
 | Through-hole | J2 Micro-Fit 2x6 (iron) | J5 USB-C (iron); J1, J2 press-fit | J2 USB-C (iron); T1-T8 REDCUBE THR (oven); J1, J3 press-fit |
 | BGA | none | none | none |
@@ -147,7 +147,7 @@ oven on a spare bare board. None of the three needs pick-and-place.
 
 ## 7. Recommendation
 
-1. **Build one input board first** as the practice run: 46 easy parts, 0603 and SOT-23, one print, one oven run.
+1. **Build one input board first** as the practice run: 47 easy parts, 0603, SOT-23 and SOD-323, one print, one oven run.
    It proves the stencil, paste, placement and oven with little at stake.
 2. **Profile the oven on a spare bare board B** (thermocouples on a PROFET pad and at T1).
 3. **Build one board A**, inspect it, pull-test one PROFET on a practice board if there is no X-ray.
@@ -171,7 +171,7 @@ F1 a, F2 a (2026-11-30). Board changes by `tools/pcb_dfm_spark.py` (branch `fix/
 
 | Wesley's point | Change |
 |---|---|
-| Vias in pads raise the board price | Small-part vias moved just outside their pads with a short track: A 6 of 7, B 14 of 16, input 15 of 21. Left (no DRC-clean spot): A R59.2; B FB1.2, U22.13; input J1.4-J1.8 (JST GH, 1.25 mm pitch), R26.2. The PROFET / 5 V module thermal vias stay (heat and supply path). All via-in-pad is now **plain, tented on the back, not filled** (fab notes + order remark): the POFV option is gone. |
+| Vias in pads raise the board price | Small-part vias moved just outside their pads with a short track: A 6 of 7, B 14 of 16, input 16 of 23. Left (no DRC-clean spot): A R59.2; B FB1.2, U22.13; input J1.4-J1.8 and J1.12 (JST GH, 1.25 mm pitch), R26.2. The PROFET / 5 V module thermal vias stay (heat and supply path). All via-in-pad is now **plain, tented on the back, not filled** (fab notes + order remark): the POFV option is gone. |
 | Reference designators on the silkscreen | Shown next to each part, 1.02 mm text, clear of pads, other silk and the edge: A 106 of 140, B 154 of 204, input 56 of 62. The rest (dense 0805 rows) had no clear spot: the assembly drawing `hardware/fab/<board>/<board>-assembly.svg` (fab layer: every reference and value, written by `tools/gen_fab_jlcpcb.py`) covers them; print it at 2:1. |
 | T4 paste for the 0.5 mm LQFP and 0.3 mm pads | Spark has only T3: buy one jar of SAC305 (or Sn63/37) Type 4 for this build. |
 | Press-fit terminals: no press at Spark; soldering them oxidises the tin | Würth has **no solder-type REDCUBE with an M6 internal thread** (the THR internal-thread range is M3-M5, 50-85 A), so a swap means new terminals, holes and enclosure parts. Instead: Dan builds the hand press CPDM-JIG-100 (section 10): aluminium support blocks with a 1.75 mm hole under every pin. Press after reflow and iron work. |

@@ -4347,7 +4347,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 40.64 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4369,7 +4369,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 40.64 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4380,7 +4380,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 40.64 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4391,7 +4391,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 40.64 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4402,7 +4402,18 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
+			(at 40.64 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
 			(at 40.64 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4601,7 +4612,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=CGA4J1X7R1H475KT0Y0N"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/tdk/CGA4J1X7R1H475K125AE/9744776"
 			(at 71.12 34.29 0)
 			(hide yes)
 			(show_name no)
@@ -4623,7 +4634,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" ""
+		(property "Digi-Key_PN" "445-181410-1-ND"
 			(at 71.12 34.29 0)
 			(hide yes)
 			(show_name no)
@@ -4634,7 +4645,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C694229"
+		(property "LCSC" "C5159416"
 			(at 71.12 34.29 0)
 			(hide yes)
 			(show_name no)
@@ -4656,7 +4667,7 @@
 				)
 			)
 		)
-		(property "MPN" "CGA4J1X7R1H475KT0Y0N"
+		(property "MPN" "CGA4J1X7R1H475KT0Y0S"
 			(at 71.12 34.29 0)
 			(hide yes)
 			(show_name no)
@@ -4667,7 +4678,7 @@
 				)
 			)
 		)
-		(property "Alternates" "HRE CGA0805X7R475K500MT (4.7 uF 50 V X7R 0805, LCSC C6119944)"
+		(property "Alternates" "TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S)"
 			(at 71.12 34.29 0)
 			(hide yes)
 			(show_name no)
@@ -7981,7 +7992,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=CGA4J1X7R1H475KT0Y0N"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/tdk/CGA4J1X7R1H475K125AE/9744776"
 			(at 182.88 82.55 0)
 			(hide yes)
 			(show_name no)
@@ -8003,7 +8014,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C694229"
+		(property "LCSC" "C5159416"
 			(at 180.34 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -8025,7 +8036,7 @@
 				)
 			)
 		)
-		(property "MPN" "CGA4J1X7R1H475KT0Y0N"
+		(property "MPN" "CGA4J1X7R1H475KT0Y0S"
 			(at 180.34 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -8036,7 +8047,18 @@
 				)
 			)
 		)
-		(property "Alternates" "HRE CGA0805X7R475K500MT (4.7 uF 50 V X7R 0805, LCSC C6119944)"
+		(property "Alternates" "TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S)"
+			(at 180.34 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Digi-Key_PN" "445-181410-1-ND"
 			(at 180.34 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -8261,7 +8283,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=CGA4J1X7R1H475KT0Y0N"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/tdk/CGA4J1X7R1H475K125AE/9744776"
 			(at 198.12 82.55 0)
 			(hide yes)
 			(show_name no)
@@ -8283,7 +8305,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C694229"
+		(property "LCSC" "C5159416"
 			(at 195.58 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -8305,7 +8327,7 @@
 				)
 			)
 		)
-		(property "MPN" "CGA4J1X7R1H475KT0Y0N"
+		(property "MPN" "CGA4J1X7R1H475KT0Y0S"
 			(at 195.58 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -8316,7 +8338,18 @@
 				)
 			)
 		)
-		(property "Alternates" "HRE CGA0805X7R475K500MT (4.7 uF 50 V X7R 0805, LCSC C6119944)"
+		(property "Alternates" "TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S)"
+			(at 195.58 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Digi-Key_PN" "445-181410-1-ND"
 			(at 195.58 76.2 0)
 			(hide yes)
 			(show_name no)

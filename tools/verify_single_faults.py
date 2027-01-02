@@ -6,9 +6,10 @@ Method: the netlist (kicad-cli) is turned into a DC circuit for ngspice once per
 fitted, capacitors open (or 10 mOhm when shorted), chips as the small models below. Cases: every switch input at 14.4 V
 or at ground; every output told to be on, then off. Output switches are decided from their own IN - GND pin voltage.
 
-usage (repo root): python tools/verify_single_faults.py [--board A|B|ONE.1|ONE.2|ONE.3] [--jobs 4] [--list] [--input-clamp]
-  --input-clamp: as if the input board had a PDZ5.1B from its +3V3 to GND (the proposal in the doc). Exit 1 on any FAIL
-  that is not in KNOWN. Needs kicad-cli 10 (KICAD_CLI10) and ngspice.
+usage (repo root): python tools/verify_single_faults.py [--board A|B|ONE.1|ONE.2|ONE.3] [--jobs 4] [--list]
+  Exit 1 on any bad result that is not in known(). Needs kicad-cli 10 (KICAD_CLI10) and ngspice.
+  Two weak spots found with it were fixed on the boards (Dan U2 a, ADR-2027-01-01-board-change-u2) and fail here if they come
+  back: no 5.1 V diode on the input board's +3V3, or a capacitor on +12 V that is not one of the crack-safe types (CRACK_SAFE).
 Limits and models, sources:
   STM32F446 DS10693 Table 13: FT pin max VDD + 4.0 V, other pins and VDD max 4.0 V; FT pins have no diode to VDD.
   Infineon BTS7008-2EPA / BTS7004-1EPP / BTS70012-1ESP: VDI(TH) 0.8 / 1.3 / 2.0 V, VDI max 7 V; IIS(FAULT) 5.5 mA typ; loss
@@ -23,6 +24,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cap_safe  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCH = {"A": "hardware/board-a/DingoPDM.kicad_sch", "B": "hardware/board-b-max/dingoPDM-Max.kicad_sch",
        "ONE": "hardware/one-board/one-board.kicad_sch", "IN": "hardware/input-board/input-board.kicad_sch"}
@@ -30,7 +34,12 @@ VBAT = 14.4
 PROFET = {"BTS7008-2EPA": dict(gnd="1", chans=[("2", "12"), ("6", "10")], den=["3", "5"], isp="4", vs="15"),
           "BTS7004-1EPP": dict(gnd="1", chans=[("2", "8")], den=["3"], isp="4", vs="15"),
           "BTS70012-1ESP": dict(gnd="4", chans=[("5", "13")], den=["6"], isp="7", vs="25")}
+# Capacitors allowed on +12 V ahead of any fuse: types that open, or keep a second capacitor in series, when the board bends (list and sources: cap_safe.py)
+CRACK_SAFE = set(cap_safe.SAFE_MPNS)
 TTA = {"20", "21"}                                              # U4 PA4 / PA5: 4.0 V max, the other I/O pins are FT
+
+
+MPN = {}                                                       # (board key, ref) -> maker part number in the schematic
 
 
 def ohms(t):
@@ -44,7 +53,8 @@ def netlist(key, tmp):
                    check=True, capture_output=True)
     t = open(out, encoding="utf-8").read(); comps, pins = {}, {}
     for m in re.finditer(r'\(comp\s*\(ref "([^"]+)"\)\s*\(value "([^"]*)"\)(.*?)(?=\(comp\s*\(ref|\(libparts)', t, re.S):
-        comps[m.group(1)] = (m.group(2), "dnp" in m.group(3))
+        mpn = re.search(r'\(field\s*\(name "MPN"\)\s*"([^"]*)"\)', m.group(3))
+        comps[m.group(1)] = (m.group(2), "dnp" in m.group(3)); MPN[key, m.group(1)] = mpn.group(1) if mpn else ""
     for b in re.split(r"\(net\s*\(code\s+", t)[1:]:
         name = re.search(r'\(name\s+"([^"]*)"\)', b).group(1)
         for ref, pin in re.findall(r'\(node\s*\(ref\s+"([^"]+)"\)\s*\(pin\s+"([^"]+)"\)', b):
@@ -54,7 +64,7 @@ def netlist(key, tmp):
 
 class Circuit:
     """parts: ref -> (kind, value, {pin: node}); ICs by value. The input board's parts get the prefix of its main board."""
-    def __init__(self, key, tmp, clamp=False):
+    def __init__(self, key, tmp):
         key, _, sec = key.partition(".")                          # ONE.1 = the one-board's section 1 (A1), .2 = A2, .3 = B
         comps, pins = netlist(key, tmp); inc, inp = netlist("IN", tmp); self.shared = []
         if sec:
@@ -69,7 +79,6 @@ class Circuit:
         for h in self.heads:                                     # one input board per main-board header, cable pin to pin
             for r, (v, dnp) in inc.items():
                 if not dnp and r in inp and r[0] in "RCD": self.parts[f"{h}>{r}"] = (v, {p: f"{h}>{n}" for p, n in inp[r].items()})
-            if clamp: self.parts[f"{h}>DZ"] = ("5.1V", {"1": f"{h}>/+3V3", "2": f"{h}>/GND"})
             for p in range(1, 13): self.contacts.append((f"{h} contact {p}", f"{h}.{p}", pins[h][str(p)], f"{h}>" + inp["J1"][str(p)]))
         self.wires = []                                          # (node, kind) driven from outside
         for h in self.heads:
@@ -225,7 +234,7 @@ def judge(c, fault):
 
 
 def job(a):
-    key, tmp, clamp, faults = a; c = Circuit(key, tmp, clamp)
+    key, tmp, faults = a; c = Circuit(key, tmp)
     return [(f, judge(c, f)) for f in faults]
 
 
@@ -233,9 +242,8 @@ def known(c, f, js):
     """Why a bad result is already understood and accepted or reported (docs/failure-campaign-2027-01.md), else None = new."""
     kind, what = f; v = c.parts.get(what, ("",))[0]; part = what.split(">")[-1]; cl = {x[0] for x in js}
     if "TURNS ON" in cl or "NO ANSWER" in cl: return None
-    if kind == "contact" and what.endswith("contact 10"): return "weak spot 1: +3V3 contact of the input cable loose"
-    if kind == "short" and part[0] == "C" and "BURNS" in cl: return "weak spot 2: ceramic capacitor straight across +12 V (or behind the 1 A diode of the 5 V module)"
-    if kind == "short" and part[0] == "C" and "COOKS" in cl: return "weak spot 2: ceramic capacitor from +12 V to an output chip's ground pin (its 47 Ohm resistor cooks)"
+    if kind == "short" and part[0] == "C" and cl & {"BURNS", "COOKS"} and ">" not in what and MPN.get((c.key, what)) in CRACK_SAFE:
+        return "capacitor on +12 V, crack-safe type: a bent board opens it, it does not short"
     if kind == "short" and v.startswith("SM8S24"): return "surge diode fails short by design: the main fuse blows"
     if kind == "short" and part[0] == "R" and "DAMAGE" in cl: return "a shorted chip resistor: not how they fail (they go open)"
     if kind == "open" and v == "BAT54S": return "clamp diode off the board: its one input pin sees 12 V"
@@ -244,16 +252,16 @@ def known(c, f, js):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--board", choices=["A", "B", "ONE.1", "ONE.2", "ONE.3"]); ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--list", action="store_true"); ap.add_argument("--input-clamp", action="store_true"); ap.add_argument("--only")
+    ap.add_argument("--list", action="store_true"); ap.add_argument("--only")
     a = ap.parse_args(); new = 0
     for key in [a.board] if a.board else ["A", "B", "ONE.1", "ONE.2", "ONE.3"]:
         with tempfile.TemporaryDirectory() as tmp:
-            c = Circuit(key, tmp, a.input_clamp); fl = c.faults()
+            c = Circuit(key, tmp); fl = c.faults()
             if a.only: fl = [f for f in fl if f[0] == "none" or a.only in f[0] + " " + f[1]]
             n = max(1, a.jobs); rows = []
             dirs = [tempfile.mkdtemp(dir=tmp) for _ in range(n)]
             with cf.ProcessPoolExecutor(n) as ex:
-                for r in ex.map(job, [(key, dirs[i], a.input_clamp, fl[i::n]) for i in range(n)]): rows += r
+                for r in ex.map(job, [(key, dirs[i], fl[i::n]) for i in range(n)]): rows += r
             cnt = {}
             for f, j in rows:
                 for cl in {x[0] for x in j} or {"ok"}: cnt[cl] = cnt.get(cl, 0) + 1

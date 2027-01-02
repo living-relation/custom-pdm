@@ -18,7 +18,7 @@ import pcb_rework as RW
 
 OUT, NET = sys.argv[1], sys.argv[2]
 mm, tomm = pcbnew.FromMM, pcbnew.ToMM
-FPDIR = os.path.normpath(os.path.join(os.path.dirname(sys.executable), "..", "share", "kicad", "footprints"))
+FPDIR = os.environ.get("KICAD9_FOOTPRINTS") or os.path.normpath(os.path.join(os.path.dirname(sys.executable), "..", "share", "kicad", "footprints"))
 W, H = 66.0, 64.0
 
 # ---- placement: ref -> (x, y, rotation deg)
@@ -39,6 +39,8 @@ for i in range(1, 9):
     PLACE[f"C{i}"] = (47.0, y, 0)         # filter
 ya = ROW0 + 8 * PITCH
 PLACE.update({"R25": (32.0, ya, 0), "R26": (25.0, ya, 0), "D9": (40.0, ya, 90), "C9": (47.0, ya, 0)})
+
+PLACE["D10"] = (54.0, 11.5, 90)           # 5.1 V zener +3V3 -> GND (Dan U2 a), beside the cable connector J1
 
 root = ET.parse(NET).getroot()
 pinnet = {}

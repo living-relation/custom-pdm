@@ -14,6 +14,7 @@
 # Last (hwprotect, ADR-2026-11-20-presim-findings): tools/hw_protect.py sch / pcb - NRST / VDDA caps, USB ESD diodes.
 # Then (tlvunused, 2026-11-23): tools/tlv_unused.py sch / pcb - unused TLV9004 channels U7 A, U12 A / B as followers, IN+ to GND.
 # Then (boardproof, 2026-12-25, Dan U1 a): tools/pf_pulldown.py sch / pcb - pull-down on PF_IN1 (off while the MCU resets); tools/h1_ring.py - 4.6 mm ring at H1.
+# Then (crack-safe caps, 2027-01-02, Dan U2 a): tools/cap_safe.py sch / pcb - soft-termination capacitors on +12 V, order fields only.
 param([string]$Out = "$env:LOCALAPPDATA\Workstation\claude-fusion\kicad9", [switch]$NoInputs)
 $repo = Split-Path $PSScriptRoot -Parent
 $py9 = "$env:LOCALAPPDATA\Programs\KiCad\9.0\bin\python.exe"
@@ -108,6 +109,12 @@ try {
     if ($LASTEXITCODE) { throw 'pf_pulldown.py pcb failed' }
     & $py9 "$repo\tools\h1_ring.py" DingoPDM.kicad_pcb 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }   # 4.6 mm ring at H1: 1.13 mm to the +12 V terminal
     if ($LASTEXITCODE) { throw 'h1_ring.py failed' }
+    # crack-safe caps 2027-01-02 (Dan U2 a, ADR-2027-01-01-board-change-u2): order fields only, last
+    & $py9 "$repo\tools\cap_safe.py" sch A
+    if ($LASTEXITCODE) { throw 'cap_safe.py sch failed' }
+    & $kc10 sch export netlist -o "$Out\board-a-caps.net" DingoPDM.kicad_sch | Out-Null
+    & $py9 "$repo\tools\cap_safe.py" pcb DingoPDM.kicad_pcb "$Out\board-a-caps.net" A 2>&1 | Where-Object { $_ -notmatch 'memory leak|image handler' }
+    if ($LASTEXITCODE) { throw 'cap_safe.py pcb failed' }
     Remove-Item -Force "$b\BTS700n_1EPP.kicad_sch"
     & $kc10 sch erc -o "$Out\erc.rpt" DingoPDM.kicad_sch | Select-Object -Last 2
     & $kc10 pcb drc --schematic-parity -o "$Out\drc.rpt" DingoPDM.kicad_pcb | Select-Object -Last 3
