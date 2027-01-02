@@ -16,7 +16,7 @@ Board A and board B, real firmware logic (host sim), with the disturbances a car
 Ground truth: the board answers with the settings it had (read back over CAN), its FRAM image, its output pins.
 usage: python3 firmware/sim/s6_failure.py <sim out dir> [--fuzz rounds] [--seed n]     (exit 1 on any FAIL)
 Memory errors: build with SAN=1 (sim/build.sh), then run this file with libasan / libubsan preloaded (build.sh prints how)."""
-import ctypes, random, struct, sys
+import zlib, ctypes, random, struct, sys
 import pdmsim as ps
 
 SO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else '/tmp/simout'
@@ -110,6 +110,22 @@ for w in MODELS:
     for v in map(lambda x: int(x, 16), bad[-1:]): tool.write(v, 0, 0, base, reply_base=base)
     top = [f.id for f in []]; bus.watch.append(lambda f: top.append(f.id)); ok_ = tool.write(base, 0, 0, 0x7D8, reply_base=0x7D8) is not None; bus.run_for(300); back = tool.write(0x7D8, 0, 0, base, reply_base=base) is not None; bus.watch.pop()
     check(f'{w} P3 a base ID that leaves the board without a command ID is refused (above 0x7D8); the highest one works', not bad and ok_ and back and max(top) == 0x7FF, (bad, ok_, back, hex(max(top)), hex(min(top))))
+    # the whole-settings transfer, step by step: what the PC tool is told when values got lost, were changed on the way or are not taken
+    def heard(ms=300): bus.run_for(ms); out = [(f.data[0], f.data[1] | f.data[2] << 8, f.data[3], struct.unpack('<I', f.data[4:8])[0]) for f in tool.rxlog if f.id == base and f.data[0] in (10, 11, 12, 13, 20, 21, 22, 23, 24, 25, 26, 27, 35)]; tool.rxlog.clear(); return out
+    def put(cmd, i=0, s_=0, v=0): tool.send(base + 1, bytes([cmd, i & 255, i >> 8, s_]) + struct.pack('<I', v))
+    def crc_of(vs): return zlib.crc32(b''.join(struct.pack('<I', v) for v in vs))
+    def whole(send, count, crc, start=20): heard(1); put(start); bus.run_for(5); [(put(21, *x), bus.run_for(2)) for x in send]; put(22, count, 0, crc); return heard()
+    all_, crc = tool.read_all(base); lim = lambda: tool.read(base, 0x1000, 2); before = lim(); new = [(i, s_, ps.f32(3.25) if (i, s_) == (0x1000, 2) else v) for i, s_, v in all_]; nc = crc_of([v for *_, v in new]); said = []
+    check(f'{w} P4 the check sum the board gives is the one of its values', crc == crc_of([v for *_, v in all_]) and (put(34), heard())[1] == [(35, 0, 0, crc)], hex(crc))
+    gone = {5, 40, len(new) - 1}; a = whole([x for k, x in enumerate(new) if k not in gone], len(new), nc)
+    check(f'{w} P4 3 values lost on the way: nothing is taken, and the board names just those 3', a[0][0] == 20 and a[1][:3] == (22, len(new) - 3, 0) and [x[1:3] for x in a if x[0] == 24] == [new[k][:2] for k in sorted(gone)] and a[-1][:2] == (27, 3) and lim() == before, a[:6])
+    a = whole(new[20:], len(new), nc); check(f'{w} P4 20 values lost: nothing is taken, and it asks for all of them again', a[1][2] == 0 and not [x for x in a if x[0] == 24] and a[-1][:2] == (27, 0xFFFF) and lim() == before, a[:4])
+    a = whole([x if k != 7 else (*x[:2], x[2] ^ 1) for k, x in enumerate(new)], len(new), nc); check(f'{w} P4 one value changed on the way: nothing is taken', a[1][0] in (22, 25, 26) and all(x[2] == 0 for x in a if x[0] == 22) and lim() == before, a[:4])
+    order = new[:]; rnd.shuffle(order); a = whole([(0x1000, 99, 1), (0x1000, 8, 77)] + order, len(new), nc)
+    check(f'{w} P4 a setting that does not exist and a value out of range are each answered as such; the rest, in any order, is taken', sorted(x[1:3] for x in a if x[0] in (25, 26)) == [(0x1000, 8), (0x1000, 99)] and [x[2] for x in a if x[0] == 22] == [1] and lim() == ps.f32(3.25), a[:5])
+    few = [(0x1000, 2, ps.f32(4.5)), (0x1001, 0, 1)]; bad_ = whole(few, 3, crc_of([v for *_, v in few]), 23); kept = lim() == ps.f32(3.25); a = whole(few, 2, crc_of([v for *_, v in few]), 23); put(13); m_ = heard(600)
+    base_id = [x for x in m_ if x[0] == 11 and x[1:3] not in [y[:2] for y in few]]
+    check(f'{w} P4 only the changed settings sent: one missing = nothing taken; complete = taken, all others at the factory value; and only those come back when asked', bad_[1][2] == 0 and kept and a[1][:3] == (22, 2, 1) and lim() == ps.f32(4.5) and len(base_id) <= 1 and (0x1000, 2) in [x[1:3] for x in m_ if x[0] == 11] and m_[-1][0] == 12 and m_[-1][1] == len([x for x in m_ if x[0] == 11]), (bad_[:2], kept, a[:2], m_[:4]))
 
     # ---------------------------------------------------------------- W: the PC cable pulled while it writes all settings
     bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO, fram=img); bus.add(tool, b); bus.run_for(1200); pin = m['outputs'][0][0]
