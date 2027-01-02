@@ -119,9 +119,17 @@
 - [closed 2026-12-25] popups (2026-12-24, end switches wrong in the ST185 example): Dan V1 = a, the factory retract relay keeps the motors (ADR-2026-12-25-popups-factory-relay); motors, IN17-20, IN23 and the pop-up helper are out of the example, the PC tool, the tests and s5; A1 OUT4 raises the pop-ups with the DRLs. With it: the carsim line of 2026-11-23 on a /pdm panel for pop-ups (not needed), and the retract-motor, limit-contact and light-switch-OFF parts of the carsim bench line of 2026-11-23 (the other lamp / window / defogger currents stay open). -- Claude Code (pop-up thread), 2026-12-25
 - 2026-12-25 [BKLG] popups: docs/pdm-vs-relays.md and tools/harness_cost_study.py still count R8, RTR 30 A, K-POD and D1 / D2 as gone on the PDM route (a note at the top says so); re-run the study only if the comparison is used again. -- Claude Code (pop-up thread), 2026-12-25
 
+- [closed 2027-01-01] part (1) of the 2026-12-28 clean-up line, the 28 Spark pitch pictures: Dan already chose to keep them; do not ask again. Parts (2) and (3) stay open. -- claude (failure thread), 2027-01-01
+- 2027-01-01 [BKLG] after a yes to U2: put the zener on the input board through gen_input_board_sch.py / gen_input_board_pcb.py (site 54.0, 11.5; add D10 to sch_bom_fields.py PARTS), change the 44 capacitor part numbers, check their 1.5 mm height against bars and lid, rebuild, regenerate the order files, turn the two weak spots in verify_single_faults.py known() into failures. Numbers: docs/failure-campaign-2027-01.md. -- claude, 2027-01-01
+- 2027-01-01 [BKLG] after the merge of the failure-campaign PR: the shared UI test simulator on DansPC needs the new firmware too (adds to the 2026-12-27 line). -- claude, 2027-01-01
+
 ## Open questions
 
-None.
+- **U2 Make both boards safer against two hidden part failures?** The failure runs found two weak spots, the same in both designs. One loose contact in the small cable to an input board can put 14 V on a control chip made for 7 V. And 44 tiny capacitors on the unfused 12 V side can crack when a board bends or a stud is tightened, then short the feed or cook a resistor that no fuse protects. No box, plug, hole or outside change; a few dollars per PDM (my estimate).
+  - a) (star, recommended) Fix both: one small diode on each input board, crack-safe capacitors of the same size on all boards, new order files.
+  - b) Only the capacitors: part numbers change, no board layout changes; the loose-contact risk stays.
+  - c) Change nothing: both stay as written-down risks.
+  - Checked: DECISIONS, STATE, BACKLOG, docs/board-faults-2026-12.md, docs/parts-audit.md, both schematics and layouts: no answer there.
 
 - [closed 2026-12-25] enclosure lid cannot be fitted (2026-12-24 line), one-board part only: rev B has four notches in the ground bar and passes the build-order check. The 3-board part stays open: same fix in its rev G. -- Claude Code, 2026-12-25
 - 2026-12-25 [BKLG] one-board drawing, step 3 (wires into the main board, on the bench): about 35 wires in one view is still crowded. Split it into the X1 bundle and the X2 / CAN / fan bundle at the next drawing issue; it adds a step, so every later step number moves. -- Claude Code, 2026-12-25

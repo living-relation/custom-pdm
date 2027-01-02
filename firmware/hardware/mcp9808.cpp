@@ -1,4 +1,5 @@
 #include "mcp9808.h"
+#include "safety.h" // custom-pdm (MCU_SAFETY)
 
 #if HAS_EXT_TEMP_SENSOR
 bool MCP9808::Init(float upperLimit, float critLimit)
@@ -147,8 +148,12 @@ bool MCP9808::ReadTemp(float *temp)
         if (m_driver->state == I2C_LOCKED)
         {
             i2cAcquireBus(m_driver);
+            #if MCU_SAFETY
+            I2cBusRestart(); // frees a bus that a chip holds low, too
+            #else
             i2cStop(m_driver);
             i2cStart(m_driver, &i2cConfig);
+            #endif
             i2cReleaseBus(m_driver);
         }
         return false;

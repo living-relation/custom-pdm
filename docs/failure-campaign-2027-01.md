@@ -1,0 +1,94 @@
+# Running both boards to failure (2027-01-01)
+
+Dan's request: "continue tdd testing and simulation on both pdu board versions. Run exhaustive simulations to failure to find real board
+design problems". It covers the 3 boards (A1, A2, B), the one-board and the input boards. No board has been built.
+Older checks asked "does it work when all is well?". These ask "what breaks first, and how?". It adds to `docs/board-proof-2026-12.md`.
+
+## Short answer
+
+- **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1).
+- **Boards: 2 weak spots, the same in both designs, not fixed**: they need a small board change, question U2 (section 2).
+- **No single part, contact or ground fault turns an output on by itself** (2,015 faults tried, one at a time).
+- Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
+
+## 1. Software faults (found by `firmware/sim/s6_failure.py`, 12 of its 24 checks failed on the old firmware, 24 of 24 pass now)
+
+| What could happen | Cause | Fix |
+|---|---|---|
+| One misread bit, or a slow 3.3 V supply, at start-up wiped all saved settings | the settings were read once; any error wrote the factory settings over them | up to 4 reads, 20 / 40 / 80 ms apart. A memory that never answers restarts the chip; its content is never overwritten |
+| A restart in the middle of a memory read left the board dead until the battery was taken off | the memory chip kept holding the data line (NXP UM10204 3.1.16) | the firmware clocks the line free (up to 9 clocks) at start-up and while running; the temperature reading comes back the same way |
+| A current limit of "not a number" was accepted; a short then never tripped | every comparison with it is false | refused |
+| A pair partner number from 8 to 255 was accepted and made the firmware write outside its memory | no range check | refused |
+
+Random settings, frames, broken wires and shorts (3 seeds x 400 rounds x 2 boards, with the memory checker on): no crash, no reset.
+**Still true:** power lost during a Save in the PC tool loses the settings on the board (8 KB memory, no room for two copies). The PC file has them.
+A blank board starts 140 ms later than before, once.
+
+## 2. Weak spots on the boards
+
+Tool: `tools/verify_single_faults.py`. The real schematics as a circuit; every small part open, then shorted, every contact loose, neighbours
+touching, ground or 12 V lost.
+
+### Weak spot 1: one loose contact in the input cable can kill a control chip
+
+Contact 10 of the 12-wire cable between a main board and its input board carries 3.3 V (A J6, B J7, one-board J1006 / J2006 / J3007). The
+clamp diodes on the input board lean on it. Loose: each switch that gives 12 V puts **14.4 V on its chip pin; the limit is 7.3 V** (3.3 V
+supply + 4.0 V, DS10693 Table 13). These pins have no diode of their own to the supply, so nothing else holds the voltage down. Only
+about 3 mA can flow through the 4.7 kOhm resistor, so damage is possible, not certain.
+
+Fix: one 5.1 V zener diode (PDZ5.1B, a part both boards already use) from 3.3 V to ground **on the input board**. Pins then stay under about 5.5 V.
+The sweep with the diode (`--input-clamp`) no longer shows the fault on any of the 5 sections. Tried on a copy of the input board: the diode
+fits at (54.0, 11.5), all wires routed, 0 rule errors, 0 open connections, schematic matches, and no other part, hole or plug moves.
+
+### Weak spot 2: a cracked ceramic capacitor shorts the 12 V feed
+
+Ceramic capacitors crack when a board bends or a stud beside them is tightened, and a crack can turn into a short
+([TDK](https://product.tdk.com/en/products/solutionguide/mlcc_flex-crack.html)). 44 of them (12 on each A, 20 on B) sit on the unfused 12 V side:
+
+| Where | What a short does |
+|---|---|
+| Straight from 12 V to ground: A C2 C3 C23 C31 C33 C36; B C2 C3 C24 C28 C32 C36 C47-C50 | over 1,000 A until the main fuse opens; C3 and C2 sit 7 and 8 mm from the M6 feed stud |
+| Behind the 1 A diode of the 5 V module: A C55 C56; B C66 C67 | burns the diode; the board goes dead |
+| From 12 V to an output chip's ground pin: A C10 C22 C30 C35; B C23 C27 C31 C35 C51-C54 | 4.4 W in a 1/4 W resistor: it cooks and **no fuse opens** |
+
+Fix: same size, same value, crack-safe types; no layout change. 100 nF: TDK CEU4J2X7R1H104K125AE (two capacitors in series inside one body, so one
+crack is not a short; soft ends). 47 nF: TDK CEU4J2X7R1H473M125AE (the same; +-20 %, which this spot allows).
+4.7 uF: TDK CGA4J1X7R1H475K125AE (soft ends only; no series type found in this size). They are up to 1.5 mm high: check the gap to the bars and lid
+with the change. All three are listed as active (Arrow, Digi-Key, 2027-01-01).
+
+### Seen and accepted
+
+- Clamp diode off the board (bad solder joint): only its own input pin sees 12 V. Zener on the cable supply does not help there.
+- The surge diode D2 shorting: how these parts are meant to fail; the main fuse blows.
+- A chip resistor shorting: they fail open, not short.
+- One supply part (regulator, its diode, its capacitors) gone: that board's 8 outputs go **off**. Ground lost on one board: the same.
+
+## 3. How far past normal before something breaks (`tools/verify_failure_points.py`)
+
+Cabin air 60 C, fans on. Limits: chip 150 C, board material 130 C, control chip air 105 C.
+
+| Pushed up | Made for | Stops at | What goes first |
+|---|---|---|---|
+| Board A, all outputs together | 60 A | 70 A (fans off 65 A) | board material near output 3 / 4's chip |
+| Board B, all outputs together | 150 A | 165 A (fans off 130 A) | control chip gets too warm; the 104 C cut-off acts first |
+| One A output alone | 7.5 A | 13.6 to 15.5 A | board material |
+| One B output 1-4 alone | 31 A | 44.6 to 46.5 A | board material |
+| One B output 5-8 alone | 15 A | 21.1 to 22.5 A | board material |
+| Supply, held | 16 V | 28 V | output chips (absolute maximum) |
+
+- **Current limits above the rating:** the PC tool allows them with a warning (Dan, 2026-11-15). The board then overheats at about 1.4 times the rating (B) or
+  1.8 times (A) **before** the chip's own heat cut-off acts. Short peaks are fine; hours are not.
+- **24 V jump start** stays inside every limit. Tightest: with all ten inputs of one board at 12 V, the 3.3 V supply reaches 4.0 V at 23 V if the
+  board draws only 40 mA, at 25.5 V with 45 mA. Turn switches off before a 24 V jump start.
+- **A running 24 V truck** (about 28 V) is at the output chips' maximum, and the inputs and the surge diode are past comfortable. Do not.
+- The one-board has the same circuits, parts and copper per section; its box heat is within 2.3 K (`docs/one-board-plan.md`).
+
+## 4. Assumed, not known
+
+Surge diode cooling 15 K/W; lid air 90 C; clamp and supply draw of a real chip; steady current (no car load does that for hours at the limit). Two
+faults at once, vibration, water and radio noise are not covered.
+
+## 5. All runs of this campaign
+
+s0 90 of 90, s1 92 of 92, s3 117 of 117, s4 10 of 10, s5 34 of 34 and 31 of 31, s6 24 of 24, emulated-chip bench 39 of 39, PC tool 492 of 492 (one
+timing test re-run alone: it was slow while heat models ran beside it). Stock firmware unchanged, byte for byte.

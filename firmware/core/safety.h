@@ -74,6 +74,16 @@ void McuSystemReset();
 #define MCU_RSTF_BOR (1U << 25)        // RCC_CSR BORRSTF (also set on a power-on reset)
 #define MCU_RSTF_IWDG (1U << 29)       // RCC_CSR IWDGRSTF
 
+// ---- settings memory (FRAM) and its bus (I2C1: FRAM + MCP9808), docs/failure-campaign-2027-01.md
+// Free and (re)start the bus. The two chips are not reset with the MCU: one that was cut off in the middle of a byte keeps
+// SDA low for good, and the I2C peripheral then only reports "busy". Up to 9 clocks run that byte out (NXP UM10204 3.1.16),
+// then a STOP. Call it with the bus mutex held once threads run. true = SDA is high.
+bool I2cBusRestart();
+// Settings read at start-up: I2C has no error check and the FRAM needs 3.0 V (the MCU runs from 2.9 V), so one bad read is
+// read again before anything is overwritten: 4 reads, 20 / 40 / 80 ms apart.
+#define SAFETY_CONFIG_READS 4U
+#define SAFETY_CONFIG_WAIT_MS 20U
+
 #define SAFETY_CHECKIN(t) SafetyCheckIn(SafetyTask::t)
 #else
 #define SAFETY_CHECKIN(t) do { } while (0)

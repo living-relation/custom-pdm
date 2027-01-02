@@ -196,6 +196,9 @@ bool WriteParam(const ParamInfo* param, uint32_t value, bool temp)
             memcpy(&fMin, &param->nMinVal,  sizeof(float));
             memcpy(&fMax, &param->nMaxVal,  sizeof(float));
             if (fVal < fMin || fVal > fMax) return false;
+            #if PRO_FEATURES
+            if (fVal != fVal) return false; // custom-pdm: NaN passes both tests above, and a NaN limit never trips
+            #endif
             break;
         }
         case ParamType::Int8:

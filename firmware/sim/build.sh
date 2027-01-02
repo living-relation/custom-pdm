@@ -15,7 +15,10 @@ INC="-I$FW/sim/include -I$FW/boards/$B -I$FW -I$FW/core -I$FW/comms -I$FW/functi
 -I$FW/functions/keypad/blink -I$FW/functions/keypad/grayhill -I$FW/utils -I$FW/hardware"
 [ -n "$UNIT" ] && DEF="-DPDM_UNIT=$UNIT"
 FLAGS="$DEF -std=c++20 -O1 -g -fPIC -fsingle-precision-constant -fno-exceptions -fno-threadsafe-statics -fvisibility=hidden -Wall -Wno-register -Wno-unused -Wno-deprecated"
+# SAN=1: address + undefined-behaviour checks. Then: LD_PRELOAD="$(g++ -print-file-name=libasan.so) $(g++ -print-file-name=libubsan.so)"
+# ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0 python3 sim/s6_failure.py <outdir>
+LD=""; [ -n "$SAN" ] && LD="-fsanitize=address,undefined" && FLAGS="$FLAGS $LD -fno-omit-frame-pointer"
 OBJS=""
 for s in $SRC; do o=$OUT/obj_$N/$(echo $s | tr / _).o; g++ $FLAGS $INC -c $FW/$s -o $o & OBJS="$OBJS $o"; done; wait
-g++ -shared -Wl,-Bsymbolic -o $OUT/$N.so $OBJS
+g++ -shared $LD -Wl,-Bsymbolic -o $OUT/$N.so $OBJS
 echo built $OUT/$N.so

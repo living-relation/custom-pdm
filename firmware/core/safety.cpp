@@ -87,6 +87,38 @@ void SafetyBeforeSleep()
     McuWdgRefresh();
 }
 
+bool I2cBusRestart()
+{
+    i2cStop(&I2CD1);
+    // High first (board.h starts them low), so the switch to open-drain outputs makes no edge
+    palSetLine(LINE_I2C1_SCL);
+    palSetLine(LINE_I2C1_SDA);
+    palSetLineMode(LINE_I2C1_SCL, PAL_MODE_OUTPUT_OPENDRAIN);
+    palSetLineMode(LINE_I2C1_SDA, PAL_MODE_OUTPUT_OPENDRAIN);
+    const rtcnt_t nHalf = US2RTC(STM32_HCLK, 5);      // 100 kHz
+    for (uint8_t i = 0; i < 9 && !palReadLine(LINE_I2C1_SDA); i++)
+    {
+        palClearLine(LINE_I2C1_SCL);
+        chSysPolledDelayX(nHalf);
+        palSetLine(LINE_I2C1_SCL);
+        chSysPolledDelayX(nHalf);
+    }
+    // STOP: SDA rises while SCL is high. SDA only falls while SCL is low, so this is never read as a START
+    palClearLine(LINE_I2C1_SCL);
+    chSysPolledDelayX(nHalf);
+    palClearLine(LINE_I2C1_SDA);
+    chSysPolledDelayX(nHalf);
+    palSetLine(LINE_I2C1_SCL);
+    chSysPolledDelayX(nHalf);
+    palSetLine(LINE_I2C1_SDA);
+    chSysPolledDelayX(nHalf);
+    const bool bFree = palReadLine(LINE_I2C1_SDA);
+    palSetLineMode(LINE_I2C1_SCL, PAL_MODE_ALTERNATE(4) | PAL_STM32_OTYPE_OPENDRAIN);
+    palSetLineMode(LINE_I2C1_SDA, PAL_MODE_ALTERNATE(4) | PAL_STM32_OTYPE_OPENDRAIN);
+    i2cStart(&I2CD1, &i2cConfig);
+    return bFree;
+}
+
 void SafetyEnterStop()
 {
     McuEnterStopWithWdg(SAFETY_RTC_WUT);
