@@ -24,7 +24,8 @@ class Push:
     """momentary / latching (a latching one changes over at every switch-on)"""
     def __init__(s): s.last = s.out = False
     def __call__(s, latching, val):
-        if val != s.last: s.out = (not s.out if val else s.out) if latching else val
+        if not latching: s.out = val
+        elif val != s.last: s.out = not s.out if val else s.out
         s.last = val; return s.out
 def edge(kind, before, now): return [not before and now, before and not now, before != now][kind]
 

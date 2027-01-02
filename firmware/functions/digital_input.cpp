@@ -63,6 +63,11 @@ void Digital_Input::SetConfig(Config_DigInput *config)
 
     SetPull(config->ePull);
 
+    #if PRO_FEATURES // custom-pdm: switched on or inverted with the wire standing still, the value stayed wrong until the wire changed
+    nLastTrigTime = SYS_TIME;
+    bCheck = true;
+    #endif
+
     fDuty = 0;
     fFreq = 0;
     if (config->bEnabled && config->bPwm)
@@ -85,6 +90,9 @@ void Digital_Input::Update()
         fVal = 0;
         fDuty = 0;
         fFreq = 0;
+        #if PRO_FEATURES
+        input.Release(); // custom-pdm: switched on again, a latched input starts at 0
+        #endif
         return;
     }
 

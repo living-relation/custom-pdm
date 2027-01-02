@@ -932,6 +932,22 @@ dd, ff = r.var(v.di_duty(1)), r.var(v.di_freq(1))
 check('digital input PWM measurement: 50 Hz, 25 % signal on IN_2 reads about 50 Hz and 25 %', abs(ff - 50) <= 1 and abs(dd - 25) <= 1.5, (round(dd, 1), round(ff, 1)))
 check('F14: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
+# Settings of an input changed while the switch on it stands still (2027-01-02): the value must be right at once, not after the switch moves.
+r = Rig(); v = r.v; bad = []
+def now_(what, var, want): r.run(60); got_ = r.var(var); got_ == want or bad.append((what, got_, want))
+for sub, val in [(1, MOMENTARY), (2, 0), (3, 20), (5, 0), (0, 1)]: r.W(0x1200 + 1, sub, val)
+r.b.set_input(1, '12v'); now_('wire on', v.di(1), 1)
+r.W(0x1201, 2, 1); now_('wire on, invert switched on', v.di(1), 0); r.W(0x1201, 2, 0); now_('invert off again', v.di(1), 1)
+r.W(0x1201, 0, 0); now_('input off', v.di(1), 0); r.W(0x1201, 0, 1); now_('input on again', v.di(1), 1)
+r.b.set_input(1, 'gnd'); r.run(60); r.W(0x1201, 1, LATCHING); r.b.set_input(1, '12v'); r.run(60); r.b.set_input(1, 'gnd'); now_('pressed once, latching', v.di(1), 1)
+r.W(0x1201, 1, MOMENTARY); now_('wire off, latching changed to momentary', v.di(1), 0)
+switch(r, 0, LATCHING); r.sw(0, 1); r.run(60); r.sw(0, 0); now_('CAN switch pressed once, latching', v.can(0), 1); r.W(0x1300, 13, MOMENTARY); now_('CAN switch off, changed to momentary', v.can(0), 0)
+vi(r, 0, v.can(1), AND, v.TRUE, op1=AND, v2=v.TRUE, mode=LATCHING); switch(r, 1); r.sw(1, 1); r.run(60); r.sw(1, 0); now_('logic pressed once, latching', v.vi(0), 1); r.W(0x1400, 9, MOMENTARY); now_('logic off, changed to momentary', v.vi(0), 0)
+for sub, val in [(1, 1), (2, MOMENTARY), (4, 2000), (5, 1), (7, 250.0), (8, 1000.0), (9, 4.0), (0, 1)]: r.W(0x2200, sub, val)
+r.b.set_analog(3.0); now_('analog switch on', v.an_sw(), 1); r.W(0x2200, 0, 0); now_('analog input off: its switch', v.an_sw(), 0); now_('analog input off: its rotary', v.an_rot(), 0); now_('analog input off: mV', v.an_mv(), 0)
+r.W(0x2200, 0, 1); now_('analog input on again', v.an_sw(), 1)
+check('settings of an input changed while its switch stands still: on / off, invert, latching, analog switch; the value follows at once', not bad, bad)
+
 # ====================================================================== F15 sleep on ignition off (force-sleep input)
 print('--- F15 sleep on an input')
 r = Rig(); v = r.v; switch(r, 0)
