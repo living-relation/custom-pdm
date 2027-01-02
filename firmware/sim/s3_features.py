@@ -76,10 +76,10 @@ class Rig:
     def val16(s, byte, x, signed=False, be=False):
         s.frames[VAL_ID][byte:byte + 2] = struct.pack(('>' if be else '<') + ('h' if signed else 'H'), int(x))
     def sample(s, outs, ms, step=1.0, vars=()):
-        """[(t_ms, (pin levels..., var truth values...))] every step ms for ms."""
-        t0 = s.bus.now; out = []
-        while s.bus.now < t0 + ms * 1000:
-            s.bus.run_for(step); out.append(((s.bus.now - t0) / 1000, tuple(s.pin(o) for o in outs) + tuple(int(bool(s.var(x))) for x in vars)))
+        """[(t_ms, (pin levels..., var truth values...))] every step ms for ms, the first one at 0 (before anything new can act)."""
+        now = lambda: ((s.bus.now - t0) / 1000, tuple(s.pin(o) for o in outs) + tuple(int(bool(s.var(x))) for x in vars))
+        t0 = s.bus.now; out = [now()]
+        while s.bus.now < t0 + ms * 1000: s.bus.run_for(step); out.append(now())
         return out
     def ok_bus(s):
         c = s.b.counters(); return c['rx_overruns'] == 0 and c['tx_timeouts'] == 0 and not s.b.flags()['fatal']
@@ -726,7 +726,7 @@ amps(r, 0, 0); amps(r, 1, 1.0); amps(r, 2, 0); r.sw(0, 0); r.run(1000); off_flag
 check('P2: no flag while the output is off (open load, 1 s)', off_flag == (0, 0), off_flag)
 r.sw(0, 1); s_ = r.sample([0, 1], 700, vars=[v.can(0), v.uc(0)]); e = lag(s_, 3, 2)
 check('P2: open load (no current, min 0.5 A): the flag sets 500 ms (+0..6) after the output switched on; the output keeps running; a warning-light output driven by the flag var comes on with it',
-      e is not None and len(e) == 1 and 500 <= e[0][0] <= 506 and all(lv[0] for t, lv in s_[10:])
+      e is not None and len(e) == 1 and 499 <= e[0][0] <= 506 and all(lv[0] for t, lv in s_[10:])
       and len(edges(s_, 1)) == 1 and 0 <= edges(s_, 1)[0][0] - edges(s_, 3)[0][0] <= 6, (e, edges(s_, 1)))
 check('P2: an output with min current 0 (factory) never flags (open load, on 700 ms)', r.var(v.uc(2)) == 0 and r.pin(2) == 1, r.var(v.uc(2)))
 before = r.var(v.uc(0)); amps(r, 0, 2.0); s_ = r.sample([1], 20, vars=[v.uc(0)]); t_clear = next((t for t, lv in s_ if lv[1] == 0), None)

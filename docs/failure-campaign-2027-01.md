@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **6 more**, fixed the same way (section 6).
+  **18 more**, fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -114,6 +114,18 @@ failing test first. No outline, hole, plug or look changed.
 | A blown turn-signal bulb was never reported | the "draws nothing" timer needs 500 ms, a flash lasts 350 ms, and each flash started it again | time adds up over the flashes; the warning stays on between them | `s3` (3 checks) |
 | Board B's interrupts could need 1,164 bytes of a 1,024-byte stack: silent memory damage, rare | default stack size of the operating system | 2,048 bytes; the sensor thread got room too | `firmware/tools_custom/stack_check.py` |
 | The battery reading could be 0.8 V low at 13.8 V, 1.2 V at 16 V | the small 3.3 V protection diode on that line leaks | the 5.1 V type of the same diode (agent's pick, both designs; order files remade) | `verify_tolerance.py`, limit 0.5 V: now 0.41 V |
+| While the PC tool read or wrote all settings, a board went silent for up to 4 s; another board then dropped an output that an input here held on | status messages stopped for the whole transfer | every third round of status still goes out (longest silence 300 ms) | `s1` (2 checks) |
+| A keypad that got power after the board, or lost it for a moment, stayed dead | it is silent until it is started, and the start message never left the board | started when it says hello; held buttons are let go | `s3` F11 |
+| Wiper wash did nothing with the wiper switch off | the program left the wash at its first step | wash runs to its end | `s3` F8 (5 checks) |
+| A true "bit is set" condition showed as off | its value was the bit's weight (4), not 1 | 1 | `s3` F1 |
+| A PWM output set to 1-15 Hz was simply fully on | the number does not fit the 16-bit timer | runs at 16 Hz | `s3` F16, emulated chip |
+| A shorted PWM output never came back after the repair; a short pulse raised a false "no load" | the reading from before the trip was used again | reading forgotten at each start; no verdict without a reading | `s3` F12 |
+| Output pair: one wire off, and one chip could carry the limit of both; with PWM an overload was never cut | only the sum was checked; the second chip was read in its off half | cut when one chip carries over 2/3 of the pair's limit; both pulse in step | `s3` F13 |
+| The fault lamp stayed on after the faulty output was switched off in the settings | the value was never cleared | cleared | `s3` |
+| PC tool over USB with nothing on CAN: reading all settings stopped after one | each message waited 10 ms for a CAN answer and the queue filled | no wait while nobody answers on CAN | `s6` U1-U4 |
+| A dead temperature sensor: at start-up the board restarted for ever with all outputs off; while running the heat cut-off worked on an old number | start-up stopped on it; the last reading was kept for good | starts anyway; after 1 s without a reading the temperature inside the control chip is used (a few degrees warmer, so it acts early) | `s1` S5, `s6` C7, emulated chip |
+| The temperature inside the control chip would have been nonsense on a real board | read from channel 16, where the older STM32F4 chips have it; the F446 has it on 18. Both simulators answered on both | channel 18; the simulators now answer only there | `s0`, `tools/verify_mcu.py`, emulated chip |
+| One disturbance in the current measurement (ADC overrun) ended it for good: overloads were no longer seen | the driver stops and nothing started it again | seen within 10 ms, started again, one warning in the PC tool; a converter that is really dead keeps the board off | `s6` M1, M2 |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 
@@ -124,4 +136,5 @@ The simulator build also had a fault of its own: when one file did not compile i
 | The board clock running over its end (49.7 days awake), 0.7 to 8 s after power-up, through the whole feature, system, car-day and failure suites | 30 of 30 runs pass |
 | Everything on at once on the emulated chip: every function block, 8 outputs at 400 Hz, 1,000 CAN frames a second in, 800 out | processor 37 % busy, control loop 3.1 ms (2.5 ms idle) |
 | Dead short on one output, 72 cases of battery, feed wire and short place (`tools/verify_supply_dip.py`) | 70 pass; +12 V peak 31 V. With a cold weak battery on a thin feed a short on a 31 A output restarts all boards: outputs off, and again while the switch stays on |
+| The PC cable pulled in the middle of writing all settings | the old settings stay, the load never blinks, the next write works |
 | Two faults at once | see below |

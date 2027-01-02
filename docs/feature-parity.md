@@ -99,12 +99,12 @@ left are out of scope (35 H-bridge, 39 logging, 42 PID, 43 password).
   threshold waits the trip time, lamp inrush inside the window), S1 S8 (board B), Renode "Full Scale With A Rail-to-rail
   Sense Buffer". The zener's low-current knee is not in its data sheet: bench check TBD.
 - The condition bit test (`BitwiseAnd`) returns the masked value (e.g. 4), not 1. Every consumer treats non-zero as
-  true, so it works; a condition "Equal 1" on it would not.
+  true, so it works; a condition "Equal 1" on it would not. Fixed 2027-01-02 on the custom boards: a true test is 1 (S3 F1).
 - Reset limit wording, see row 29.
 - CAN output scaling follows the DBC rule raw = (value - offset) / factor (factor 0.1 sends amps x 10).
-- One CAN transmit time-out is counted when a keypad is enabled (start-up burst of keypad frames); none after.
-- Stock fixed PWM frequency below 16 Hz (output sub 13 allows 0-400) is wrong on the 16-bit timers (board A: every output but OUT3 on TIM5; RM0390: TIM3/4/9-14 are 16-bit): ARR keeps the low 16 bits of 1 MHz / f - 1, so 10 Hz runs ARR 34463 (29 Hz) with CCR 50000 above it and the output just stays on (S3 F16 info, host sim and Renode). Not changed (stock code); `PWM_FREQ_INPUT` limits its own range to 16-1000 Hz. dingoConfig should not offer 1-15 Hz.
-- Paired outputs: the follower copies the primary's timer count only on its own off -> on edge (`Profet::FollowerUpdate`). PWM switched on while the pair is already on leaves the two timers out of phase (2.65 ms at 100 Hz in S3 F13) until the next off / on. S3 F13 now sets PWM before switching on; earlier it passed only because the old host sim reset the timer phase on every period write (real timers do not: ARR / CCR are preloaded, now modelled in `sim_core.cpp`).
+- One CAN transmit time-out is counted when a keypad is enabled (start-up burst of keypad frames); none after. Since 2027-01-02 the keypad's start message really goes out, and it is sent again whenever a keypad says hello (S3 F11).
+- Stock fixed PWM frequency below 16 Hz (output sub 13 allows 0-400) is wrong on the 16-bit timers (board A: every output but OUT3 on TIM5; RM0390: TIM3/4/9-14 are 16-bit): ARR keeps the low 16 bits of 1 MHz / f - 1, so 10 Hz runs ARR 34463 (29 Hz) with CCR 50000 above it and the output just stays on (S3 F16 info, host sim and Renode). Not changed (stock code); `PWM_FREQ_INPUT` limits its own range to 16-1000 Hz. dingoConfig should not offer 1-15 Hz. Fixed 2027-01-02 on the custom boards: a lower setting runs at 16 Hz (S3 F16, Renode).
+- Paired outputs: the follower copies the primary's timer count only on its own off -> on edge (`Profet::FollowerUpdate`). PWM switched on while the pair is already on leaves the two timers out of phase (2.65 ms at 100 Hz in S3 F13) until the next off / on. S3 F13 now sets PWM before switching on; earlier it passed only because the old host sim reset the timer phase on every period write (real timers do not: ARR / CCR are preloaded, now modelled in `sim_core.cpp`). Fixed 2027-01-02 on the custom boards: PWM set while on is in step at once, and the pair trips when one chip carries more than 2/3 of the pair's limit (S3 F13).
 - `AGENTS.md` asked for `s1` "65 of 65"; it is 66 since PR #89 (fixed in this PR).
 
 ## Built (custom option PRO_FEATURES, job fwgaps)
