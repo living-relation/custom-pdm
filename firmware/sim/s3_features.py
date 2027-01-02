@@ -766,7 +766,7 @@ check('P2 on CAN: msg 3 carries one open-load bit per output, only that output\'
 check('P2 on CAN: the stock flasher bit (byte 6 bits 0-3) and the thermal flags (byte 7 bits 0-2) beside the flags are unchanged',
       m.m[3][6] == 1 and m.m[3][7] == 0 and [m.out_state(o) for o in range(8)] == [1] * 8, (m.m[3].hex()))
 check('F12 (P2 on CAN): no CAN overruns / time-outs, no fatal error', r.ok_bus())
-r = Rig(); v = r.v; output(r, 0, v.TRUE, limit=5.0, inrush=10.0, reset_mode=0, trip_ms=50); output(r, 7, v.fault(0)); amps(r, 0, 9.0); r.run(600); lamp = [r.pin(7)]
+r = Rig(); v = r.v; output(r, 0, v.TRUE, limit=5.0, inrush=10.0, reset_mode=0, trip_ms=50); output(r, 7, v.fault(0)); amps(r, 0, 9.0); r.run(2500); lamp = [r.pin(7)]
 r.W(0x1000, 0, 0); r.run(50); lamp.append(r.pin(7)); amps(r, 0, 2.0); r.W(0x1000, 0, 1); r.run(50); lamp += [r.pin(7), r.pin(0)]
 check('an output in Fault that is switched off in the settings: a warning lamp on its fault goes out too; switched on again it works', lamp == [1, 0, 0, 1], lamp)
 # PWM outputs read their current only in a window of each pulse, and keep the last reading outside it.
