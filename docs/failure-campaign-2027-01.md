@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **18 more**, fixed the same way (section 6).
+  **23 more**, fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -129,6 +129,8 @@ failing test first. No outline, hole, plug or look changed.
 | A PC crash or a full disk while saving the project left half a file, and the old one was gone | the file was written over in place | written beside the old file, then put in its place | `ProjectFileDamageTests` |
 | A damaged project file (a block lost, a number gone) opened anyway: later blocks moved up by one, or writing it to the boards ended in an error; "Save" could go over a file that never opened | nothing checked a file after reading it | refused as a whole in plain words, the open project stays | `ProjectFileDamageTests` (8 kinds of damage; 600 random ones tried) |
 | One lost character on the USB cable, or a PC that was busy for 10 ms, showed battery 0 V and every output off for a moment | a cut-off line was read as a message of eight zeros | a line that is not whole is dropped, the next one counts | `SlcanDamageTests` (6 kinds of damage) |
+| The output test in the PC tool: the cable came out or the PC stopped in the middle, and the output stayed on until power-off | only the PC could end the test | the board ends it itself, after 10 s at most; the page says so when a board has older firmware without this | `s6` T1-T7, `OutputTestTests` |
+| Read All failed on all boards when 1 message in 500 got lost on the way | one lost message of about 880 per board started the whole read again, 3 times at most | only the values that are missing are asked for again; "OK" still needs the same check sum on both sides | `LostFramesTests`, `LostFramesLiveTests` |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 
@@ -140,4 +142,5 @@ The simulator build also had a fault of its own: when one file did not compile i
 | Everything on at once on the emulated chip: every function block, 8 outputs at 400 Hz, 1,000 CAN frames a second in, 800 out | processor 37 % busy, control loop 3.1 ms (2.5 ms idle) |
 | Dead short on one output, 72 cases of battery, feed wire and short place (`tools/verify_supply_dip.py`) | 70 pass; +12 V peak 31 V. With a cold weak battery on a thin feed a short on a 31 A output restarts all boards: outputs off, and again while the switch stays on |
 | The PC cable pulled in the middle of writing all settings | the old settings stay, the load never blinks, the next write works |
-| Two faults at once | see below |
+| Two faults at once: a hidden first fault (nothing on the screen tells of it) plus any second one, 140,329 pairs on boards A and B, 4 cases each (`verify_single_faults.py --pairs`) | no output turns on by itself, nothing burns. 123 pairs put a chip pin over its limit: 117 on a board without power, by 1 V at 2 mA or less; 6 need a protection diode missing (D1, D9, D10) and a second fault on the same line |
+| Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
