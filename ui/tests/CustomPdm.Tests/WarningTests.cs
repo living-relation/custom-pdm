@@ -54,6 +54,32 @@ public class WarningTests : BunitContext, IAsyncLifetime
         Assert.All(d.Outputs, o => Assert.Equal(OutState.On, o.State));
     }
 
+    // A board that falls asleep and cannot be woken: the car stays dark until the battery is taken off
+    [Fact]
+    public void SettingsThatPutABoardToSleepForGoodAreSaid()
+    {
+        var pdm = new FakePdm();
+        var b = pdm.Dev("B");
+        string? Said() => PdmFaults.Warnings(pdm.View, _ => false).SingleOrDefault();   // also before the board is connected
+
+        b.SleepEnabled = true;
+        Assert.Null(Said());                                  // wakes by CAN
+        b.DisableCanWake = true;
+        Assert.StartsWith("Board B: it can fall asleep, but no switch and no CAN message may wake it", Said());
+        b.CustomPdm!.WakeInputMask = 2;
+        Assert.Null(Said());                                  // wakes by input 2
+        b.DisableDigInWake = true;
+        Assert.NotNull(Said());
+        b.SleepEnabled = false;
+        Assert.Null(Said());                                  // never sleeps
+        b.ForceSleepInput = 9;
+        Assert.NotNull(Said());
+        b.DisableCanWake = false;
+        Assert.Null(Said());
+        b.ForceSleepInput = PdmFaults.AlwaysTrueVar;
+        Assert.StartsWith("Board B: its force-sleep input is \"always on\"", Said());
+    }
+
     [Fact]
     public void AMissingLoadAndASilentMessageAreSaidInPlainWords()
     {

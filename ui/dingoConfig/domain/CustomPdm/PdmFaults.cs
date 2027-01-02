@@ -84,6 +84,10 @@ public static partial class PdmFaults
             if (b.Device.CustomPdm?.LostCanInput is { } lost and > 0)
                 lines.Add($"Board {b.Role}: {LostMessage(view, b.Device, lost)}");
 
+        foreach (var b in view.Boards)
+            if (SleepProblem(b.Device) is { } sleep)
+                lines.Add($"Board {b.Role}: {sleep}");
+
         foreach (var row in view.Outputs.Where(r => isConnected(r.Device) && r.Device.CustomPdm?.OpenLoad(r.BoardOutput - 1) == true))
         {
             // 0 = this PC has not read the settings yet: the board has a minimum, or it would not send the flag
@@ -93,6 +97,16 @@ public static partial class PdmFaults
                       ". Blown bulb, loose plug or broken wire?");
         }
         return lines;
+    }
+
+    // Settings that put a board to sleep for good: the car would stay dark until the battery is taken off or a USB cable plugged in
+    public static string? SleepProblem(FwDevice d)
+    {
+        if (d.ForceSleepInput == AlwaysTrueVar)
+            return "its force-sleep input is \"always on\": it falls asleep 3 seconds after every start. Choose another input, or none";
+        if ((d.SleepEnabled || d.ForceSleepInput != 0) && d.DisableCanWake && (d.DisableDigInWake || d.CustomPdm?.WakeInputMask == 0))
+            return "it can fall asleep, but no switch and no CAN message may wake it. Turn on wake-up by CAN, or choose a wake-up input";
+        return null;
     }
 
     // The ECU going quiet at the end of its power hold is not a fault (.claude/rules/firmware.md): said as such

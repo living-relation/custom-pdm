@@ -504,6 +504,13 @@ for how, name in enumerate(('switches', 'speed number', 'on switch + speed numbe
             if r.pin(0) or r.pin(2): bad.append((pos, 'park switch stuck ' + ('on' if stuck else 'off')))
     check(f'wiper by {name}, broken park switch: the motor stops by itself within 25 s of switching off', not bad, bad); m.stuck = None
     knob(how, 'park'); m.run(3500)
+r.W(0x1900, 1, 1); names = ('slow', 'fast', 'park', 'inter', 'wash', 'swipe'); bad = []
+def says(want): got_ = tuple(n_ for n_ in names if r.var(v.wiper(n_))); got_ == want or bad.append((want, got_))
+knob(1, 'park'); m.run(3500); says(('park',)); knob(1, 'slow'); m.run(300); says(('slow',)); knob(1, 'fast'); m.run(300); says(('slow', 'fast')); knob(1, 'inter'); m.run(5000)
+while r.pin(0): m.run(20)
+says(('inter',)); knob(1, 'park'); m.run(3500); r.sw(SWIPE, 1); m.run(300); says(('slow', 'fast', 'swipe')); r.sw(SWIPE, 0); m.run(4000); says(('park',))
+m.stuck = False; r.sw(WASH, 1); m.run(14000); says(('slow', 'wash')); m.stuck = None; r.sw(WASH, 0); m.run(9000); says(('park',))
+check('the wiper says what it does: slow, fast, parked, intermittent, washing (as long as the button is held, 14 s, park switch broken), one wipe', not bad, bad)
 knob(1, 'slow'); r.W(0x1900, 1, 1); m.run(500); r.sw(WASH, 1); m.run(500); r.W(0x1900, 0, 0); r.run(50)
 check('wiper block switched off in the middle of a wash: motor and washer output off', (r.pin(0), r.pin(1), r.pin(2)) == (0, 0, 0), (r.pin(0), r.pin(1), r.pin(2)))
 check('F8: no CAN overruns / time-outs, no fatal error', r.ok_bus())
