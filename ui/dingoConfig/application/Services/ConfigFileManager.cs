@@ -58,14 +58,23 @@ public class ConfigFileManager(ILogger<ConfigFileManager> logger, FwDeviceDefMan
     private void EnsureWorkingDirectoryExists()
     {
         if (Directory.Exists(_workingDirectory)) return;
-        Directory.CreateDirectory(_workingDirectory);
-        logger.LogInformation($"Created working directory: {_workingDirectory}");
+        try
+        {
+            Directory.CreateDirectory(_workingDirectory);
+            logger.LogInformation($"Created working directory: {_workingDirectory}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // custom-pdm: a folder on a USB stick that is out stopped every page and the Open window
+            logger.LogWarning(e, $"Working directory not there: {_workingDirectory}");
+        }
     }
 
     public List<FileInfo> ListFilesWithExtension(string extension)
     {
         EnsureWorkingDirectoryExists();
         var directory = new DirectoryInfo(_workingDirectory);
+        if (!directory.Exists) return []; // custom-pdm
         return directory.GetFiles(extension)
             .OrderByDescending(f => f.LastWriteTime)
             .ToList();
@@ -164,7 +173,9 @@ public class ConfigFileManager(ILogger<ConfigFileManager> logger, FwDeviceDefMan
             allDevices.AddRange(config.BlinkMarineKeypads);
             allDevices.AddRange(config.GrayhillKeypads);
             domain.CustomPdm.PdmProjectFile.MarkLoaded(allDevices); // custom-pdm: boards saved with a complete set are writable
-            CurrentFilePath = fullPath; // custom-pdm: was set before the file was checked, so Save could go over a file that never opened
+            // custom-pdm: was set before the file was checked, so Save could go over a file that never opened; the same for a file
+            // without devices: it is not opened, the project on the screen stays
+            if (allDevices.Count > 0) CurrentFilePath = fullPath;
 
             logger.LogInformation($"Loaded {allDevices.Count} devices from {fileName}");
             return allDevices;

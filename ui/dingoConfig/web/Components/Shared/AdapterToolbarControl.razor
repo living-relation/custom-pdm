@@ -266,13 +266,13 @@
         if (_selectedAdapterType == "SocketCAN")
         {
             _available.Ports = _available.Ports.Where(s => s.Contains("can")).ToArray();
-            if (!_selectedPort.Contains("can") && _available.Adapters.Length > 0)
+            if (!_selectedPort.Contains("can") && _available.Ports.Length > 0) // custom-pdm: asked for an adapter, then took a port that was not there
                 _selectedPort = _available.Ports[0];
         }
         else
         {
             _available.Ports = _available.Ports.Where(s => !s.Contains("can")).ToArray();
-            if (_selectedPort.Contains("can") && _available.Adapters.Length > 0)
+            if (_selectedPort.Contains("can") && _available.Ports.Length > 0) // custom-pdm
                 _selectedPort = _available.Ports[0];
         }
         
@@ -418,6 +418,7 @@
             if (success)
             {
                 Notification.NewSuccess($"Loaded {Path.GetFileName(fileName)}");
+                if (error != null) Notification.NewWarning(error); // custom-pdm: a damaged recording is played up to the bad line
             }
             else
             {

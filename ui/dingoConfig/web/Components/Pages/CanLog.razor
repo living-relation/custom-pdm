@@ -39,6 +39,10 @@
                    @bind-Value:after="OnLogToFileChanged"
                    Color="Color.Success"
                    Label="Log to File"/>
+        @if (MessageLogger.FileProblem is { } problem) @* custom-pdm *@
+        {
+            <MudText Typo="Typo.caption" Color="Color.Error" id="canlog-file-problem">@problem</MudText>
+        }
 
         <MudDivider Vertical="true" FlexItem="true"/>
 
@@ -162,6 +166,7 @@
 
     private void LoadData()
     {
+        _logToFile = MessageLogger.LogToFile; // custom-pdm: it goes off by itself when the file cannot be written
         _messageSummary = MessageLogger.GetMessageSum();
         _fullHistory = MessageLogger.GetRecentHistory(_historyLimit)
             .OrderByDescending(x => x.Timestamp)

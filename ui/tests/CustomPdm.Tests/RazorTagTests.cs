@@ -19,6 +19,14 @@ public class RazorTagTests
         Assert.DoesNotMatch("""<script\b[^>]*src="https?://""", text);
     }
 
+    // The box "Rejoin failed... trying again" is white; with the white letters of the dark page in it, it stood there empty
+    [Fact]
+    public void TheLostConnectionBoxCanBeRead()
+    {
+        var css = Path.Combine(Path.GetDirectoryName(Files().Single(f => Path.GetFileName(f) == "App.razor"))!, "..", "wwwroot", "app.css");
+        Assert.Matches(@"#components-reconnect-modal\s*\{[^}]*color:\s*#[0-3]", File.ReadAllText(css));
+    }
+
     private static List<string> Files()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

@@ -67,7 +67,7 @@ public class DbcSignalCodec
             int currentByte = startByte;
             int currentBitInByte = startBitInByte;
 
-            while (bitsRemaining > 0)
+            while (bitsRemaining > 0 && currentByte < data.Length) // custom-pdm: a message shorter than the file says
             {
                 // How many bits can we read from current position to LSB of current byte?
                 int bitsAvailableInByte = currentBitInByte + 1;
@@ -101,12 +101,12 @@ public class DbcSignalCodec
         }
         else if (isSigned)
         {
-            ulong mask = (1UL << length) - 1;
+            ulong mask = length == 64 ? ulong.MaxValue : (1UL << length) - 1; // custom-pdm: 64 bits read as 0
             ulong maskedValue = rawValue & mask;
             ulong signBitMask = 1UL << (length - 1);
 
             if ((maskedValue & signBitMask) != 0)
-                value = (long)maskedValue - (long)(1UL << length);
+                value = length == 64 ? (long)maskedValue : (long)maskedValue - (long)(1UL << length);
             else
                 value = (long)maskedValue;
         }

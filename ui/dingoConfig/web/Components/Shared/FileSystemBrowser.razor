@@ -16,7 +16,7 @@
         <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward"
                        Variant="Variant.Outlined"
                        OnClick="NavigateUp"
-                       Disabled="@(Directory.GetParent(_currentPath) == null)" />
+                       Disabled="@(Parent() == null)" />
     </MudStack>
 
     @* Quick Access Shortcuts *@
@@ -160,9 +160,16 @@
         LoadDirectory(path);
     }
 
+    // custom-pdm: the page died when the Path box was emptied to type another path. null = no folder above, or no path at all
+    private DirectoryInfo? Parent()
+    {
+        try { return string.IsNullOrWhiteSpace(_currentPath) ? null : Directory.GetParent(_currentPath); }
+        catch (Exception e) when (e is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException) { return null; }
+    }
+
     private void NavigateUp()
     {
-        var parent = Directory.GetParent(_currentPath);
+        var parent = Parent();
         if (parent != null)
         {
             LoadDirectory(parent.FullName);

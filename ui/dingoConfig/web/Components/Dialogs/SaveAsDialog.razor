@@ -10,7 +10,8 @@
         </MudText>
     </TitleContent>
     <DialogContent>
-        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true">
+        @* custom-pdm: the tab on the screen decides the file (Target), and the warning looks at that same file *@
+        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" @bind-ActivePanelIndex="_tab">
             @* Quick Save Tab *@
             <MudTabPanel Text="Quick Save" Icon="@Icons.Material.Filled.Save">
                 <MudText Typo="Typo.caption" Class="mb-3">
@@ -27,16 +28,10 @@
                               HelperText="Enter filename without extension"
                               AutoFocus="true" />
 
-                @if (showOverwriteWarning && !_useBrowseMode)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
-                        A file with this name already exists and will be overwritten.
-                    </MudAlert>
-                }
             </MudTabPanel>
 
             @* Browse Tab *@
-            <MudTabPanel Text="Browse..." Icon="@Icons.Material.Filled.Search" @onclick="() => _useBrowseMode = true">
+            <MudTabPanel Text="Browse..." Icon="@Icons.Material.Filled.Search">
                 <FileSystemBrowser InitialPath="@FileManager.WorkingDirectory"
                                    FileFilter="*.json"
                                    SelectedFile="@_selectedPath"
@@ -54,12 +49,6 @@
                               HelperText="Or enter a new filename in the current directory"
                               Immediate="true" />
 
-                @if (showOverwriteWarning && _useBrowseMode)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
-                        A file with this name already exists and will be overwritten.
-                    </MudAlert>
-                }
             </MudTabPanel>
 
             @* Absolute Path Tab *@
@@ -88,6 +77,13 @@
                 }
             </MudTabPanel>
         </MudTabs>
+
+        @if (File.Exists(Target()))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
+                A file with this name already exists and will be overwritten.
+            </MudAlert>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Cancel</MudButton>
@@ -112,8 +108,7 @@
     private string? _browseDirectory;
     private string? _customFileName;
     private string? _absolutePath;
-    private bool _useBrowseMode;
-    private bool showOverwriteWarning;
+    private int _tab; // custom-pdm: 0 Quick Save, 1 Browse, 2 Custom Path
     private string? _pathValidationMessage;
     private Severity _pathValidationSeverity = Severity.Info;
     private string _placeholderPath = "";
@@ -130,14 +125,12 @@
 
         _browseDirectory = FileManager.WorkingDirectory;
         _placeholderPath = Path.Combine(FileManager.WorkingDirectory, "example.json");
-        CheckFileExists();
     }
 
     private void OnBrowseFileSelected(string filePath)
     {
         _selectedPath = filePath;
         _customFileName = Path.GetFileNameWithoutExtension(filePath);
-        CheckBrowseFileExists();
     }
 
     private void OnBrowseDirectoryChanged(string path)
@@ -145,35 +138,26 @@
         _browseDirectory = path;
         // A file selected in a previous directory no longer applies
         _selectedPath = null;
-        CheckBrowseFileExists();
     }
 
-    private void CheckFileExists()
+    // custom-pdm: the file that Save writes, null = no name yet (or one that cannot be a path). Before: a path typed on another
+    // tab won, and the warning looked at the name one letter ago, so a saved project could be written over without a word
+    private string? Target()
     {
-        if (!string.IsNullOrWhiteSpace(fileName))
+        static string Json(string name) => name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? name : name + ".json";
+        try
         {
-            showOverwriteWarning = FileManager.FileExists(fileName);
+            return _tab switch
+            {
+                2 => string.IsNullOrWhiteSpace(_absolutePath) ? null : Json(Path.GetFullPath(_absolutePath)),
+                1 when !string.IsNullOrWhiteSpace(_customFileName) => Path.Combine(_browseDirectory ?? FileManager.WorkingDirectory, Json(_customFileName)),
+                1 => string.IsNullOrEmpty(_selectedPath) ? null : _selectedPath,
+                _ => string.IsNullOrWhiteSpace(fileName) ? null : Path.Combine(FileManager.WorkingDirectory, Json(fileName))
+            };
         }
-        else
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            showOverwriteWarning = false;
-        }
-    }
-
-    private void CheckBrowseFileExists()
-    {
-        if (!string.IsNullOrEmpty(_customFileName) || !string.IsNullOrEmpty(_selectedPath))
-        {
-            var directory = _browseDirectory ?? FileManager.WorkingDirectory;
-            var path = !string.IsNullOrEmpty(_customFileName)
-                ? Path.Combine(directory, _customFileName + ".json")
-                : _selectedPath;
-
-            showOverwriteWarning = File.Exists(path);
-        }
-        else
-        {
-            showOverwriteWarning = false;
+            return null;
         }
     }
 
@@ -205,18 +189,8 @@
                 return;
             }
 
-            if (File.Exists(fullPath))
-            {
-                _pathValidationMessage = "File exists and will be overwritten";
-                _pathValidationSeverity = Severity.Warning;
-                showOverwriteWarning = true;
-            }
-            else
-            {
-                _pathValidationMessage = "Path is valid";
-                _pathValidationSeverity = Severity.Success;
-                showOverwriteWarning = false;
-            }
+            _pathValidationMessage = "Path is valid";
+            _pathValidationSeverity = Severity.Success;
         }
         catch (Exception ex)
         {
@@ -227,72 +201,18 @@
 
     private void HandleKeyDown(KeyboardEventArgs e)
     {
-        CheckFileExists();
-
         if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(fileName))
         {
             Submit();
         }
     }
 
-    private bool CanSubmit()
-    {
-        if (!string.IsNullOrWhiteSpace(_absolutePath))
-        {
-            try
-            {
-                var directory = Path.GetDirectoryName(Path.GetFullPath(_absolutePath));
-                return !string.IsNullOrEmpty(directory) && Directory.Exists(directory);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        if (_useBrowseMode)
-        {
-            return !string.IsNullOrEmpty(_customFileName) || !string.IsNullOrEmpty(_selectedPath);
-        }
-
-        return !string.IsNullOrWhiteSpace(fileName);
-    }
+    private bool CanSubmit() => Target() is { } path && (_tab != 2 || Directory.Exists(Path.GetDirectoryName(path)));
 
     private void Submit()
     {
-        string? result = null;
-
-        // Priority: Absolute Path > Browse Mode > Quick Save
-        if (!string.IsNullOrWhiteSpace(_absolutePath))
-        {
-            result = Path.GetFullPath(_absolutePath);
-            if (!result.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-            {
-                result += ".json";
-            }
-        }
-        else if (_useBrowseMode)
-        {
-            if (!string.IsNullOrEmpty(_customFileName))
-            {
-                var directory = _browseDirectory ?? FileManager.WorkingDirectory;
-                result = Path.Combine(directory, _customFileName + ".json");
-            }
-            else if (!string.IsNullOrEmpty(_selectedPath))
-            {
-                result = _selectedPath;
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(fileName))
-        {
-            // Quick save - return relative filename (ConfigFileManager will handle path)
-            result = fileName;
-        }
-
-        if (!string.IsNullOrEmpty(result))
-        {
-            MudDialog.Close(DialogResult.Ok(result));
-        }
+        if (Target() is { } path)
+            MudDialog.Close(DialogResult.Ok(path));
     }
 
     private void Cancel()
