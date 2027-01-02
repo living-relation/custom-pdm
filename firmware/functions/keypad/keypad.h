@@ -87,7 +87,7 @@ public:
     uint8_t numAnalogInputs = 0;
 
     uint32_t nLastRxTime = 0;
-    volatile bool bStartMsgSent = false;
+    bool bStartMsgSent = false;
 
 private:
     KeypadModel eLastModel = KeypadModel::Blink2Key;

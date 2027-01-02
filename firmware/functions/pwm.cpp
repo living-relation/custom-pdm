@@ -102,7 +102,7 @@ void Pwm::UpdateFrequency()
     // custom-pdm: a 16-bit timer at 1 MHz cannot count a period under 16 Hz (stock: the output then stays fully on)
     const uint16_t nFreq = (pConfig->nFreq > 0 && pConfig->nFreq < PWM_FREQ_MIN_HZ) ? PWM_FREQ_MIN_HZ : pConfig->nFreq;
 #else
-    const uint16_t nFreq = pConfig->nFreq;
+    #define nFreq pConfig->nFreq // stock code, unchanged
 #endif
 
     // Frequency within range and
@@ -116,6 +116,9 @@ void Pwm::UpdateFrequency()
     }
 
     nLastFreq = nFreq;
+#if !PWM_FREQ_INPUT
+    #undef nFreq
+#endif
 }
 
 #if PWM_FREQ_INPUT

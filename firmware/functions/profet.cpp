@@ -57,7 +57,7 @@ void Profet::Update(bool bOutEnabled)
             fTrip = fMost * 1.5f;
     }
 #else
-    const float &fTrip = fCurrent;
+    #define fTrip fCurrent // stock code, unchanged
 #endif
 
     // Check for fault (device overcurrent/overtemp/short)
@@ -360,11 +360,10 @@ void Profet::MeasureCurrent()
 #if PRO_FEATURES
     // custom-pdm: the second output of a pair runs the first one's PWM with its own PWM setting off. Read at any moment, its
     // current was 0 in every pause, so a pair over its limit under PWM was never cut
-    const bool bPwm = pwm.IsEnabled() || (pPrimary != nullptr && pPrimary->IsPwmEnabled() && m_pwmDriver->state == PWM_READY);
+    if ((pwm.IsEnabled() || (pPrimary != nullptr && pPrimary->IsPwmEnabled() && m_pwmDriver->state == PWM_READY)) && eState == ProfetState::On)
 #else
-    const bool bPwm = pwm.IsEnabled();
+    if (pwm.IsEnabled() && eState == ProfetState::On)
 #endif
-    if (bPwm && eState == ProfetState::On)
     {
         // Assign to local vars to prevent CNT rolling over and slipping past check
         // Example:
