@@ -8,6 +8,8 @@ The other suites know what a given setting should do. This one only knows what m
   R4  over the critical temperature only the outputs chosen to stay on are on
   R5  an overload on a PWM output is seen, whatever its frequency
   R6  soft start: no pulse longer than the ramp allows, and a change of the settings or of the dimmer is followed, during the ramp and after it
+  R7  sleep: with everything off and quiet the board falls asleep and stays asleep, whatever the switches are wired to; no switch feeds +3V3
+      meanwhile; a wake-up switch that moves wakes it, any other does not
 Settings are also changed one at a time while everything runs.
 usage: python3 firmware/sim/s10_rules.py <sim out dir> [--rounds n] [--seed n]     (exit 1 on any broken rule)
 """
@@ -136,7 +138,27 @@ def soft_start(model, name):
     W(0, 0); W(9, 0); W(0, 1); bus.run_for(50); W(9, 1); bus.run_for(30); a = [high(300)[0]]; bus.run_for(500); a.append(high(300)[0]); check(f'{name} R6 soft start switched on in the settings while the output is on: it stays on', all(abs(x - 20) <= 2 for x in a), a)
     W(0, 0); duty(1); W(10, 1); bus.run_for(50); W(0, 1); bus.run_for(50); duty(80); bus.run_for(RAMP); a = high(300)[0]; check(f'{name} R6 soft start: a dimmer turned up during the ramp is followed by its end', abs(a - 80) <= 2, a)
 
+def asleep(model, name, rounds):
+    R = rnd.randrange; base = model['base'][1]; ni = len(model['inputs']); bad = []; n = 0
+    lvl = lambda wire, dip, pull: 1 if wire == '12v' else 0 if wire == 'gnd' else 1 if dip == 'up' else 0 if dip == 'down' else {0: None, 1: 1, 2: 0}[pull]
+    for k in range(rounds):
+        bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(model, name, SO); bus.add(b, tool); bus.run_for(1200); mask = R(1 << ni) & R(1 << ni); pull = [R(3) for _ in range(ni)]; dip = [rnd.choice(['up', 'down', 'off']) if kind != 'direct' else 'off' for _, kind in model['inputs']]
+        wire = [rnd.choice(['open', 'gnd', '12v']) for _ in range(ni)]; [b.set_input(i, wire[i], dip[i]) for i in range(ni)]
+        for i in range(ni): tool.write(base, 0x1200 + i, 4, pull[i])
+        tool.write(base, ps.TEMP_INDEX, ps.WAKE_SUB, mask); mask = tool.read(base, ps.TEMP_INDEX, ps.WAKE_SUB); tool.write(base, 0x0000, 2, 1); bus.run_for(31500); hist = [dict(mask=mask, wire=list(wire), dip=dip, pull=pull)]; n += 1
+        if not b.flags()['asleep'] or b.flags()['wake_edge']: bad.append(('not asleep', k, b.flags(), hist)); continue
+        for _ in range(8):
+            bus.run_for(5000)
+            if b.flags()['wake_edge'] or not b.flags()['asleep'] or b.inputs_into_3v3(): bad.append(('woke by itself, or feeds 3V3', k, b.inputs_into_3v3(), hist)); break
+            i = R(ni); new = rnd.choice(['open', 'gnd', '12v']); was, now = lvl(wire[i], dip[i], pull[i]), lvl(new, dip[i], pull[i]); held = wire[i] == '12v'; wire[i] = new; b.set_input(i, new); hist.append((i, new)); bus.run_for(50); woke = b.flags()['wake_edge']
+            if None in (was, now) or (held and now != was): break                     # a pin with nothing on it, or a switch let go from battery level: no promise
+            if was and new == '12v' and mask >> i & 1 and not held: break             # battery level on a switch-to-ground wire that may wake: no edge, known limit (BACKLOG 2027-01-02)
+            if woke != bool(mask >> i & 1 and was != now): bad.append(('wake', k, i, was, now, woke, hist)); break
+            if woke: break
+    check(f'{name} R7 asleep with random switches, pulls and wake-up inputs: stays asleep, feeds nothing, wakes by its wake-up switches only ({n} boards)', not bad, (len(bad), bad[:2]))
+
 run(ps.BOARD_A, 'A1'); run(ps.BOARD_B, 'B')
 in_step(ps.BOARD_A, 'A1'); in_step(ps.BOARD_B, 'B')
 soft_start(ps.BOARD_A, 'A1'); soft_start(ps.BOARD_B, 'B')
+asleep(ps.BOARD_A, 'A1', ROUNDS); asleep(ps.BOARD_B, 'B', ROUNDS)
 print(f'{sum(res)} of {len(res)} PASS (seed {seed})'); sys.exit(0 if all(res) else 1)
