@@ -2045,7 +2045,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 158.75 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2067,7 +2067,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 158.75 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2078,7 +2078,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 158.75 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2089,7 +2089,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 158.75 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2100,7 +2100,18 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
+			(at 158.75 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
 			(at 158.75 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2182,7 +2193,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/kemet/C0805Y473K5RACTU/2214258"
 			(at 146.05 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2204,7 +2215,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "399-C0805C473K5RACTUCT-ND"
+		(property "Digi-Key_PN" "399-C0805Y473K5RACTUCT-ND"
 			(at 146.05 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2215,7 +2226,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3879816"
+		(property "LCSC" "C2173330"
 			(at 146.05 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2237,7 +2248,7 @@
 				)
 			)
 		)
-		(property "MPN" "C0805C473K5RAC7800"
+		(property "MPN" "C0805Y473K5RAC7800"
 			(at 146.05 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -2248,7 +2259,7 @@
 				)
 			)
 		)
-		(property "Alternates" "KEMET C0805C473K5RACTU (same part, other reel code; DK 399-C0805C473K5RACTUCT-ND)"
+		(property "Alternates" "KEMET C0805Y473K5RACTU (same part, other reel code; DK 399-C0805Y473K5RACTUCT-ND); TDK CEU4J2X7R1H473M125AE (two in series + soft termination, 20 %; LCSC C2173321, DK 445-12031-1-ND); KEMET C0805X473K5RACTU (soft termination only; LCSC C2172168, DK 399-C0805X473K5RACTUCT-ND)"
 			(at 146.05 71.12 0)
 			(hide yes)
 			(show_name no)

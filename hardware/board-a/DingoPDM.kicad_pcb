@@ -1484,7 +1484,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/kemet/C0805Y473K5RACTU/2214258"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -1508,7 +1508,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "399-C0805C473K5RACTUCT-ND"
+		(property "Digi-Key_PN" "399-C0805Y473K5RACTUCT-ND"
 			(at 9.144 17.272 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1520,7 +1520,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3879816"
+		(property "LCSC" "C2173330"
 			(at 9.144 17.272 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1544,7 +1544,7 @@
 				)
 			)
 		)
-		(property "MPN" "C0805C473K5RAC7800"
+		(property "MPN" "C0805Y473K5RAC7800"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1556,7 +1556,7 @@
 				)
 			)
 		)
-		(property "Alternates" "KEMET C0805C473K5RACTU (same part, other reel code; DK 399-C0805C473K5RACTUCT-ND)"
+		(property "Alternates" "KEMET C0805Y473K5RACTU (same part, other reel code; DK 399-C0805Y473K5RACTUCT-ND); TDK CEU4J2X7R1H473M125AE (two in series + soft termination, 20 %; LCSC C2173321, DK 445-12031-1-ND); KEMET C0805X473K5RACTU (soft termination only; LCSC C2172168, DK 399-C0805X473K5RACTUCT-ND)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -6387,7 +6387,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -6411,7 +6411,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 17.272 9.144 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -6423,7 +6423,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 17.272 9.144 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -6435,7 +6435,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -6447,11 +6447,23 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "3974726c-6bea-4eeb-8cc9-0f5a2ce9e15f")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "579061cf-005b-4de9-8b78-315d9c860ab0")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7023,7 +7035,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/kemet/C0805Y473K5RACTU/2214258"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -7047,7 +7059,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "399-C0805C473K5RACTUCT-ND"
+		(property "Digi-Key_PN" "399-C0805Y473K5RACTUCT-ND"
 			(at 19.812 6.604 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7059,7 +7071,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3879816"
+		(property "LCSC" "C2173330"
 			(at 19.812 6.604 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7083,7 +7095,7 @@
 				)
 			)
 		)
-		(property "MPN" "C0805C473K5RAC7800"
+		(property "MPN" "C0805Y473K5RAC7800"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7095,7 +7107,7 @@
 				)
 			)
 		)
-		(property "Alternates" "KEMET C0805C473K5RACTU (same part, other reel code; DK 399-C0805C473K5RACTUCT-ND)"
+		(property "Alternates" "KEMET C0805Y473K5RACTU (same part, other reel code; DK 399-C0805Y473K5RACTUCT-ND); TDK CEU4J2X7R1H473M125AE (two in series + soft termination, 20 %; LCSC C2173321, DK 445-12031-1-ND); KEMET C0805X473K5RACTU (soft termination only; LCSC C2172168, DK 399-C0805X473K5RACTUCT-ND)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7272,7 +7284,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -7296,7 +7308,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 32.512 30.48 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7308,7 +7320,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 32.512 30.48 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7320,7 +7332,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7332,11 +7344,23 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "4d123c11-460c-401a-8642-90de8f550bb2")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7be078ce-cc7c-47af-9123-52d17dbdc2ba")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11435,7 +11459,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11459,7 +11483,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11471,7 +11495,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11483,7 +11507,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11495,11 +11519,23 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "3e884a82-6abd-42f1-992d-db0b4bd85d7e")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9ad694d8-f129-409d-b76c-4fd440daf310")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11673,7 +11709,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=CGA4J1X7R1H475KT0Y0N"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/tdk/CGA4J1X7R1H475K125AE/9744776"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -11697,7 +11733,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" ""
+		(property "Digi-Key_PN" "445-181410-1-ND"
 			(at -49.784 68.072 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11709,7 +11745,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C694229"
+		(property "LCSC" "C5159416"
 			(at -49.784 68.072 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11733,7 +11769,7 @@
 				)
 			)
 		)
-		(property "MPN" "CGA4J1X7R1H475KT0Y0N"
+		(property "MPN" "CGA4J1X7R1H475KT0Y0S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11745,7 +11781,7 @@
 				)
 			)
 		)
-		(property "Alternates" "HRE CGA0805X7R475K500MT (4.7 uF 50 V X7R 0805, LCSC C6119944)"
+		(property "Alternates" "TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16266,7 +16302,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -16290,7 +16326,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 30.988 -0.508 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16302,7 +16338,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 30.988 -0.508 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16314,7 +16350,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16326,11 +16362,23 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "08dcde50-34aa-4800-98be-1cdefe02891c")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3f79e3de-f92c-4192-bfcd-c4b6e927a63c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -26670,7 +26718,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/kemet/C0805Y473K5RACTU/2214258"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -26694,7 +26742,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "399-C0805C473K5RACTUCT-ND"
+		(property "Digi-Key_PN" "399-C0805Y473K5RACTUCT-ND"
 			(at 17.018 -8.89 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -26706,7 +26754,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3879816"
+		(property "LCSC" "C2173330"
 			(at 17.018 -8.89 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -26730,7 +26778,7 @@
 				)
 			)
 		)
-		(property "MPN" "C0805C473K5RAC7800"
+		(property "MPN" "C0805Y473K5RAC7800"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -26742,7 +26790,7 @@
 				)
 			)
 		)
-		(property "Alternates" "KEMET C0805C473K5RACTU (same part, other reel code; DK 399-C0805C473K5RACTUCT-ND)"
+		(property "Alternates" "KEMET C0805Y473K5RACTU (same part, other reel code; DK 399-C0805Y473K5RACTUCT-ND); TDK CEU4J2X7R1H473M125AE (two in series + soft termination, 20 %; LCSC C2173321, DK 445-12031-1-ND); KEMET C0805X473K5RACTU (soft termination only; LCSC C2172168, DK 399-C0805X473K5RACTUCT-ND)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -26930,7 +26978,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=CGA4J1X7R1H475KT0Y0N"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/tdk/CGA4J1X7R1H475K125AE/9744776"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -26954,7 +27002,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C694229"
+		(property "LCSC" "C5159416"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -26978,7 +27026,7 @@
 				)
 			)
 		)
-		(property "MPN" "CGA4J1X7R1H475KT0Y0N"
+		(property "MPN" "CGA4J1X7R1H475KT0Y0S"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -26990,11 +27038,23 @@
 				)
 			)
 		)
-		(property "Alternates" "HRE CGA0805X7R475K500MT (4.7 uF 50 V X7R 0805, LCSC C6119944)"
+		(property "Alternates" "TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "54885495-02ac-48aa-8082-3a1edcc62829")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Digi-Key_PN" "445-181410-1-ND"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "521efad8-cf40-4b7c-bddc-240a1409f3a1")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29026,7 +29086,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://docs.rs-online.com/b6ff/0900766b81533394.pdf"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -29050,7 +29110,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "478-1395-1-ND"
+		(property "Digi-Key_PN" "445-7856-1-ND"
 			(at 8.89 -17.018 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -29062,7 +29122,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C695378"
 			(at 8.89 -17.018 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -29074,7 +29134,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "YAGEO"
+		(property "Manufacturer" "TDK"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -29086,11 +29146,23 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CEU4J2X7R1H104KT0Y0S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "44a32e02-ea91-4ec6-b86c-1a2f49e6a236")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Alternates" "TDK CEU4J2X7R1H104K125AE (same part, catalogue name; DK 445-7856-1-ND); KEMET C0805X104K5RACTU (soft termination; LCSC C2168430)"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4272d4a2-c2fd-4b5e-921a-124ede937cac")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30631,7 +30703,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/kemet/C0805Y473K5RACTU/2214258"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -30655,7 +30727,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "399-C0805C473K5RACTUCT-ND"
+		(property "Digi-Key_PN" "399-C0805Y473K5RACTUCT-ND"
 			(at 25.974 -0.066 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -30667,7 +30739,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3879816"
+		(property "LCSC" "C2173330"
 			(at 25.974 -0.066 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -30691,7 +30763,7 @@
 				)
 			)
 		)
-		(property "MPN" "C0805C473K5RAC7800"
+		(property "MPN" "C0805Y473K5RAC7800"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -30703,7 +30775,7 @@
 				)
 			)
 		)
-		(property "Alternates" "KEMET C0805C473K5RACTU (same part, other reel code; DK 399-C0805C473K5RACTUCT-ND)"
+		(property "Alternates" "KEMET C0805Y473K5RACTU (same part, other reel code; DK 399-C0805Y473K5RACTUCT-ND); TDK CEU4J2X7R1H473M125AE (two in series + soft termination, 20 %; LCSC C2173321, DK 445-12031-1-ND); KEMET C0805X473K5RACTU (soft termination only; LCSC C2172168, DK 399-C0805X473K5RACTUCT-ND)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -32493,7 +32565,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=CGA4J1X7R1H475KT0Y0N"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/tdk/CGA4J1X7R1H475K125AE/9744776"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -32517,7 +32589,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C694229"
+		(property "LCSC" "C5159416"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -32541,7 +32613,7 @@
 				)
 			)
 		)
-		(property "MPN" "CGA4J1X7R1H475KT0Y0N"
+		(property "MPN" "CGA4J1X7R1H475KT0Y0S"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -32553,11 +32625,23 @@
 				)
 			)
 		)
-		(property "Alternates" "HRE CGA0805X7R475K500MT (4.7 uF 50 V X7R 0805, LCSC C6119944)"
+		(property "Alternates" "TDK CGA4J1X7R1H475K125AE (same part, catalogue name; DK 445-181410-1-ND); TDK C2012X7R1H475K125AE (soft termination, not AEC-Q200; LCSC C2182791, or C49296963 under its internal code C2012X7R1H475KT0A0S)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "134ea3f0-504e-489c-a808-68b621bdf3bc")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Digi-Key_PN" "445-181410-1-ND"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ecce0ee4-7b6a-4fc4-b31c-7c2f5f63b22f")
 			(effects
 				(font
 					(size 1.27 1.27)

@@ -4,7 +4,7 @@ Made for Dan's request: "run all simulations and tests on the board and the logi
 physical board will actually function as it's intended." It covers both designs: the 3 boards (A1, A2, B) and the one-board,
 plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows are in `docs/simulation-index.md`.
 
-> Added 2027-01-01: both designs were run to failure, `docs/failure-campaign-2027-01.md`. 4 firmware faults fixed; 2 board weak spots wait for question U2.
+> Added 2027-01-01: both designs were run to failure, `docs/failure-campaign-2027-01.md`. 4 firmware faults fixed; 2 board weak spots fixed on 2027-01-02 (Dan, U2 a).
 
 ## The short answer
 

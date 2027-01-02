@@ -104,6 +104,14 @@ try {
     & $Cli sch export netlist (Join-Path $B "dingoPDM-Max.kicad_sch") -o "$Out\board-b-pf.net" | Out-Null
     Run-Py9 (Join-Path $Repo "tools\pf_pulldown.py") pcb $Pcb "$Out\board-b-pf.net" B
     Run-Py9 (Join-Path $Repo "tools\h1_ring.py") $Pcb                         # 4.6 mm ring at H1: 1.13 mm to the +12 V terminal
+    # crack-safe caps 2027-01-02 (Dan U2 a, ADR-2027-01-01-board-change-u2): soft-termination capacitors on +12 V, order fields only, last
+    Push-Location $B
+    try {
+        python (Join-Path $Repo "tools\cap_safe.py") sch B
+        if ($LASTEXITCODE) { throw "cap_safe.py sch failed" }
+    } finally { Pop-Location }
+    & $Cli sch export netlist (Join-Path $B "dingoPDM-Max.kicad_sch") -o "$Out\board-b-caps.net" | Out-Null
+    Run-Py9 (Join-Path $Repo "tools\cap_safe.py") pcb $Pcb "$Out\board-b-caps.net" B
     python (Join-Path $Repo "tools\drc_erc_waivers.py") B                      # drcclean 2026-11-23: DRC / ERC review stage (last; docs/drc-erc-review.md)
     if ($LASTEXITCODE) { throw "drc_erc_waivers.py B failed" }
 

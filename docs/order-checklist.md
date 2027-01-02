@@ -88,6 +88,10 @@ Out of stock or thin at LCSC on 2026-12-23: pick the approved alternate if the p
 | D1002, D2002, D3002 | 3 | Bourns SM8S24CA-Q | 0 | Vishay SM8S24CAHM3/I (C20036943) |
 | U3008-U3011 | 4 | Infineon BTS700121ESPXUMA1 | 80 | Infineon BTS700121ESPXUMA2 |
 | U1021, U2021, U3027 | 3 | TI LMZM23601V5SILR | 92 | TI LMZM23601V5SILT (C2876787) |
+| C1003, C1055, C1056, C2003, C2055, C2056, C3003, C3066, C3067 | 9 | TDK CGA4J1X7R1H475KT0Y0S (C5159416) | 0 (2027-01-02) | TDK C2012X7R1H475KT0A0S (C49296963), 2,800 in stock |
+| C1010, C1022, C1030, C1035, C2010, C2022, C2030, C2035, C3023, C3027, C3031, C3035, C3051-C3054 | 16 | KEMET C0805Y473K5RAC7800 (C2173330) | 0 (2027-01-02) | KEMET C0805X473K5RACTU (C2172168), 1,160 in stock |
+
+Never swap these two, or the 100 nF C695378, for an ordinary capacitor: they sit ahead of the fuses and must be crack-safe types (ADR-2027-01-01-board-change-u2).
 
 Any other line the page shows short (the 12-pin white connectors and a few small parts read 0 on 2026-12-23): do not
 swap it by hand; stop and tell Claude, who names the checked alternate.
@@ -205,6 +209,8 @@ Parts with thin stock: if one shows as short, pick its approved alternate (same 
 | Parts | Qty per board | Part | Stock seen | Approved alternate |
 |---|---|---|---|---|
 | D2 | 1 | Bourns SM8S24CA-Q | 400 at Digi-Key on 2026-11-22; LCSC C1976790 not checked | Vishay SM8S24CAHM3/I (LCSC C20036943, DK 112-SM8S24CAHM3/ITR-ND); Panjit SM8H24CAS-AU |
+| C3, C55, C56 | 3 | TDK CGA4J1X7R1H475KT0Y0S (crack-safe) | 0 at LCSC on 2027-01-02 (C5159416) | TDK C2012X7R1H475KT0A0S (LCSC C49296963, 2,800) |
+| C10, C22, C30, C35 | 4 | KEMET C0805Y473K5RAC7800 (crack-safe) | 0 at LCSC on 2027-01-02 (C2173330) | KEMET C0805X473K5RACTU (LCSC C2172168, 1,160) |
 | U21 | 1 | Texas Instruments LMZM23601V5SILR | 135 at LCSC on 2026-11-22 (C2868357) | TI LMZM23601V5SILT (same part, 250 reel, LCSC C2876787) |
 | Y1 | 1 | ECS Inc. ECS-80-18-30Q-CES-TR | no LCSC number (global sourcing); Digi-Key 50-ECS-80-18-30Q-CES-TRCT-ND | ECS ECS-80-18-30Q-VY-TR (-40..105 C, LCSC C6844210) |
 
@@ -301,6 +307,8 @@ Parts with thin stock: if one shows as short, pick its approved alternate (same 
 | D2 | 1 | Bourns SM8S24CA-Q | 400 at Digi-Key on 2026-11-22; LCSC C1976790 not checked | Vishay SM8S24CAHM3/I (LCSC C20036943, DK 112-SM8S24CAHM3/ITR-ND); Panjit SM8H24CAS-AU |
 | T1, T2, T3, T4, T5, T6, T7, T8 | 8 | Wurth Elektronik 74650074R | no LCSC number (global sourcing); Digi-Key 732-74650074RCT-ND | none approved: if JLCPCB cannot get it, quote the board at PCBWay by MPN (`*-bom-full.csv`) |
 | U8, U9, U10, U11 | 4 | Infineon BTS700121ESPXUMA1 | 17 at LCSC on 2026-11-22 (C3232444) | Infineon BTS700121ESPXUMA2 (DK 448-BTS700121ESPXUMA2CT-ND) |
+| C3, C66, C67 | 3 | TDK CGA4J1X7R1H475KT0Y0S (crack-safe) | 0 at LCSC on 2027-01-02 (C5159416) | TDK C2012X7R1H475KT0A0S (LCSC C49296963, 2,800) |
+| C23, C27, C31, C35, C51, C52, C53, C54 | 8 | KEMET C0805Y473K5RAC7800 (crack-safe) | 0 at LCSC on 2027-01-02 (C2173330) | KEMET C0805X473K5RACTU (LCSC C2172168, 1,160) |
 | U27 | 1 | Texas Instruments LMZM23601V5SILR | 135 at LCSC on 2026-11-22 (C2868357) | TI LMZM23601V5SILT (same part, 250 reel, LCSC C2876787) |
 | Y1 | 1 | ECS Inc. ECS-80-18-30Q-CES-TR | no LCSC number (global sourcing); Digi-Key 50-ECS-80-18-30Q-CES-TRCT-ND | ECS ECS-80-18-30Q-VY-TR (-40..105 C, LCSC C6844210) |
 
@@ -362,7 +370,7 @@ Left off on purpose (not in the BOM / CPL files, so nothing to do): D5, R3, U1, 
 
 ### 3. PCB remark (paste this whole paragraph)
 
-> Via in pad: 6 plain vias sit in SMD pads on purpose (fab-notes.md lists the parts): please leave them unfilled and tent them on the bottom side only; no epoxy fill / POFV.
+> Via in pad: 7 plain vias sit in SMD pads on purpose (fab-notes.md lists the parts): please leave them unfilled and tent them on the bottom side only; no epoxy fill / POFV.
 
 ### 4. Assembly (PCBA) options
 

@@ -7,8 +7,8 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1).
-- **Boards: 2 weak spots, the same in both designs, not fixed**: they need a small board change, question U2 (section 2).
-- **No single part, contact or ground fault turns an output on by itself** (2,015 faults tried, one at a time).
+- **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
+- **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
 
 ## 1. Software faults (found by `firmware/sim/s6_failure.py`, 12 of its 24 checks failed on the old firmware, 24 of 24 pass now)
@@ -36,9 +36,9 @@ clamp diodes on the input board lean on it. Loose: each switch that gives 12 V p
 supply + 4.0 V, DS10693 Table 13). These pins have no diode of their own to the supply, so nothing else holds the voltage down. Only
 about 3 mA can flow through the 4.7 kOhm resistor, so damage is possible, not certain.
 
-Fix: one 5.1 V zener diode (PDZ5.1B, a part both boards already use) from 3.3 V to ground **on the input board**. Pins then stay under about 5.5 V.
-The sweep with the diode (`--input-clamp`) no longer shows the fault on any of the 5 sections. Tried on a copy of the input board: the diode
-fits at (54.0, 11.5), all wires routed, 0 rule errors, 0 open connections, schematic matches, and no other part, hole or plug moves.
+**Fixed 2027-01-02 (Dan, U2 a):** one 5.1 V zener diode (D10, PDZ5.1B, a part both boards already use) from 3.3 V to ground on the input board.
+Pins then stay under about 5.5 V and the sweep no longer shows the fault on any of the 5 sections. The rebuilt board has 0 rule errors and 0
+open connections, the schematic matches, and no other part, hole or plug moved.
 
 ### Weak spot 2: a cracked ceramic capacitor shorts the 12 V feed
 
@@ -51,10 +51,12 @@ Ceramic capacitors crack when a board bends or a stud beside them is tightened, 
 | Behind the 1 A diode of the 5 V module: A C55 C56; B C66 C67 | burns the diode; the board goes dead |
 | From 12 V to an output chip's ground pin: A C10 C22 C30 C35; B C23 C27 C31 C35 C51-C54 | 4.4 W in a 1/4 W resistor: it cooks and **no fuse opens** |
 
-Fix: same size, same value, crack-safe types; no layout change. 100 nF: TDK CEU4J2X7R1H104K125AE (two capacitors in series inside one body, so one
-crack is not a short; soft ends). 47 nF: TDK CEU4J2X7R1H473M125AE (the same; +-20 %, which this spot allows).
-4.7 uF: TDK CGA4J1X7R1H475K125AE (soft ends only; no series type found in this size). They are up to 1.5 mm high: check the gap to the bars and lid
-with the change. All three are listed as active (Arrow, Digi-Key, 2027-01-01).
+**Fixed 2027-01-02 (Dan, U2 a):** same size, same value, crack-safe types; only part numbers changed (`tools/cap_safe.py`). All have soft ends that
+take up the bending. The 100 nF (TDK CEU4J2X7R1H104KT0Y0S) and the 47 nF (KEMET C0805Y473K5RAC7800) are also two capacitors in series inside one
+body, so one crack is not a short. The 4.7 uF (TDK CGA4J1X7R1H475KT0Y0S) has soft ends only; no series type was found in this size. Height: up to
+1.5 mm, the same as the 4.7 uF there before; the lowest part of the box above the boards is 8 mm up. The sweep still shorts them, and accepts it only
+for these part numbers: any other capacitor on the 12 V side fails the check.
+**Left over:** crack-safe means much less likely, not impossible. A solder splash or a wrong part would still short the feed until the main fuse opens.
 
 ### Seen and accepted
 

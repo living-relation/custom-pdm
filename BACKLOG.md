@@ -122,14 +122,13 @@
 - [closed 2027-01-01] part (1) of the 2026-12-28 clean-up line, the 28 Spark pitch pictures: Dan already chose to keep them; do not ask again. Parts (2) and (3) stay open. -- claude (failure thread), 2027-01-01
 - 2027-01-01 [BKLG] after a yes to U2: put the zener on the input board through gen_input_board_sch.py / gen_input_board_pcb.py (site 54.0, 11.5; add D10 to sch_bom_fields.py PARTS), change the 44 capacitor part numbers, check their 1.5 mm height against bars and lid, rebuild, regenerate the order files, turn the two weak spots in verify_single_faults.py known() into failures. Numbers: docs/failure-campaign-2027-01.md. -- claude, 2027-01-01
 - 2027-01-01 [BKLG] after the merge of the failure-campaign PR: the shared UI test simulator on DansPC needs the new firmware too (adds to the 2026-12-27 line). -- claude, 2027-01-01
+- [closed 2027-01-02] 2027-01-01 line "after a yes to U2": Dan chose a) Fix both. Diode D10 is on the input board, the 44 capacitors are crack-safe types, order files remade for all four boards, the fault sweep fails if either comes back (ADR-2027-01-01-board-change-u2). -- claude, 2027-01-02
+- 2027-01-02 [BKLG] enclosure models: the input board gained one small diode (D10, 1.1 mm high, beside the cable plug J1; no outline, hole or plug change). Take the new board STEP in at the next model change; no drawing needs a new issue for it. -- claude, 2027-01-02
+- 2027-01-02 [BKLG] adds to the 2026-12-25 full-rebuild line: build_board_a.ps1 / build_board_b.ps1 have one more last stage (`tools/cap_safe.py`), run in the cloud on the finished boards only; the input board and the one-board were rebuilt in full. -- claude, 2027-01-02
 
 ## Open questions
 
-- **U2 Make both boards safer against two hidden part failures?** The failure runs found two weak spots, the same in both designs. One loose contact in the small cable to an input board can put 14 V on a control chip made for 7 V. And 44 tiny capacitors on the unfused 12 V side can crack when a board bends or a stud is tightened, then short the feed or cook a resistor that no fuse protects. No box, plug, hole or outside change; a few dollars per PDM (my estimate).
-  - a) (star, recommended) Fix both: one small diode on each input board, crack-safe capacitors of the same size on all boards, new order files.
-  - b) Only the capacitors: part numbers change, no board layout changes; the loose-contact risk stays.
-  - c) Change nothing: both stay as written-down risks.
-  - Checked: DECISIONS, STATE, BACKLOG, docs/board-faults-2026-12.md, docs/parts-audit.md, both schematics and layouts: no answer there.
+None.
 
 - [closed 2026-12-25] enclosure lid cannot be fitted (2026-12-24 line), one-board part only: rev B has four notches in the ground bar and passes the build-order check. The 3-board part stays open: same fix in its rev G. -- Claude Code, 2026-12-25
 - 2026-12-25 [BKLG] one-board drawing, step 3 (wires into the main board, on the bench): about 35 wires in one view is still crowded. Split it into the X1 bundle and the X2 / CAN / fan bundle at the next drawing issue; it adds a step, so every later step number moves. -- Claude Code, 2026-12-25

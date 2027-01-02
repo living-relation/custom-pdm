@@ -850,3 +850,19 @@ BACKLOG (needs owner yes). Until then the line is bought at LCSC ($0.85 for 100,
 The 10-set total rises because the 60 CL21B105 caps now have a price and the US route takes a Mouser / Digi-Key part
 whenever one is in stock (rule B), even where the LCSC UNI-ROYAL reel price with duty was a few cents lower. Quotes for boards and stencils:
 `docs/quotes-2026-11-30.md`.
+
+## 21. Crack-safe capacitors and the input-board diode (2027-01-02, Dan U2 a, ADR-2027-01-01-board-change-u2)
+
+Same 0805 footprint, value, 50 V and X7R; only the 44 capacitors on the 12 V side ahead of any fuse change (`tools/cap_safe.py`). Sections 9 to 20 and
+`docs/parts-audit.csv` / `docs/lean-build-bom.csv` still show the parts and prices of 2026-11-30 for these lines.
+
+| Where | Was | Now | Kind | Max height | Stock 2027-01-02 |
+|---|---|---|---|---|---|
+| 100 nF: A C2 C23 C31 C33 C36; B C2 C24 C28 C32 C36 C47-C50 | YAGEO CC0805KRX7R9BB104 | **TDK CEU4J2X7R1H104KT0Y0S**, LCSC C695378, DK 445-7856-1-ND (catalogue name CEU4J2X7R1H104K125AE) | two in series + soft ends, automotive | 1.50 mm | LCSC 1,353; Digi-Key 64,302 |
+| 47 nF: A C10 C22 C30 C35; B C23 C27 C31 C35 C51-C54 | KEMET C0805C473K5RAC7800 | **KEMET C0805Y473K5RAC7800**, LCSC C2173330, DK 399-C0805Y473K5RACTUCT-ND | two in series + soft ends | 0.88 mm | LCSC 0; Digi-Key 605 |
+| 4.7 uF: A C3 C55 C56; B C3 C66 C67 | TDK CGA4J1X7R1H475KT0Y0N | **TDK CGA4J1X7R1H475KT0Y0S**, LCSC C5159416, DK 445-181410-1-ND (catalogue name CGA4J1X7R1H475K125AE) | soft ends, AEC-Q200 | 1.50 mm | LCSC 0; Digi-Key 0, more due 2027-03-10; alternate C2012X7R1H475KT0A0S C49296963: 2,800 |
+| Input board D10, new | - | Nexperia PDZ5.1B,115, LCSC C85392, DK 1727-5155-1-ND | 5.1 V zener, 400 mW; about 0.1 W when contact 10 is open and all nine input wires are at 14.4 V | 1.1 mm | LCSC 4,450 |
+
+The T0Y0S / K125AE pairs are one TDK part under its internal and its catalogue name (TDK delivery spec A-Serial-d: "S: Soft termination"; for the
+4.7 uF the pairing is read from the same code scheme, not from a TDK page: tdk.com refused the download). Added cost, one PDM: about 4 dollars (small-quantity
+JLCPCB prices: 0.10, 0.09 and 0.28 per capacitor, 0.32 per diode). Sources: LCSC / JLCPCB part pages, Digi-Key pages 2781280, 2214258, 9744776, KEMET C1013.

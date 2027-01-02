@@ -131,6 +131,7 @@ PARTS = [
      "YAGEO RC0603FR-0720KL (DK 311-20.0KHRCT-ND)", None),                                    # 1 % analog divider
     (("fp", "SOT-23", "BAT54S"), "Nexperia", "BAT54S,215", "C47546", "BAT54SLT1GOSCT-ND",
      "onsemi BAT54SLT1G (DK BAT54SLT1GOSCT-ND)", None),                                       # input board clamps
+    (("fp", "D_SOD-323", "5.1V"), "Nexperia", "PDZ5.1B,115", "C85392", "1727-5155-1-ND", "", None),   # input D10, the IS-chain zener's part
     (("fp", "Molex_Micro-Fit_3.0_43045-1200_2x06_P3.00mm_Horizontal", None), "Molex", "0430451200", "C277636",
      "WM1818-ND", "", None),                                                                  # input J2
     # input SW1 / SW2 (Omron A6S-8104-H DIP switches, 70 C) -> solder jumpers JP1-JP16 (hwtemp 2026-11-23): no part

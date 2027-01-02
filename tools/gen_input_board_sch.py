@@ -12,12 +12,15 @@ Circuit (Dan, 2026-11-08/09): 8 digital channels + 1 analog channel.
            the lid air reaches 75-91 C and the A6S is rated -20..+70 C; no SMD DIP switch rated >= 105 C was found
            (docs/parts-audit.md 11, 17).
   Analog (0-5 V in): J2.9 -> AINW -> 10k -> AIN -> 20k -> GND; AIN: BAT54S clamp + 10 nF; AIN -> J1.9
+  D10: 5.1 V zener +3V3 -> GND (Dan U2 a, ADR-2027-01-01-board-change-u2). With cable contact 10 loose, switch inputs at 12 V feed
+  the board's own +3V3 through the BAT54S clamps; without D10 it rose to 13.9 V and took the MCU pins with it. At 3.3 V it only leaks (microamps; the board takes about 5 mA asleep).
   J1.10 = +3V3 (from board A), J1.11-12 = GND, J2.10-12 = GND.
 Every pin gets a net label at its end (no wires), so the netlist is exact and easy to check.
 """
 import re, sys, os, uuid
 
-SYMLIB = r"C:\Users\danie\AppData\Local\Programs\KiCad\10.0\share\kicad\symbols"
+# KiCad 10 symbol libraries: KICAD10_SYMBOLS, else the DansPC install
+SYMLIB = os.environ.get("KICAD10_SYMBOLS") or r"C:\Users\danie\AppData\Local\Programs\KiCad\10.0\share\kicad\symbols"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 PROJECT = "input-board"
 ROOT = str(uuid.uuid5(uuid.NAMESPACE_URL, "custom-pdm/input-board/root"))
@@ -137,6 +140,7 @@ part("R25", R, "10k", FR, 50.8, ya, {"1": "AINW", "2": "AIN"}, "analog divider t
 part("R26", R, "20k", FR, 132.08, ya, {"1": "AIN", "2": "GND"}, "analog divider bottom")
 part("D9", D, "BAT54S", FD, 81.28, ya, {"1": "GND", "2": "+3V3", "3": "AIN"}, "clamp to GND / +3V3")
 part("C9", C, "10nF", FC, 111.76, ya, {"1": "AIN", "2": "GND"}, "filter")
+part("D10", "Device:D_Zener", "5.1V", "Diode_SMD:D_SOD-323", 81.28, ya + 20.32, {"1": "+3V3", "2": "GND"}, "holds +3V3 under 5.5 V when contact 10 of the cable is open")
 for i in range(1, NCH + 1):
     yj = 30.48 + (i - 1) * 20.32
     part(f"JP{i}", "Jumper:SolderJumper_2_Open", f"PU{i}", FJP, 190.5, yj, {"1": f"PU_{i}", "2": "+3V3"},
