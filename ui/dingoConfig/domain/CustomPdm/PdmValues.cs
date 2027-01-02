@@ -96,11 +96,11 @@ public static class PdmValues
     {
         var v = m.View;
         var list = new List<PdmValueFn>();
-        var levelOuts = v.Outputs.Select(o => o.Output.Input).ToHashSet();
         foreach (var q in v.Boards)
         {
             var d = q.Device;
             var r = q.Role;
+            var levelOuts = d.Outputs.Select(o => o.Input).ToHashSet();   // of this board: variable numbers are per board
             for (var i = 0; i < d.Counters.Count; i++)
             {
                 var c = d.Counters[i];
@@ -226,10 +226,12 @@ public static class PdmValues
         if (t.Input == 0) return t.Var;
         var row = v.Inputs.Single(r => r.Number == t.Input && r.Digital != null);
         if (row.Board == q.Role) return PdmFactoryDefaults.VarOf(q.Device, row.Digital!);
-        // the same input of that board may already come in for another value: reuse its slot
+        // the same input of that board may already come in for another value: reuse its slot. Never one of a link or a trigger: changing
+        // that one takes its slot along, and this value read nothing from then on
+        var m = PdmModel.Build(v);
         for (var s = 0; s < q.Device.CanInputs.Count; s++)
             if (PdmLinks.RoleOfSlot(v, q, s) is { Kind: PdmSlotKind.Link } r && r.Source.Role == row.Board && r.Bit == row.BoardInput - 1 && q.Device.CanInputs[s].TimeoutEnabled
-                && q.Device.CanInputs[s].Timeout == PdmLinks.TimeoutMs)
+                && q.Device.CanInputs[s].Timeout == PdmLinks.TimeoutMs && m.ClaimOf(new PdmRes(q.Role, PdmResKind.CanInput, s)).Kind == PdmClaimKind.Value)
                 return PdmFactoryDefaults.CanInState(q.Device, s);
         var slot = free.Dequeue();
         PdmLinks.MakeTermSlot(v, q, slot, row, tag);
@@ -527,7 +529,9 @@ public static class PdmValues
         if (All(m).FirstOrDefault(f => f.Main == main) is not { } f) return $"{main.Text} is not a /pdm value.";
         var q = Board(v, f.Board)!;
         var d = q.Device;
-        if (f.Var != 0 && ReadersOf(m, f.Board, f.Var, f.Made) is { Count: > 0 } readers)
+        // of a CAN input both may be read: on / off and the number
+        int[] vars = f.Main.Kind == PdmResKind.CanInput ? [PdmFactoryDefaults.CanInState(d, f.Main.Index), PdmFactoryDefaults.CanInState(d, f.Main.Index) + 1] : [f.Var];
+        if (f.Var != 0 && vars.SelectMany(x => ReadersOf(m, f.Board, x, f.Made)).ToList() is { Count: > 0 } readers)
             return $"{main.Text} is used by {string.Join(", ", readers)}: change that first.";
         switch (f.Kind)
         {
@@ -538,10 +542,11 @@ public static class PdmValues
                 FreeTermSlot(v, q, old);
                 return null;
         }
-        foreach (var r in f.Made)
+        // the CAN inputs of other boards' inputs last, and only those nothing else reads (values share them)
+        foreach (var r in f.Made.OrderBy(r => r.Kind == PdmResKind.CanInput))
             switch (m.Fn(r))
             {
-                case CanInput c: PdmLinks.Reset(c); break;
+                case CanInput c: if (r == f.Main || !PdmEngine.IsRead(d, PdmFactoryDefaults.CanInState(d, r.Index))) PdmLinks.Reset(c); break;
                 case CanOutput c:
                     var fresh = new CanOutput(c.Number, "canOutput" + c.Number);
                     for (var i = 0; i < c.Params.Count; i++) c.Params[i].SetValue(fresh.Params[i].GetValue());

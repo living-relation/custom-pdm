@@ -308,7 +308,8 @@ public sealed class PdmModel
     {
         if (_claims.TryGetValue(r, out var had))
         {
-            if (had != c) _collisions.Add((r, had, c));
+            // two values may read one input of another board through one CAN input: it is freed with the last of them
+            if (had != c && !(r.Kind == PdmResKind.CanInput && had.Kind == PdmClaimKind.Value && c.Kind == PdmClaimKind.Value)) _collisions.Add((r, had, c));
             return;
         }
         _claims[r] = c;

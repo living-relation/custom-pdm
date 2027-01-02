@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **59 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **64 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -167,6 +167,11 @@ failing test first. No outline, hole, plug or look changed.
 | A value the board does not take (an inrush limit of 150 A, say) was accepted on the screen; then writing all settings failed with only a line in the log | The PC tool did not know the boards' limits for a setting | It has the boards' own table now, and names the setting, its value and what the board takes before anything is written | PdmEngineTests, s0 |
 | Auto sleep with the CAN filter on: the board fell asleep while the others talked, and their next message started it again, every 30 s with the key on | The filter hides messages meant for others, so the bus looked quiet | With auto sleep on the board hears everything | s3 F15 |
 | A rule such as NOT IN9 where IN9 is on another board: the output came on by itself when that board was lost, and at every start until its first message | A lost switch reads as off, and the NOT was applied after that | The NOT is now part of reading the message, so a lost board counts as not met, with NOT too. A rule saved earlier is named on the PDM page | RandomPdmLiveSimTests (each board lost, and missing at power-up), PdmTriggersTests |
+| Removing a counter (or another value) on the PDM page also took away the CAN input of an output's rule that reads the same switch of another board: that output never came on again | A value borrowed the CAN input of a rule or a link, and freed it with itself | A value borrows only from other values, and a CAN input is freed with its last reader | RandomEditsTests |
+| A second wiper set up on a board: the outputs of the first one ran with the new one's switches | A board has one wiper, and the page did not look whether it was in use | The page asks first, and then the old outputs are let go | RandomEditsTests |
+| A link that follows a condition, where the condition belonged to another output's rule or a level: removed with that rule, and the link's condition did nothing any more | The list offered the inside parts of other rules | The list offers inputs, the conditions set by hand, and levels as themselves | RandomEditsTests |
+| An output that follows one signal (another output's fault, a keypad key) read back as set by hand; its flasher or timer was left behind, filling the board | The page knew single switches, but not single signals, on the way back | Read back as it was made, and freed with the output | RandomEditsTests |
+| A level on one board vanished from the page when an output on another board was changed | The page compared variable numbers of different boards | Each board is compared with its own | RandomEditsTests |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.

@@ -388,7 +388,19 @@ public static class PdmLinks
 
     // ---------------- condition picker: the inputs and conditions of the output's board ----------------
 
+    // Not the conditions inside a trigger or a level: removing that one frees them, and the link's condition read nothing from then on.
+    // A level is picked as itself.
     public static IReadOnlyList<PdmCondChoice> CondChoices(PdmView v, PdmBoard q)
+    {
+        var (d, m) = (q.Device, PdmModel.Build(v));
+        PdmClaimKind Of(PdmResKind k, int i) => m.ClaimOf(new PdmRes(q.Role, k, i)).Kind;
+        return AllConds(v, q).Where(c => !d.Conditions.Any(x => PdmFactoryDefaults.VarOf(d, x) == c.Var && Of(PdmResKind.Condition, d.Conditions.IndexOf(x)) is PdmClaimKind.Trigger or PdmClaimKind.Value))
+            .Concat(d.VirtualInputs.Where((_, k) => Of(PdmResKind.VirtualInput, k) == PdmClaimKind.Value)
+                .Select(x => PdmFactoryDefaults.VarOf(d, x)).Select(x => new PdmCondChoice(x, $"{q.Role} {PdmTriggers.VarText(m, q.Role, x)}")))
+            .ToList();
+    }
+
+    private static IReadOnlyList<PdmCondChoice> AllConds(PdmView v, PdmBoard q)
     {
         var d = q.Device;
         var list = v.Inputs.Where(r => r.Board == q.Role && r.Digital != null)
@@ -403,7 +415,7 @@ public static class PdmLinks
         v.Outputs.FirstOrDefault(r => r.Number == output) is { } o && BoardOf(v, o.Device) is { } q ? CondChoices(v, q) : [];
 
     private static string CondText(PdmView v, PdmBoard q, int var) =>
-        CondChoices(v, q).FirstOrDefault(c => c.Var == var)?.Text ?? $"{q.Role} variable {var} ({VarName(q.Device, var)})";
+        AllConds(v, q).FirstOrDefault(c => c.Var == var)?.Text ?? $"{q.Role} variable {var} ({VarName(q.Device, var)})";
 
     // ---------------- slot / virtual input use per board ----------------
 

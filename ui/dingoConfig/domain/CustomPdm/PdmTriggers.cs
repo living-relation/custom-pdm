@@ -214,8 +214,7 @@ public static class PdmTriggers
         {
             case DigitalInput:
             case CanInput:
-                var t = Term(m, q, x, false, made);
-                return t.Input > 0 ? PdmTriggerSpec.Input(t) : null;
+                return PdmTriggerSpec.Input(Term(m, q, x, false, made));
             case VirtualInput vi when vi is { Enabled: true, Mode: InputMode.Momentary }:
             {
                 var self = PdmFactoryDefaults.VarOf(d, vi);
@@ -257,6 +256,9 @@ public static class PdmTriggers
                 return PdmTriggerSpec.Logic(op.Value, terms.ToArray());
             }
         }
+        // one signal of SignalChoices by itself
+        if (x == AlwaysOnVar || d.VarMap.FirstOrDefault(e => e.VariableIndex == x) is { DataType: "bool", Owner: CanInput or Condition or AnalogInput or Output or domain.Devices.Functions.Keypad.KeypadMaster })
+            return PdmTriggerSpec.Input(PdmTerm.Of(x));
         return null;
     }
 
@@ -339,6 +341,8 @@ public static class PdmTriggers
             var r = m.ResOf(e.Owner!);
             var ok = e.Owner switch
             {
+                // not the CAN input a counter, the retry ... made for an input of another board: that one is picked as IN1-24
+                CanInput c when PdmLinks.RoleOfSlot(m.View, q, q.Device.CanInputs.IndexOf(c)) != null => false,
                 CanInput or Condition => r != null && m.ClaimOf(r).Kind is PdmClaimKind.Hand or PdmClaimKind.Value,
                 VirtualInput => r != null && m.ClaimOf(r).Kind == PdmClaimKind.Value,   // editor2b: a level as a signal
                 AnalogInput => true,
@@ -363,7 +367,7 @@ public static class PdmTriggers
             {
                 null => e.GetName() is "Battery Voltage" or "Temperature" || e.GetName().StartsWith("Table "),
                 AnalogInput => e.PropertyName is "Millivolts" or "Pos",
-                CanInput c => e.PropertyName == "Value" && m.ResOf(c) is { } r && m.ClaimOf(r).Kind is PdmClaimKind.Hand or PdmClaimKind.Value,
+                CanInput c => e.PropertyName == "Value" && PdmLinks.RoleOfSlot(m.View, q, q.Device.CanInputs.IndexOf(c)) == null && !PdmValues.IsKeypadShape(m.View, c) && m.ResOf(c) is { } r && m.ClaimOf(r).Kind is PdmClaimKind.Hand or PdmClaimKind.Value,
                 MathBlock or Counter => true,
                 _ => false
             };
