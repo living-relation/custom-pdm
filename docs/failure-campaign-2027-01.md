@@ -128,6 +128,7 @@ failing test first. No outline, hole, plug or look changed.
 | One disturbance in the current measurement (ADC overrun) ended it for good: overloads were no longer seen | the driver stops and nothing started it again | seen within 10 ms, started again, one warning in the PC tool; a converter that is really dead keeps the board off | `s6` M1, M2 |
 | A PC crash or a full disk while saving the project left half a file, and the old one was gone | the file was written over in place | written beside the old file, then put in its place | `ProjectFileDamageTests` |
 | A damaged project file (a block lost, a number gone) opened anyway: later blocks moved up by one, or writing it to the boards ended in an error; "Save" could go over a file that never opened | nothing checked a file after reading it | refused as a whole in plain words, the open project stays | `ProjectFileDamageTests` (8 kinds of damage; 600 random ones tried) |
+| One lost character on the USB cable, or a PC that was busy for 10 ms, showed battery 0 V and every output off for a moment | a cut-off line was read as a message of eight zeros | a line that is not whole is dropped, the next one counts | `SlcanDamageTests` (6 kinds of damage) |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 

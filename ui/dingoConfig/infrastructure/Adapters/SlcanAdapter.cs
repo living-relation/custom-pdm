@@ -354,11 +354,20 @@ public class SlcanAdapter : ICommsAdapter, domain.CustomPdm.IPdmSimLink // custo
     private static int HexCharToInt(char c) =>
         c <= '9' ? c - '0' : (c & 0x1F) + 9;
 
+    // custom-pdm: t + 3 ID digits + length + its data digits, and nothing else but a 4-digit time stamp (SLCAN "Z1").
+    // Our board's own USB always sends all 16 data digits, also for a shorter message (firmware/comms/usb.cpp).
+    private static bool WholeFrame(string raw)
+    {
+        var digits = raw.Length - 5 - (raw[4] - '0') * 2;
+        return raw[4] is >= '0' and <= '8' && (digits is 0 or 4 || raw.Length == 21) && raw.AsSpan(1).IndexOfAnyExcept("0123456789ABCDEFabcdef") < 0;
+    }
+
     private void ProcessFrame(string raw)
     {
         if (raw.Length > 0 && raw[0] == domain.CustomPdm.PdmSim.Mark) { SimLine?.Invoke(raw); return; } // custom-pdm: simulator bridge line
         if (raw.Length < 5) return; //'t' msg is always at least 5 bytes long (t + ID ID ID + DLC)
         if (raw[0] != 't') return; // Skip non-message frames (acknowledgments, status, etc.)
+        if (!WholeFrame(raw)) return; // custom-pdm: a line with lost characters was read as eight zeros (0 V, all outputs off)
 
         try
         {
