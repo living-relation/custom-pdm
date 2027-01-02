@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 65d8d82
-Updated: 2027-01-01 -- claude (failure thread): both designs run to failure; 4 firmware faults fixed, 2 board weak spots wait for Dan (U2); drawings H.02 / D.02 still wait for Dan
+Last_Verified_SHA: 338b43d
+Updated: 2027-01-02 -- claude (failure thread): both board weak spots fixed (Dan U2 a), order files remade for all four boards; drawings H.02 / D.02 still wait for Dan
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
@@ -10,7 +10,7 @@ Updated: 2027-01-01 -- claude (failure thread): both designs run to failure; 4 f
 
 ## Active Blocker
 - Status: BLOCKED
-- Detail: both enclosure drawings (3-board H.02 on rev H, one-board D.02 on rev D; parts list bottom to top, bent leaders, plain boards) wait for Dan's approval; every older model rev is do-not-build. The order files work as they are; U2 would make the boards safer
+- Detail: both enclosure drawings (3-board H.02 on rev H, one-board D.02 on rev D; parts list bottom to top, bent leaders, plain boards) wait for Dan's approval; every older model rev is do-not-build. The order files of 2027-01-02 hold the crack-safe capacitors and the input-board diode (U2 a)
 
 ## Next Single Step
 - [NEXT] Dan approves or marks up drawings H.02 / D.02 (filed in the models folder 2026-12-27, hash-checked; copies in the shared project files, enclosure/); on yes stamp the next issue (release README files)
@@ -18,6 +18,6 @@ Updated: 2027-01-01 -- claude (failure thread): both designs run to failure; 4 f
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: ADR-2027-01-01-failure-limits, ADR-2027-01-01-settings-reread, ADR-2026-12-28-z1-leftovers
+- Latest_ADR: ADR-2027-01-01-board-change-u2, ADR-2027-01-01-failure-limits, ADR-2027-01-01-settings-reread
 - Last_Cleanup: 2026-12-24 @ 68b9fde
 - Question_Counter: N9
