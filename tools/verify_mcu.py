@@ -202,8 +202,8 @@ def pin_audit(cache):
         badadc = []
         for i, nm in enumerate(names):
             ch = seq.get(i + 1, "?")
-            if ch in ("SENSOR", "VREFINT"):
-                if nm not in ("TempSensor", "VRefInt"):
+            if ch in ("SENSOR", "VBAT", "VREFINT"):      # inside the chip: on the F446 the temperature sensor is IN18 (shared with VBAT; IN16
+                if (nm, ch) not in (("TempSensor", "VBAT"), ("VRefInt", "VREFINT")):   # = F405 / F407), ST stm32f4xx_hal_adc_ex.h
                     badadc.append(f"slot {i} {nm} = {ch}")
                 continue
             pins = [p for p, s in sig.items() if f"ADC1_{ch}" in s]

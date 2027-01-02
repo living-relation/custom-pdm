@@ -103,8 +103,8 @@ Sleep: Every PROFET IN / DEN / DSEL Line Low, LEDs Off, MCP9808 Alert Off And In
 Wake-up: DEN High Again, MCP9808 Back To Continuous, No Stale Pre-sleep Reading Used
     Wake Up Restores Den And The Sensor Without A Stale Reading
 
-MCP9808 Read Failures: Critical Held, Fault Message After 4 In A Row, Recovers When Reads Return
-    Sensor Read Failures Keep Critical And Send A Fault Message
+MCP9808 Read Failures: After 4 In A Row A Fault Message And The Chip Temperature Takes Over, Back When Reads Return
+    Sensor Read Failures Switch To The Chip Temperature And Send A Fault Message
 
 Wake-up Set: Default No Input On Every Board, A Valid Mask Written Over CAN Is Taken (EXTI Wake Itself Not Emulated)
     Wake Mask Defaults To None And A Valid Mask Is Taken

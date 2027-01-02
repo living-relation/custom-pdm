@@ -479,19 +479,18 @@ class pdm_bench:
         s._check(mcp == ('False', 'True', 'False', 1) and not fatal, f'sensor shutdown / alert / locked / shutdown writes {mcp} (no power-on reset in between); fatal {fatal}')
         s._check(temps and set(temps) <= {0, 415} and 415 in temps, f'board temperature x10 in msg 0 after the wake-up (0 = no reading yet; 330 would be the stale pre-sleep value): {temps}')
 
-    def sensor_read_failures_keep_critical_and_send_a_fault_message(s):
+    def sensor_read_failures_switch_to_the_chip_temperature_and_send_a_fault_message(s):
         s._a1_test_limits()                     # A1 restarted since the thermal tests (ID change test): factory again
         s._set_cmd([1, 2, 4]); s._run(400); before = s._a1_on()
-        s._temp('A1', 80.0); s._run(600); crit = (s._a1_on(), s._status('A1', (0,)).dev_state())
-        s._mcp('A1', 'Nak true'); s._temp('A1', 40.0); s._run(2000)          # the sensor would read 40 C if it answered
-        st = s._status('A1', (0,)); held = (s._a1_on(), st.dev_state(), st.board_temp_x10()); msg = s._info('A1')
-        s._mcp('A1', 'Nak false'); t = 0
-        while s._a1_on() != before and t < 1000: s._run(STEP); t += STEP
-        on_back = s._a1_on(); s._run(200)       # status frame 0 (100 ms period) carries the new state
-        back = (on_back, s._status('A1', (0,)).dev_state()); s._set_cmd([]); s._temp('A1', 30.0); s._run(400)
-        s._check(before == [1, 2, 4] and crit == ([], 2), f'A1 on {before}; at 80 C {crit}')
-        s._check(held == ([], 2, 800) and msg[:3] == ('E', 14, 4), f'2 s of NAKs while it cools to 40 C: outputs / state / msg 0 temp {held}; last message {msg} (E, TempSensor = 14, 4 in a row, I2C flags)')
-        s._check(back == ([1, 2, 4], 0) and t <= 600, f'reads back: {back} after {t} ms')
+        s._temp('A1', 79.0, 84.0); s._run(600); warm = s._a1_on()                            # the chip temperature alone does not count
+        s._mcp('A1', 'Nak true'); s._run(600); first = s._a1_on(); s._run(1400)
+        st = s._status('A1', (0,)); hot = (s._a1_on(), st.dev_state()); t_hot = st.board_temp_x10(); msg = s._info('A1')
+        s._temp('A1', die_c=30.0); s._run(600); cool = s._a1_on()
+        s._mcp('A1', 'Nak false'); s._temp('A1', 40.0); s._run(600); st = s._status('A1', (0,)); back = (s._a1_on(), st.dev_state(), st.board_temp_x10())
+        s._set_cmd([]); s._temp('A1', 30.0); s._run(400)
+        s._check(before == [1, 2, 4] == warm == first, f'A1 on {before}; board 79 C / chip 84 C {warm}; 0.6 s of NAKs {first}')
+        s._check(hot == ([], 2) and abs(t_hot - s.ps.die_temp_can(84.0)) <= 4 and msg[:3] == ('E', 14, 4), f'2 s of NAKs, chip at 84 C: outputs / state {hot}, msg 0 temp {t_hot}; last message {msg} (E, TempSensor = 14, 4 in a row, I2C flags)')
+        s._check(cool == [1, 2, 4] and back == ([1, 2, 4], 0, 400), f'chip cools to 30 C: {cool}; sensor answers again: {back}')
 
     # ------------------------------------------------------------------ wake-up set (Dan B2): param 0x7F00 sub 5
     # Only the config side runs here: Renode does not emulate STOP mode, so which pins wake the MCU is checked in
@@ -573,14 +572,15 @@ class pdm_bench:
         ed = [(int(a) / 1000.0, int(c)) for a, c in (e.split(':') for e in txt.split(';') if ':' in e)]
         p = s._periods(ed); first = next((a for a, per, hi in p if a > 30 and abs(per - 5.0) <= 0.05), None)
         step = (round(first - 30, 2) if first else None, sorted(set(round(per, 2) for a, per, hi in p)))
-        # stock fixed 10 Hz on this 16-bit timer (found, not fixed): ARR = 99999 keeps its low 16 bits, CCR 50000 above it
-        s._write1(b, TACH, 0, 0); s._write1(b, 0x1000 + o, 13, 10); s._run(300); stock10 = (len(s._probe(k, o, 400)), s._pin(k, pin))
+        # fixed 10 Hz does not fit this 16-bit timer (stock: always on); the custom boards run it at 16 Hz (functions/pwm.cpp)
+        s._write1(b, TACH, 0, 0); s._write1(b, 0x1000 + o, 13, 10); s._run(300); slow = s._periods(s._probe(k, o, 400))
         for sub, v in [(13, 100), (8, 0), (1, old_in if old_in is not None else 0)]: s._write1(b, 0x1000 + o, sub, v)
         s._write1(b, 0x1300 + slot, 0, 0); s._ecu(f'RemovePeriodic {rid:#x}'); s._run(200); s._x('emulation SetGlobalQuantum "0.0001"')
-        logger.info(f'tach (Hz, duty %, period spread us) {got}; RPM 0 (edges, pin) {stopped}; step {step}; stock fixed 10 Hz (edges, pin) {stock10}', also_console=True)
+        logger.info(f'tach (Hz, duty %, period spread us) {got}; RPM 0 (edges, pin) {stopped}; step {step}; fixed 10 Hz runs at (ms) {[round(per, 1) for a, per, hi in slow]}', also_console=True)
         s._check(ok, 'parameter writes (CAN input, output PWM, tach block 0x7C00) not all acknowledged')
         s._check(all(got[x][0] is not None and abs(got[x][0] - x / 30.0) <= x / 30.0 * 0.003 and abs(got[x][1] - 50) <= 1.0 and got[x][2] <= 40 for x in got),
                  f'(Hz, duty %, spread us) at 600 / 3000 / 6000 RPM, want 20 / 100 / 200 Hz within 0.3 %, 50 +-1 %, spread <= 40 us (5 us probe, 10 us quantum): {got}')
+        s._check(len(slow) >= 4 and all(abs(per - 62.5) <= 0.1 for a, per, hi in slow), f'fixed 10 Hz runs at 16 Hz (62.5 ms): {slow}')
         s._check(all(x == (0, False) for x in stopped), f'RPM 0 five times: (edges, pin high) {stopped}')
         s._check(step[0] is not None and step[0] <= 23 and all(abs(x - 10) <= 0.03 or abs(x - 5) <= 0.03 for x in step[1]),
                  f'step 3000 -> 6000 RPM: first 5 ms period {step[0]} ms after the new value (budget 23 ms), periods seen {step[1]}')
