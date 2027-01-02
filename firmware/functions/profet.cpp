@@ -16,6 +16,8 @@ void Profet::Update(bool bOutEnabled)
         fOutput = 0;
 #if PRO_FEATURES
         bOverLimit = false; // custom-pdm (P1 / P2)
+        fOvercurrent = 0; // stock leaves both as they were: a warning lamp on them stayed on
+        fFault = 0;
         UpdateUndercurrent();
 #endif
         return;
@@ -38,8 +40,25 @@ void Profet::Update(bool bOutEnabled)
     MeasureCurrent();
 
     // Sum follower current into primary's reported current
+#if PRO_FEATURES
+    const float fOwn = fCurrent;
+#endif
     if (pFollower != nullptr && pFollower->eState != ProfetState::Fault)
         fCurrent += pFollower->fCurrent;
+
+#if PRO_FEATURES
+    // custom-pdm: a pair shares its limit. When one wire comes off, the other chip alone may carry two thirds of it (1.33 times
+    // its rating, under what the board stands); above that the pair is over its limit. A normal uneven share (60 / 40) never is.
+    float fTrip = fCurrent;
+    if (pFollower != nullptr)
+    {
+        const float fMost = fOwn > pFollower->fCurrent ? fOwn : pFollower->fCurrent;
+        if (fMost * 1.5f > fTrip)
+            fTrip = fMost * 1.5f;
+    }
+#else
+    const float &fTrip = fCurrent;
+#endif
 
     // Check for fault (device overcurrent/overtemp/short)
     // Raw ADC current reading will be very high
@@ -98,12 +117,12 @@ void Profet::Update(bool bOutEnabled)
 
 #if PRO_FEATURES
         // custom-pdm (P1): the trip-time clock runs only while above the current limit after the inrush window
-        if (!(fCurrent > pConfig->fCurrentLimit) || bInRushActive)
+        if (!(fTrip > pConfig->fCurrentLimit) || bInRushActive)
             bOverLimit = false;
 #endif
 
         // Overcurrent
-        if (fCurrent > pConfig->fCurrentLimit && !bInRushActive
+        if (fTrip > pConfig->fCurrentLimit && !bInRushActive
 #if PRO_FEATURES
             && TripTimeExpired() // custom-pdm (P1)
 #endif
@@ -285,7 +304,11 @@ void Profet::FollowerUpdate()
             // Align follower timer phase to primary on first enable so both switches
             // transition simultaneously. Both timers share the same APB clock so
             // there is no ongoing drift — only the initial phase offset needs fixing.
-            if (eLastState != ProfetState::On)
+            if (eLastState != ProfetState::On
+#if PRO_FEATURES
+                || !(m_pwmDriver->enabled & (1U << static_cast<uint8_t>(m_pwmChannel))) // custom-pdm: PWM set while the pair is on
+#endif
+               )
                 m_pwmDriver->tim->CNT = pPrimary->m_pwmDriver->tim->CNT;
             pwm.On();
         }
@@ -334,7 +357,14 @@ void Profet::SelectDsel()
 
 void Profet::MeasureCurrent()
 {
-    if (pwm.IsEnabled() && eState == ProfetState::On)
+#if PRO_FEATURES
+    // custom-pdm: the second output of a pair runs the first one's PWM with its own PWM setting off. Read at any moment, its
+    // current was 0 in every pause, so a pair over its limit under PWM was never cut
+    const bool bPwm = pwm.IsEnabled() || (pPrimary != nullptr && pPrimary->IsPwmEnabled() && m_pwmDriver->state == PWM_READY);
+#else
+    const bool bPwm = pwm.IsEnabled();
+#endif
+    if (bPwm && eState == ProfetState::On)
     {
         // Assign to local vars to prevent CNT rolling over and slipping past check
         // Example:

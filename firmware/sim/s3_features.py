@@ -766,6 +766,9 @@ check('P2 on CAN: msg 3 carries one open-load bit per output, only that output\'
 check('P2 on CAN: the stock flasher bit (byte 6 bits 0-3) and the thermal flags (byte 7 bits 0-2) beside the flags are unchanged',
       m.m[3][6] == 1 and m.m[3][7] == 0 and [m.out_state(o) for o in range(8)] == [1] * 8, (m.m[3].hex()))
 check('F12 (P2 on CAN): no CAN overruns / time-outs, no fatal error', r.ok_bus())
+r = Rig(); v = r.v; output(r, 0, v.TRUE, limit=5.0, inrush=10.0, reset_mode=0, trip_ms=50); output(r, 7, v.fault(0)); amps(r, 0, 9.0); r.run(600); lamp = [r.pin(7)]
+r.W(0x1000, 0, 0); r.run(50); lamp.append(r.pin(7)); amps(r, 0, 2.0); r.W(0x1000, 0, 1); r.run(50); lamp += [r.pin(7), r.pin(0)]
+check('an output in Fault that is switched off in the settings: a warning lamp on its fault goes out too; switched on again it works', lamp == [1, 0, 0, 1], lamp)
 # PWM outputs read their current only in a window of each pulse, and keep the last reading outside it.
 stuck = []
 for f_, d_ in ((100, 20), (100, 80), (400, 10), (400, 50)):
@@ -801,16 +804,25 @@ r = Rig(); v = r.v; switch(r, 0)
 output(r, 0, v.can(0), limit=12.0, inrush=20.0); output(r, 1, v.FALSE, limit=12.0, inrush=20.0, primary=0)   # OUT2 follows OUT1
 amps(r, 0, 4.0); amps(r, 1, 4.0); r.run(100); off_ = (r.pin(0), r.pin(1))
 r.sw(0, 1); r.run(100); on_ = (r.pin(0), r.pin(1)); total = r.b.L.sim_out_current(0)
-# PWM is set while the pair is on: the follower's timer is aligned only when it switches on (functions/profet.cpp
-# FollowerUpdate copies CNT on its off -> on edge), so record that phase, then switch off and on again
+# PWM set while the pair is on (stock aligned the follower's timer only at its off -> on edge), then off and on again
 pwm(r, 0, duty=40, freq=100); r.run(100); smp = r.sample([0, 1], 50, step=0.05)
-e0, e1 = edges(smp, 0), edges(smp, 1); info['pairing_pwm_set_while_on_phase_ms'] = round(e1[0][0] - e0[0][0], 2) if e0 and e1 else None
+e0, e1 = edges(smp, 0), edges(smp, 1); live_ = round(e1[0][0] - e0[0][0], 2) if e0 and e1 else None
 r.sw(0, 0); r.run(50); r.sw(0, 1); r.run(100)
 smp = r.sample([0, 1], 50, step=0.05); pd = (duty_freq(smp, 0), duty_freq(smp, 1))
 e0, e1 = edges(smp, 0), edges(smp, 1); in_step = len(e0) == len(e1) > 4 and all(l0 == l1 and abs(t0 - t1) <= 0.11 for (t0, l0), (t1, l1) in zip(e0, e1))
 r.sw(0, 0); r.run(100); off2 = (r.pin(0), r.pin(1))
 check('pairing: OUT2 (primary = OUT1) switches with OUT1, both pins together; OUT1 reports the sum of both currents (4 + 4 A); PWM 40 % on both, edges within 0.1 ms',
       off_ == (0, 0) and on_ == (1, 1) and 7.4 <= total <= 8.6 and pd[0] == pd[1] and abs(pd[0][0] - 40) <= 1.5 and in_step and off2 == (0, 0), (on_, total, pd, edges(smp, 0)[:3], edges(smp, 1)[:3]))
+check('pairing: PWM switched on while the pair is on: both pins in step at once (out of step each chip would carry the whole current)', live_ is not None and abs(live_) <= 0.11, live_)
+# One wire of a pair comes off: the other chip gets everything, and the limit (two outputs' worth) does not see it. A 7.5 A output
+# reaches the board material's limit at 13.6 A (tools/verify_failure_points.py), a 31 A one at 44.6 A.
+def pair(a0, a1, ms, duty=None):
+    r = Rig(); switch(r, 0); output(r, 0, r.v.can(0), limit=15.0, inrush=40.0, inrush_ms=100, reset_mode=0, trip_ms=50); output(r, 1, r.v.FALSE, limit=15.0, inrush=40.0, primary=0)
+    if duty: pwm(r, 0, duty=duty, freq=100)
+    amps(r, 0, a0); amps(r, 1, a1); r.sw(0, 1); r.run(ms); return r.b.L.sim_out_state(0), r.pin(0), r.pin(1)
+odd = [(x, y, d, got) for x, y, d, want in ((7, 7, None, 1), (8.4, 5.6, None, 1), (14, 0, None, FAULT_), (0, 14, None, FAULT_), (0, 14, 50, FAULT_), (9, 0, None, 1), (8, 8, None, FAULT_), (8, 8, 50, FAULT_), (7, 7, 50, 1))
+       for got in [pair(x, y, 1000, d)] if got != (want, int(want == 1), int(want == 1))]
+check('pairing, limit 15 A: 7 + 7 and 8.4 + 5.6 A run; 14 A through one chip alone (the other wire off) is cut, also under PWM; 9 A through one runs; 8 + 8 A is cut, also under PWM', odd == [], odd)
 check('F13: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F14 analog input as a switch / rotary, digital input frequency + duty
