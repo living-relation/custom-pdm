@@ -59,6 +59,19 @@ public class DbcExportTests(ITestOutputHelper output)
         Assert.Equal(Generated().Single(f => f.FileName == DbcExport.PdmFileName).Text, text);
     }
 
+    // Windows set to decimal commas (most of Europe): "0.1" in a CAN file is 0.1 there too, not 1
+    [Fact]
+    public void ACanFileReadsTheSameOnAPcWithDecimalCommas()
+    {
+        var was = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new("de-DE");
+            ParsedBackWithDingoConfigParserMatchesAppDecode();
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = was; }
+    }
+
     // Every generated file, read back with dingoConfig's own DBC parser, holds exactly the signals the app decodes
     [Fact]
     public void ParsedBackWithDingoConfigParserMatchesAppDecode()
