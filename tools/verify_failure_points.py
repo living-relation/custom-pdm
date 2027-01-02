@@ -49,6 +49,16 @@ def supply():
     return [(n, v) for n, v in pts]
 
 
+def backfeed(t_air=85.0):
+    """Main fuse out (or the feed lug loose) while an output wire gets 12 V from somewhere else: the whole PDM and every load that is
+    on hangs on that one chip's body diode. No logic can stop a diode. Infineon BTS7004-1EPP / BTS7008-2EPA: VDS(DIODE) 0.7 V max at
+    150 C (P_7.5.20.13), RthJA 33.7 / 31.8 K/W on a 2s2p board (P_4.4.0.3)."""
+    out = [(n, (150 - t_air) / rth / 0.7) for n, rth in (("board B output", 33.7), ("board A output", 31.8))]
+    print(f"== 12 V put on an output wire from outside while the main feed is off: most current the chip takes back for good ({t_air:.0f} C air)")
+    for n, i in out: print(f"  {i:5.1f} A  {n}")
+    return out
+
+
 def heat(which, log=print):
     import pcbnew
     import thermal_a as TA
@@ -101,6 +111,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--supply", action="store_true"); ap.add_argument("--heat", choices=["A", "B"]); ap.add_argument("--json")
     a = ap.parse_args(); out, bad = {}, []
     if a.supply or not a.heat:
+        out["backfeed"] = backfeed()          # a limit of use, no part of MUST_V
         out["supply"] = supply(); bad += [n for n, v in out["supply"] if v < MUST_V]
     if a.heat:
         print(f"== Board {a.heat}: current going up, cabin air 60 C, until a part passes its limit (chip 150 C, board 130 C, MCU 105 C, memory 125 C)")

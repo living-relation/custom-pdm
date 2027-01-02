@@ -31,12 +31,26 @@ void CanCyclicTxThread(void *)
     chRegSetThreadName("CAN Cyclic Tx");
 
     CANTxMsg msg;
+#if PRO_FEATURES
+    uint8_t nParamOpRounds = 0;
+#endif
 
     while (1)
     {
         SAFETY_CHECKIN(CanCyclicTx); // custom-pdm (MCU_SAFETY)
 
-        if (!IsParamOpInProgress() && !bTxQuiet && !*pVarMap[stConfig.stDevice.nMuteCanTxInput])
+        bool bParamOp = IsParamOpInProgress();
+#if PRO_FEATURES
+        // custom-pdm: every third round still goes out while the PC tool reads or writes all settings. Stock is silent for up
+        // to 4 s: the other boards then lose their links to this one (1 s) and switch off what its inputs hold on.
+        if (bParamOp && ++nParamOpRounds >= 3)
+        {
+            nParamOpRounds = 0;
+            bParamOp = false;
+        }
+#endif
+
+        if (!bParamOp && !bTxQuiet && !*pVarMap[stConfig.stDevice.nMuteCanTxInput])
         {
             for (uint8_t i = 0; i < NUM_TX_MSGS; i++)
             {

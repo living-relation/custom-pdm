@@ -8,6 +8,7 @@ Board A and board B, real firmware logic (host sim), with the disturbances a car
     C6 settings really damaged: factory settings, as before
  P. settings that must be refused: P1 NaN in every number setting (a NaN current limit never trips), P2 a pair partner
     that is not an output
+ W. the PC cable pulled while it writes all settings: the old settings stay, whatever comes next
  F. random settings, random CAN frames, random wires and shorts: no crash, no watchdog reset, no blocked thread
 
 Ground truth: the board answers with the settings it had (read back over CAN), its FRAM image, its output pins.
@@ -83,6 +84,25 @@ for w in MODELS:
     bad = [v for v in (8, 9, 100, 127, 128, 200, 255, 300) if tool.write(base, 0x1001, 17, v) is not None]
     check(f'{w} P2 a pair partner that is not an output is refused', not bad, bad)
     check(f'{w} P2 every real partner and "none" is still taken', all(tool.write(base, 0x1001, 17, v) is not None for v in (0, 2, 7, 0xFFFFFFFF)))
+
+    # ---------------------------------------------------------------- W: the PC cable pulled while it writes all settings
+    bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO, fram=img); bus.add(tool, b); bus.run_for(1200); pin = m['outputs'][0][0]
+    b.set_load(0, 6.0); bus.run_for(1000); vals, crc = tool.read_all(base); low = [0]; bus.run_for(200)
+    watch = lambda f: low.__setitem__(0, low[0] + (b.level(pin) == 0)); bus.watch.append(watch)
+    def half(n, change):                                     # the start and the first n values of a Write All, then silence
+        tool._send_wait(base, bytes([20, 0, 0, 0, 0, 0, 0, 0]), 20)
+        for i, s, v in vals[:n]:
+            tool.send(base + 1, bytes([21, i & 255, i >> 8, s]) + struct.pack('<I', ps.f32(3.0) if (i, s) == (0x1000, 2) and change else v)); bus.run_for(2)
+    half(len(vals) // 2, True); bus.run_for(5000); now = tool.read_all(base)
+    check(f'{w} W1 cable pulled halfway through Write All: every setting as before, OUT1 never off', now == (vals, crc) and low[0] == 0,
+          f'{sum(x != y for x, y in zip(now[0], vals)) if now else "no answer"} settings differ, OUT1 seen off {low[0]} times')
+    half(len(vals) // 2, True); bus.run_for(50); saved = tool.burn(base); bus.run_for(200)
+    r = boot(w, b.fram(), lambda b: None); check(f'{w} W2 settings saved right after that: the old ones are saved, not the half-written ones', saved and r['limit'] == LIMIT and r['out1'] == 1, tell(r))
+    half(len(vals) // 2, True); tool.write(base, 0x1001, 2, ps.f32(4.0)); now = tool.read_all(base)
+    diff = [(hex(i), s) for (i, s, v), (_, _, v0) in zip(now[0], vals) if v != v0]
+    check(f'{w} W3 one setting changed after a cut-off Write All: only that one changes', diff == [('0x1001', 2)], diff[:5])
+    low[0] = 0; done = tool.write_all(base, vals, crc, batch=1); bus.run_for(1000); now = tool.read_all(base)
+    check(f'{w} W4 a whole Write All after that is taken, and a load that stays on never blinks', done and now == (vals, crc) and low[0] == 0, f'taken {done}, OUT1 seen off {low[0]} times')
 
     # ---------------------------------------------------------------- F: fuzz
     rounds = opt('--fuzz', 60); bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(m, w, SO); bus.add(tool, b); bus.run_for(1200)

@@ -1,4 +1,4 @@
-# Running both boards to failure (2027-01-01)
+# Running both boards to failure (2027-01-01 and -02)
 
 Dan's request: "continue tdd testing and simulation on both pdu board versions. Run exhaustive simulations to failure to find real board
 design problems". It covers the 3 boards (A1, A2, B), the one-board and the input boards. No board has been built.
@@ -6,7 +6,8 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 
 ## Short answer
 
-- **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1).
+- **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
+  **6 more**, fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -83,14 +84,44 @@ Cabin air 60 C, fans on. Limits: chip 150 C, board material 130 C, control chip 
 - **24 V jump start** stays inside every limit. Tightest: with all ten inputs of one board at 12 V, the 3.3 V supply reaches 4.0 V at 23 V if the
   board draws only 40 mA, at 25.5 V with 45 mA. Turn switches off before a 24 V jump start.
 - **A running 24 V truck** (about 28 V) is at the output chips' maximum, and the inputs and the surge diode are past comfortable. Do not.
+- **Power coming back in through an output wire:** with the main fuse out and 12 V on an output wire from somewhere else, that one chip feeds
+  the whole PDM through a diode nothing can switch off. It stands about 2.8 A for good. Wiring rule: no output wire may also get 12 V from
+  another source.
 - The one-board has the same circuits, parts and copper per section; its box heat is within 2.3 K (`docs/one-board-plan.md`).
 
 ## 4. Assumed, not known
 
 Surge diode cooling 15 K/W; lid air 90 C; clamp and supply draw of a real chip; steady current (no car load does that for hours at the limit). Two
-faults at once, vibration, water and radio noise are not covered.
+faults at once: section 6. Vibration, water and radio noise are not covered.
 
 ## 5. All runs of this campaign
 
 s0 90 of 90, s1 92 of 92, s3 117 of 117, s4 10 of 10, s5 34 of 34 and 31 of 31, s6 24 of 24, emulated-chip bench 39 of 39, PC tool 492 of 492 (one
 timing test re-run alone: it was slow while heat models ran beside it). Stock firmware unchanged, byte for byte.
+
+## 6. Second round, night of 2027-01-02
+
+Dan: "Don't stop to prompt me. Use your picks on questions and continue threads working until morning". Every fault below was shown by a
+failing test first. No outline, hole, plug or look changed.
+
+### Found and fixed
+
+| What could happen | Cause | Fix | Test |
+|---|---|---|---|
+| A counter button with "hold to reset" stopped counting for good after the first slow press | the hold time ran from the last count, not from the press (also in the upstream firmware) | timed from the press | `s3` (3 checks), `s7_rollover.py` |
+| Below freezing the board temperature on the screen and on CAN stayed at 0.0 C | a negative number put straight into an unsigned field is 0 on the real chip; a PC wraps it, so the simulator hid it | sent and read as a signed number, in the PC tool and the CAN files too | emulated chip at -10 and -25 C, `s0` |
+| A number with a decimal factor (12.6 V) read one step low (12.5) on the screen and for the ECU | cut off instead of rounded | rounded, limits held | `s3`, `s0` |
+| A blown turn-signal bulb was never reported | the "draws nothing" timer needs 500 ms, a flash lasts 350 ms, and each flash started it again | time adds up over the flashes; the warning stays on between them | `s3` (3 checks) |
+| Board B's interrupts could need 1,164 bytes of a 1,024-byte stack: silent memory damage, rare | default stack size of the operating system | 2,048 bytes; the sensor thread got room too | `firmware/tools_custom/stack_check.py` |
+| The battery reading could be 0.8 V low at 13.8 V, 1.2 V at 16 V | the small 3.3 V protection diode on that line leaks | the 5.1 V type of the same diode (agent's pick, both designs; order files remade) | `verify_tolerance.py`, limit 0.5 V: now 0.41 V |
+
+The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
+
+### Tried, and held
+
+| Run | Result |
+|---|---|
+| The board clock running over its end (49.7 days awake), 0.7 to 8 s after power-up, through the whole feature, system, car-day and failure suites | 30 of 30 runs pass |
+| Everything on at once on the emulated chip: every function block, 8 outputs at 400 Hz, 1,000 CAN frames a second in, 800 out | processor 37 % busy, control loop 3.1 ms (2.5 ms idle) |
+| Dead short on one output, 72 cases of battery, feed wire and short place (`tools/verify_supply_dip.py`) | 70 pass; +12 V peak 31 V. With a cold weak battery on a thin feed a short on a 31 A output restarts all boards: outputs off, and again while the switch stays on |
+| Two faults at once | see below |

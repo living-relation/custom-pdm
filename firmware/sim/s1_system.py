@@ -101,6 +101,20 @@ kb.set_input(2, '12v'); t_sw = bus.now
 while 5 not in pins_on() and bus.now < t_sw + 2_000_000: bus.run_for(1)
 lat_x = (bus.now - t_sw) / 1000
 check('cross-board rule: an input on board B switches output 5 on board A1', pins_on() == [5], pins_on())
+# Service with the car running: the PC tool reads, then writes, every setting of board B. The switch on B still holds output 5 on A1.
+b_age = []; b_last = [bus.now]
+def b_heard(f):
+    if f.id == BASE['B'] + 2 + ps.STATUS_MSG: b_age.append((f.t - b_last[0]) / 1000); b_last[0] = f.t
+bus.watch.append(b_heard)
+def through(what, run):
+    off = []; b_age.clear(); b_last[0] = bus.now; hook = lambda f: off.append(round((bus.now - t_0) / 1000)) if 5 not in pins_on() else None
+    bus.watch.append(hook); t_0 = bus.now; r_ = run(); took = round((bus.now - t_0) / 1000); bus.run_for(300); bus.watch.remove(hook)
+    check(f'{what} of board B with the car running: done, and output 5 on A1 (rule from an input on B) stays on', bool(r_) and not off,
+          f'took {took} ms, longest silence of B {max(b_age):.0f} ms, output 5 off from {off[0] if off else None} ms')
+    return r_
+all_b = through('Read All', lambda: tool.read_all(BASE['B']))
+through('Write All (2 ms a setting, as the PC tool sends it)', lambda: tool.write_all(BASE['B'], *all_b, batch=1, gap_ms=2))
+bus.watch.remove(b_heard)
 kb.set_input(2, 'gnd'); bus.run_for(400)
 check('cross-board rule releases again', pins_on() == [], pins_on())
 bus.run_for(30); cmd[9] = 1; t_sw = None; base_n = bus.count

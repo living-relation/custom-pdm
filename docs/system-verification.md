@@ -100,7 +100,7 @@ NRST has no capacitor (both boards, stock). Clocks: VCO 288 MHz, SYSCLK 144, USB
 1 Mbit/s: 18 tq, sample point 88.9 %, SJW 1, oscillator tolerance +-2778 ppm vs about +-110 ppm crystal, bus up to
 about 40 m: PASS. Watchdog: none (stock): WARN -> built (fwsafety): IWDG 1.00 / 1.47 / 2.77 s at LSI 47 / 32 / 17 kHz, refreshed only when all five essential threads ran (longest gap 251 ms host sim, 362 ms Renode), RTC-refreshed in sleep. FRAM: written only on a config save: PASS.
 Sleep: 3.3 mA (25 C) / 11.2 mA (85 C) for the whole PDM (battery dividers, op-amps; the 5 V module draws 32 uA, the TSR drew 1 mA x 3; hw5v): WARN.
-CPU load: not measurable without a cycle model: bench.
+CPU load: 37 % busy, control loop 3.1 ms with everything on (Renode bench, 2027-01-02; 1.5 clock cycles per instruction assumed).
 
 ## 5. CAN system (S4: 10 of 10)
 

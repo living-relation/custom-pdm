@@ -126,6 +126,12 @@
 - 2027-01-02 [BKLG] enclosure models: the input board gained one small diode (D10, 1.1 mm high, beside the cable plug J1; no outline, hole or plug change). Take the new board STEP in at the next model change; no drawing needs a new issue for it. -- claude, 2027-01-02
 - 2027-01-02 [BKLG] adds to the 2026-12-25 full-rebuild line: build_board_a.ps1 / build_board_b.ps1 have one more last stage (`tools/cap_safe.py`), run in the cloud on the finished boards only; the input board and the one-board were rebuilt in full. -- claude, 2027-01-02
 
+- [closed 2027-01-02] hwfix 2026-11-20 line "D1 battery-sense clamp is still PDZ3.3B": PDZ5.1B on A, B and the one-board; the battery reading is at most 0.41 V off (was 1.17 V), `verify_tolerance.py` fails over 0.5 V (ADR-2027-01-02-overnight-fixes). -- claude, 2027-01-02
+- [closed 2027-01-02] 2026-11-23 line "Flaky test: WriteAllSpeedTests": the tests measure the middle gap, not the total time; they pass with three other jobs running. -- claude, 2027-01-02
+- [closed 2027-01-02] `tools/one_board_fab.py` with any argument rewrote the order files: it prints its usage and stops on anything but `--kicad-cli <path>`. -- claude, 2027-01-02
+- [closed 2027-01-02] 2026-12-27 line "a blown turn-signal bulb is never flagged": time below the minimum adds up over the flashes in the firmware, so the 500 ms preset works for flashing lamps too; proven with a 350 ms flasher in `s3`. -- claude, 2027-01-02
+- 2027-01-02 [BKLG] `docs/lean-build-bom.csv` (cost snapshot of 2026-11-30) still counts three PDZ3.3B; they are PDZ5.1B now, a part already on that list. Take it in when that table is next remade. -- claude, 2027-01-02
+
 ## Open questions
 
 None.
