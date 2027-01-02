@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **66 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **67 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -174,6 +174,7 @@ failing test first. No outline, hole, plug or look changed.
 | A level on one board vanished from the page when an output on another board was changed | The page compared variable numbers of different boards | Each board is compared with its own | RandomEditsTests |
 | A keypad key that blinks and then turns to another colour (its output tripped): the blinking went on, mixed into the new colour | Only the colour was replaced, not the blinking | A colour that takes the place of another is plain, unless it blinks itself | s3 F14 (keys); all Blink key counts and LED places checked too |
 | A PWM input set to inverted: 5 % read as 5 %, but 0 % as 100 % | Inverted was used for a steady wire, not for a running signal | Inverted both ways: 5 % reads 95 % | s3 F14 (signal stops, comes back, slow, inverted) |
+| A project file opened and written to the boards: every keypad key and dial was wiped (switched off, no colour, no signal), on all three boards | The page showed the file's keys, and sent those of an empty keypad | What is sent are the file's keys | RandomSettingsFileTests: all 7,950 settings at random values, through a file and over the bus |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
