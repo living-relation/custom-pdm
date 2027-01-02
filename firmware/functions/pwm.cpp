@@ -98,17 +98,24 @@ void Pwm::UpdateFrequency()
     bFreqOff = false;
 #endif
 
+#if PWM_FREQ_INPUT
+    // custom-pdm: a 16-bit timer at 1 MHz cannot count a period under 16 Hz (stock: the output then stays fully on)
+    const uint16_t nFreq = (pConfig->nFreq > 0 && pConfig->nFreq < PWM_FREQ_MIN_HZ) ? PWM_FREQ_MIN_HZ : pConfig->nFreq;
+#else
+    const uint16_t nFreq = pConfig->nFreq;
+#endif
+
     // Frequency within range and
     // (Frequency setting has changed or
     // PWM driver frequency != Frequency setting)
-    if (((pConfig->nFreq <= 400) && (pConfig->nFreq > 0)) &&
-        ((pConfig->nFreq != nLastFreq) ||
-        (m_pwm->period != (m_pwmCfg->frequency / pConfig->nFreq))))
+    if (((nFreq <= 400) && (nFreq > 0)) &&
+        ((nFreq != nLastFreq) ||
+        (m_pwm->period != (m_pwmCfg->frequency / nFreq))))
     {
-        pwmChangePeriod(m_pwm, m_pwmCfg->frequency / pConfig->nFreq);
+        pwmChangePeriod(m_pwm, m_pwmCfg->frequency / nFreq);
     }
 
-    nLastFreq = pConfig->nFreq;
+    nLastFreq = nFreq;
 }
 
 #if PWM_FREQ_INPUT

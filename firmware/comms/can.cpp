@@ -379,6 +379,9 @@ void UpdateCanFilters()
                 if (!kp.bEnabled || KeypadBus(kp) != nBus)
                     continue;
 
+                #if PRO_FEATURES
+                Add(kp.nNodeId + KEYPAD_BOOT_ID, false); // custom-pdm: boot-up message, see Keypad::CheckMsg
+                #endif
                 // Both brands send button state on the CANopen TPDO1 ID
                 Add(kp.nNodeId + static_cast<uint16_t>(BlinkMarineMessageId::ButtonState), false);
 

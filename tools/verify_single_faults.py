@@ -272,14 +272,21 @@ def pairs(key, tmp, n, limit=None):
     todo = todo[::max(1, len(todo) // limit)] if limit else todo; rows = sweep(key, tmp, todo, n); groups = {}
     for f, j in rows:
         for cl, t in j:
-            if cl in BAD: groups.setdefault((cl, pair_why(c, f, cl) or "NEW, NOT UNDERSTOOD"), []).append((" + ".join(" ".join(x).strip() for x in f), t))
+            if cl in BAD: groups.setdefault((cl, pair_why(c, f, cl, t) or "NEW, NOT UNDERSTOOD"), []).append((" + ".join(" ".join(x).strip() for x in f), t))
     print(f"== {key}: {len(hidden)} hidden faults, {len(todo)} pairs x 4 cases"); new = 0
     for (cl, w), x in sorted(groups.items()):
         names = sorted({n for n, _ in x}); new += len(names) * w.startswith("NEW"); print(f"  {len(names):5d} {cl}, {w}: " + "; ".join(f"{n} -> {t}" for n, t in sorted(x)[:None if w.startswith("NEW") else 3]))
     return new
 
 
-def pair_why(c, f, cl):
+def pair_why(c, f, cl, t):
+    """Why two faults together are accepted (docs/failure-campaign-2027-01.md section 6), else None = new."""
+    m = re.match(r"chip pin \S+ ([\d.]+) V \(max ([\d.]+)\)", t)
+    if cl != "DAMAGE" or not m: return None
+    if float(m[2]) < 5.2 and float(m[1]) < 5.6:                   # chip supply (max - 4.0) under 1.2 V: it does not run, all outputs are off
+        return "the board is dead already (no 3.3 V) and an input pin sits about 1 V over its unpowered limit, 2 mA at most"
+    if any(k == "open" and w.split(">")[-1][0] == "D" and c.parts.get(w, ("",))[0] in ("5.1V", "3.3V", "BAT54S") for k, w in f):
+        return "a protection diode is off the board and the very fault it guards against comes too"
     return None
 
 

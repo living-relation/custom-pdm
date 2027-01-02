@@ -162,12 +162,14 @@ check('logic on output pins, all 8 input combinations: AND, OR, NOR, NAND (NOT i
 value(r, 8, 0)
 ops = [EQ, NE, GT, LT, GE, LE, BAND, BNAND]; args = [50, 50, 50, 50, 50, 50, 4, 4]
 for k, (op, arg) in enumerate(zip(ops, args)): cond(r, k, v.canval(8), op, arg)
-table = {}
+table = {}; shown = {}
 for x in (49, 50, 51, 4, 3):
-    r.val16(0, x); r.run(40); table[x] = [int(bool(r.var(v.cond(k)))) for k in range(8)]
-    if x == 4: info['cond_bitand_raw_at_4'] = r.var(v.cond(6))   # firmware quirk: the masked value (4), not 1; true either way
+    r.val16(0, x); r.rx.clear(); r.run(240); table[x] = [int(bool(r.var(v.cond(k)))) for k in range(8)]
+    shown[x] = [[f for f in r.rx if f.id == r.base + 2 + 6][-1].data[4] >> k & 1 for k in range(8)]           # msg 6 bytes 4-7: one bit per condition (boards/custompdm_a/msg.cpp)
+    if x == 4: and4 = r.var(v.cond(6))
 exp = {49: [0, 1, 0, 1, 0, 1, 0, 1], 50: [1, 0, 0, 0, 1, 1, 0, 1], 51: [0, 1, 1, 0, 1, 0, 0, 1], 4: [0, 1, 0, 1, 0, 1, 1, 0], 3: [0, 1, 0, 1, 0, 1, 0, 1]}
 check('conditions on a CAN number: =, !=, >, <, >=, <= at 49 / 50 / 51, bit test (AND / NAND 0x04) at 4 / 3 (true = non-zero)', table == exp, table)
+check('conditions: the screen and CAN show the same as the logic uses, and a true bit test is 1 (stock: the masked number, 4, shown as off)', shown == table and and4 == 1, (shown[4], table[4], and4))
 check('F1: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F2 toggle, set / reset latch, hysteresis, edges
@@ -435,6 +437,23 @@ r.sw(WASH, 1); m.turns = 0; m.run(800); pump = r.pin(2); r.sw(WASH, 0); m.run(50
 check('wash: washer pump on with the switch, wiper runs and gives 3 more wipes after release, then parks (vendor "wash wipe cycles")',
       pump == 1 and m.turns in (3, 4) and r.pin(0) == 0 and (m.pos % 1) < 0.10, (pump, m.turns, round(m.pos % 1, 3)))
 info['wash_turns'] = m.turns
+# The other two ways to drive it: one speed number (position knob), and an on switch plus that number. Map: 0 park, 1 and 2 pauses, 3 slow, 4 fast.
+value(r, 5, 0); r.W(0x1900, 0, 0)
+for sub, val in [(1, 1), (2, 0), (3, 0), (4, 0), (6, v.canval(5)), (12, 0), (13, 3), (14, 4), (15, 1), (16, 2), (20, 1500), (21, 600), (0, 1)]: r.W(0x1900, sub, val)
+output(r, 2, v.wiper('wash')); m.run(1500); got = []
+for pos in (3, 4, 3, 0):
+    r.val16(0, pos); m.run(1500); got.append((r.pin(0), r.pin(1)))
+check('wiper speed knob: slow, fast, slow, park', got == [(1, 0), (1, 1), (1, 0), (0, 0)] and (m.pos % 1) < 0.10, got)
+pauses = []
+for pos in (1, 2):
+    r.val16(0, pos); rec = []; m.run(6500, rec); st = [i for i in range(1, len(rec)) if rec[i][0] and not rec[i - 1][0]]; pauses.append([b - a for a, b in zip(st, st[1:])][-1])
+r.val16(0, 0); m.run(2500)
+check('wiper speed knob: two pause positions, a wipe starts every 2.5 s and every 1.6 s; then parks', abs(pauses[0] - 2500) < 200 and abs(pauses[1] - 1600) < 200 and r.pin(0) == 0, pauses)
+def wash(): m.turns = 0; r.sw(WASH, 1); m.run(800); p_ = r.pin(2); r.sw(WASH, 0); m.run(5000); return p_, m.turns, r.pin(0), r.pin(2), round(m.pos % 1, 3)
+w_ = wash(); check('wiper speed knob at park, wash: washer output on with the switch, 3 more wipes after it, parked', w_[0] == 1 and w_[1] in (3, 4) and w_[2:4] == (0, 0) and w_[4] < 0.10, w_)
+r.W(0x1900, 5, v.can(SLOW)); r.W(0x1900, 1, 2); r.val16(0, 3); m.run(500); off_ = r.pin(0); r.sw(SLOW, 1); m.run(1500); on_ = r.pin(0); r.sw(SLOW, 0); m.run(1500)
+check('wiper on switch + speed number: runs only with the switch on, parks after it', (off_, on_, r.pin(0)) == (0, 1, 0) and (m.pos % 1) < 0.10, (off_, on_, r.pin(0)))
+w_ = wash(); check('wiper on switch off, wash: washer output on with the switch, 3 more wipes after it, parked', w_[0] == 1 and w_[1] in (3, 4) and w_[2:4] == (0, 0) and w_[4] < 0.10, w_)
 check('F8: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # ====================================================================== F9 starter interlock / master shutdown, load shedding on battery voltage
@@ -521,6 +540,26 @@ check('keypad button 1 (latching): press toggles OUT1 on then off; the button LE
 r.run(2000); c = r.b.counters(); info['keypad_tx_timeouts_at_enable'] = c['tx_timeouts']
 check('F11: no CAN overruns, no fatal error; no transmit time-out after the keypad start-up burst (one is seen when the keypad is enabled)',
       c['rx_overruns'] == 0 and not r.b.flags()['fatal'] and c['tx_timeouts'] == c_before, c['tx_timeouts'])
+
+# A keypad as its maker ships it (Blink Marine PKP-2600-SI CANopen manual 1.0, factory settings): at power-up it sends its boot-up
+# message (700h + ID, one byte 0) and then says nothing more until a Start message names it; button messages only on a change.
+r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); kp.powered = False; kp.started = False
+def kp_rx(f):
+    if f.id == 0 and f.data[0] == 1 and f.data[1] in (0, NODE): kp.started = True
+kp.on_rx = kp_rx
+def kp_power(on): kp.powered = on; kp.started = False; kp.q.clear(); on and kp.send(0x700 + NODE, bytes([0]))
+def kp_set(b): kp.started and kp.send(0x180 + NODE, bytes([b & 255, b >> 8, 0, 0, 0, 0, 0, 0]))
+for sub, val in [(1, NODE), (4, 6), (0, 1)]: r.W(0x3000, sub, val)
+for n_, mode in ((0, LATCHING), (1, MOMENTARY)):
+    for sub, val in [(1, mode), (0, 1)]: r.W(0x3100 + n_, sub, val)
+    output(r, n_, v.kp_btn(0, n_))
+def press(b): kp_set(b); r.run(60); a_ = (r.pin(0), r.pin(1)); kp_set(0); r.run(60); return a_, (r.pin(0), r.pin(1))
+r.W(0x0000, 3, 1)                                                                   # CAN ID filter on: the boot-up message must pass it
+r.run(3000); kp_power(True); r.run(300); got = press(1)
+check('keypad that gets its power 3 s after the board: it is started and its buttons work', got == ((1, 0), (1, 0)), got)
+kp_set(2); r.run(60); on_ = (r.pin(0), r.pin(1)); kp_power(False); r.run(500); kp_power(True); r.run(300); back = (r.pin(0), r.pin(1)); got = press(2)
+check('keypad loses power for 0.5 s with button 2 held (momentary) and button 1 on (latching): back at once, button 2 is let go, button 1 stays on, buttons work',
+      on_ == (1, 1) and back == (1, 0) and got == ((1, 1), (1, 0)), (on_, back, got))
 
 # ====================================================================== F12 output protection
 print('--- F12 output protection')
@@ -893,12 +932,12 @@ output(r, 0, v.TRUE); pwm(r, 0, duty=50, freq=100); output(r, 2, v.FALSE, primar
 if present:
     tach(r, 0, 2); r.val16(0, 4500); r.run(100); w = wave(r, [0, 2], 200); pair = (hz(w[0]), hz(w[1]))
 check('tach on a paired output (OUT3 follows OUT1): both pins 150 Hz at 4500 RPM, 50 %', pair is not None and all(x[0] is not None and near(x[0], 150, 0.2) and abs(x[1] - 50) <= 0.5 for x in pair), pair)
-# found while testing (stock dingoFW, not changed): a fixed PWM frequency below 16 Hz on a 16-bit timer is wrong.
-# ARR keeps the low 16 bits of 1 MHz / f - 1 (RM0390 TIM3/4/9-14 are 16-bit); TIM5 (OUT3 on board A) is 32-bit.
-# At 10 Hz: ARR = 99999 -> 34463 (29 Hz) and CCR 50000 is above it, so OUT2 (TIM4) stays on with no pulses.
+# A fixed PWM frequency below 16 Hz (a settings file, or the Advanced screen: the field takes 0-400). Most timers are 16-bit
+# (RM0390: TIM3/4/9-14), 10 Hz at 1 MHz needs 99999 counts: stock keeps the low 16 bits and a 50 % output just stays on.
 r = Rig(); v = r.v
-for o in (1, 2): output(r, o, v.TRUE); pwm(r, o, duty=50, freq=10)
-r.run(300); w = wave(r, [1, 2], 600); info['stock_fixed_10hz_out2_tim4_16bit_vs_out3_tim5_32bit'] = (hz(w[0]), r.pin(1), hz(w[1]))
+for o in (1, 2): output(r, o, v.TRUE); pwm(r, o, duty=50, freq=10)                       # OUT2 on TIM4 (16-bit), OUT3 on TIM5 (32-bit)
+r.run(300); w = wave(r, [1, 2], 600); low_ = [hz(x) for x in w]
+check('a fixed PWM frequency of 10 Hz runs at the lowest the timers can do, 16 Hz, at the right 50 % (stock: fully on)', all(x[0] is not None and near(x[0], 16, 0.2) and abs(x[1] - 50) <= 0.5 for x in low_), low_)
 
 # MCU safety (core/safety.h): the independent watchdog runs in every rig above; none of these features may trip it
 wr, gap, nb = ps.watchdog_summary(); info['longest_refresh_gap_ms'] = gap

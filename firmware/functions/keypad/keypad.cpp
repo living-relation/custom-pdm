@@ -30,7 +30,11 @@ static void KeypadThread(void *arg)
 
             if (!keypads[k].bStartMsgSent) {
                 CANTxFrame startMsg = keypads[k].GetStartMsg();
+                #if PRO_FEATURES
+                if (startMsg.DLC != 0) // custom-pdm: the start message has CAN ID 0 (CANopen NMT), so the check below never let it out
+                #else
                 if (CanId(startMsg) != 0) 
+                #endif
                     PostTxFrame(&startMsg, KeypadBus(*keypads[k].pConfig));
                 keypads[k].bStartMsgSent = true;
                 chThdSleepMilliseconds(KEYPAD_TX_MSG_SPLIT);
@@ -109,6 +113,19 @@ bool Keypad::CheckMsg(CANRxFrame frame, uint8_t nBus)
 {
     if (!pConfig->bEnabled || !fnCheckMsg || KeypadBus(*pConfig) != nBus)
         return false;
+    #if PRO_FEATURES
+    // custom-pdm: boot-up message (CANopen, 700h + node ID, one byte 0). The keypad just got its power, later than this board or
+    // again, and as shipped it stays silent until it is started: the thread sends the start message again. Whatever was held
+    // down is let go (buttons are sent on a change only, so the release would be lost); latched buttons keep their state.
+    if (!CanIsExt(frame) && CanId(frame) == KEYPAD_BOOT_ID + pConfig->nNodeId && frame.DLC == 1 && frame.data8[0] == 0)
+    {
+        for (uint8_t i = 0; i < nNumButtons; i++)
+            fButtonVal[i] = button[i].UpdateState(false);
+        nLastRxTime = SYS_TIME;
+        bStartMsgSent = false;
+        return true;
+    }
+    #endif
     return fnCheckMsg(this, frame);
 }
 
