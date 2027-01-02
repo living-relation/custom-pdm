@@ -1022,6 +1022,23 @@ r.W(0x0000, 8, v.can(0)); r.run(200); awake = not r.b.flags()['asleep']
 r.run(3200); r.sw(0, 1); r.run(300)
 check('force-sleep input (0x0000 sub 8 = a CAN bit, e.g. ignition off from the ECU): board stays awake while 0, sleeps once it is 1', awake and r.b.flags()['asleep'], r.b.flags())
 
+# Auto sleep (0x0000 sub 2): 30 s after the last of: an output on, a CAN frame, a USB cable. Each of the three alone keeps it awake.
+def auto(before, hold, after=lambda r: None):
+    """Seconds from the end of `hold` (run for 40 s) until the board sleeps; None = it fell asleep during it, 99 = never (in 45 s)"""
+    r = Rig(); r.W(0x0000, 2, 1); before(r); r.ecu.timers.clear(); r.ecu.q.clear(); r.run(20)
+    for _ in range(40):
+        hold(r); r.run(1000)
+        if r.b.flags()['asleep']: return None
+    after(r); t0 = r.bus.now
+    while not r.b.flags()['asleep'] and r.bus.now < t0 + 45_000_000: r.run(100)
+    return round((r.bus.now - t0) / 1e6, 1) if r.b.flags()['asleep'] else 99
+def lamp(r): switch(r, 0); output(r, 0, r.v.can(0), limit=5.0, inrush=10.0, inrush_ms=100, reset_mode=0); amps(r, 0, 2.0); r.sw(0, 1); r.run(200)
+def mains(r): r.W(0x1300, 0, 0); output(r, 0, r.v.TRUE, limit=5.0, inrush=10.0, inrush_ms=100, reset_mode=0); amps(r, 0, 2.0); r.run(200)
+a = {'an output on': auto(mains, lambda r: None, lambda r: r.b.L.sim_set_usb(0) or r.W(0x1000, 1, 0)), 'CAN frames': auto(lambda r: None, lambda r: r.ecu.q.append(ps.Frame(0x7A, bytes(8), src='ecu'))), 'a USB cable': auto(lambda r: r.b.L.sim_set_usb(1), lambda r: None, lambda r: r.b.L.sim_set_usb(0))}
+check('auto sleep: an output that is on, CAN frames or a USB cable each keep the board awake by themselves; it sleeps 30 s after the last of them', all(x is not None and 28.9 <= x <= 31 for x in a.values()), a)
+def blown(r): mains(r); amps(r, 0, 9.0); r.run(1000); assert r.b.L.sim_out_state(0) == FAULT_; r.W(0x1000, 1, 0)
+check('auto sleep: an output that tripped for good is off: it does not keep the board awake (it would empty the car battery)', (t_ := auto(blown, lambda r: None)) is None, t_)
+
 # The wrong thing chosen there ("always on", or a switch the wrong way round) and saved: the board fell asleep in the instant it started, each time, also
 # with a USB cable in it, and could never be set right again. Now it stays up 3 s after a start, silent but for answers to the PC tool, longer
 # while that talks to it, and as long as a USB cable is in.

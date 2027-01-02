@@ -75,6 +75,12 @@ bool CheckEnterSleep()
     nNumOutputsOn = 0;
     for (int i = 0; i < NUM_OUTPUTS; i++)
     {
+#if PRO_FEATURES
+        // custom-pdm: an output that tripped for good is off. Stock counted it as on: one blown lamp kept the board awake with the
+        // car parked, until the battery was flat. The wake-up is a start, so the output gets its next try then
+        if (GetOutputState(i) == ProfetState::Fault)
+            continue;
+#endif
         if (GetOutputState(i) != ProfetState::Off)
             nNumOutputsOn++;
     }
