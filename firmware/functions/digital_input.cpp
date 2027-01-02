@@ -51,6 +51,10 @@ void Digital_Input::UpdatePwm()
     if (s.periods > 0)
     {
         fDuty = PwmMeter::Duty(s);
+        #if PRO_FEATURES // custom-pdm: inverted counts for the steady level above, and did not here: 5 % read 5, 0 % read 100
+        if (pConfig->bInvert)
+            fDuty = 100.0f - fDuty;
+        #endif
         fFreq = PwmMeter::Freq(s, STM32_HCLK);
     }
     fVal = 1;

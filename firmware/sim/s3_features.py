@@ -963,6 +963,14 @@ for _ in range(25):
     r.b.set_input(1, '12v'); r.run(5); r.b.set_input(1, 'gnd'); r.run(15)
 dd, ff = r.var(v.di_duty(1)), r.var(v.di_freq(1))
 check('digital input PWM measurement: 50 Hz, 25 % signal on IN_2 reads about 50 Hz and 25 %', abs(ff - 50) <= 1 and abs(dd - 25) <= 1.5, (round(dd, 1), round(ff, 1)))
+def sent(hi, lo, n):
+    for _ in range(n): r.b.set_input(1, '12v'); r.run(hi); r.b.set_input(1, 'gnd'); r.run(lo)
+def meas(): return v_(v.di(1)), round(v_(v.di_duty(1)), 1), round(v_(v.di_freq(1)), 1)
+v_ = r.var; got = {}; r.run(200); got['wire goes to ground'] = (meas(), (0, 0, 0))
+r.b.set_input(1, '12v'); r.run(1000); got['stays high'] = (meas(), (0, 100, 0)); r.b.set_input(1, 'gnd'); r.run(5000)
+sent(200, 300, 4); got['2 Hz, 40 %, after 5 s of nothing'] = (meas(), (1, 40, 2)); r.run(1700); got['gone, 2 s'] = (meas(), (0, 0, 0))
+r.W(0x1201, 2, 1); r.run(50); sent(5, 15, 10); got['inverted, 50 Hz'] = (meas(), (1, 75, 50)); r.run(200); got['inverted, to ground'] = (meas(), (0, 100, 0)); r.W(0x1201, 2, 0)
+check('digital input PWM: a signal that stops reads 0 Hz and 0 or 100 %, one that comes back reads right again, also slow and inverted', all(abs(a - b) <= 1.5 for g, w in got.values() for a, b in zip(g, w)), got)
 check('F14: no CAN overruns / time-outs, no fatal error', r.ok_bus())
 
 # Settings of an input changed while the switch on it stands still (2027-01-02): the value must be right at once, not after the switch moves.
