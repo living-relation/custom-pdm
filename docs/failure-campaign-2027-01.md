@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **29 more**, fixed the same way (section 6).
+  **43 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -137,6 +137,20 @@ failing test first. No outline, hole, plug or look changed.
 | CAN output, big-endian number: the message could be one byte too short (its last bits cut off) or too long | the length was worked out as for little-endian | worked out per byte order | `s8` CAN outputs |
 | CAN input: a message shorter than the setting expects gave a number made of an earlier message's bytes | the chip leaves the missing bytes as they were; the simulator filled in zeros, so no test saw it | such a message does not count for that input; its time-out goes on | `s8` CAN inputs |
 | Bit-mask test on a number above 65,535 looked at the lowest 16 bits only | 16-bit conversion | 32 bits; below 0 no bit is set | `s8` conditions |
+| Wiper wash while the wiper was already on: the washer pump never ran | the washer output was only switched by the "wiper off" path | the washer follows the wash in every wiper position | `s3` F8 |
+| Wiper switched off in its pause could leave the blade beside the park position | the motor coasts past the park switch; nothing looked again | the park switch is watched after the stop, and the motor goes on until it is parked | `s3` F8 with a motor that coasts |
+| The one-wipe button did nothing with a real motor | the program saw "parked" before the blade had moved | it waits until the blade has left park | `s3` F8 |
+| A broken park switch ran the wiper motor for ever | no time limit | stops after 10 s | `s3` F8 |
+| Wiper block switched off in the settings in mid-wash left the washer running | the output was not cleared | cleared | `s3` F8 |
+| Keypad with two dials: the dials never moved anything | the count was read from the wrong place, and never passed on | read as in the maker's manual; counts start again when the keypad restarts | `s3` F11 |
+| Keypad with two dials: a brightness message drove the rings of lamps around the dials | that message number means something else on this model | the rings have their own message | `s3` F11 |
+| The lamp of a keypad key stayed lit after the key was switched off in the settings | the lamp kept its last colour | goes out (Grayhill too) | `s3` F11 |
+| **A setting could lock you out for good**: force-sleep on "always on" (or a reversed switch) put the board to sleep the moment it started, even with the PC plugged in | sleep was tested before anything else | the board stays up 3 s after a start and after the last word from the PC tool, and as long as USB is connected; the PC tool warns about such a setting | `s3` F15, `WarningTests` |
+| An input changed in the settings (reversed, switched off, latching to momentary) did nothing until the switch moved | worked out only when the switch changed | worked out at once | `s3`, `s8` |
+| A CAN input or keypad key switched off in the settings while on: its output stayed on for good | the last value was kept | 0 | `s3`, `s8` |
+| One lost character on the USB cable, towards the board: the line was run as another message and could change another setting | the line length was not checked | only whole lines count | `s9_usb_line.py` |
+| Messages with long (29-bit) numbers showed up on the PC as another, short number | the number was cut to 11 bits | shown in full | `s9_usb_line.py` |
+| A CAN "please send" message (it has no data) was read with the data of the message before it, and could change a setting | nothing looked at the message kind | ignored | `s9_usb_line.py` |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now.
 
@@ -150,3 +164,6 @@ The simulator build also had a fault of its own: when one file did not compile i
 | The PC cable pulled in the middle of writing all settings | the old settings stay, the load never blinks, the next write works |
 | Two faults at once: a hidden first fault (nothing on the screen tells of it) plus any second one, 140,329 pairs on boards A and B, 4 cases each (`verify_single_faults.py --pairs`) | no output turns on by itself, nothing burns. 123 pairs put a chip pin over its limit: 117 on a board without power, by 1 V at 2 mA or less; 6 need a protection diode missing (D1, D9, D10) and a second fault on the same line |
 | Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
+| Every logic block (conditions, timers, flashers, counters, switches, pairs, PWM, CAN inputs and outputs) against a second version written from the description, random settings and random inputs (`s8_blocks.py`) | 42 of 42 after the fixes above |
+| Every status message read with the published CAN file and compared with the board's own numbers; the two lamps on the board; one block alone | no fault |
+| The one-board's small-signal circuit next to boards A, A and B (181, 181 and 247 parts) | the same part for part, so the two-fault result above holds for it too |
