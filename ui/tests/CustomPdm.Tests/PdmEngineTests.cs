@@ -97,6 +97,26 @@ public class PdmEngineTests
     }
 
     [Fact]
+    public void ARetryThatIsNoneIsReported()
+    {
+        var v = NewPdm();
+        var o = Dev(v, "B").Outputs[1];
+        string[] Said() => Of(v, PdmProblemKind.RetryTooFast).ToArray();
+        (o.Enabled, o.ResetMode, o.ResetTime, o.InrushTime) = (true, ResetMode.None, 0, 300);
+        Assert.Empty(Said());
+        o.ResetMode = ResetMode.Count;
+        Assert.StartsWith("Output 18 (B OUT2) tries again 0 ms after a trip", Assert.Single(Said()));
+        (o.ResetMode, o.ResetTime) = (ResetMode.Endless, 200);
+        Assert.Contains("an overload runs on for more than half of the time", Assert.Single(Said()));
+        o.ResetMode = ResetMode.Count;
+        Assert.Empty(Said());                                     // it ends after its tries
+        (o.ResetMode, o.ResetTime) = (ResetMode.Endless, 300);
+        Assert.Empty(Said());
+        (o.Enabled, o.ResetTime) = (false, 0);
+        Assert.Empty(Said());
+    }
+
+    [Fact]
     public void AResourceUsedByTwoOwnersIsReported()
     {
         var v = TwoOnOneTrigger();

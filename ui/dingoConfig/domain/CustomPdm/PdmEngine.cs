@@ -56,7 +56,7 @@ public enum PdmClaimKind { Free, Reserved, Link, Shared, Trigger, Hand, Value }
 // Outputs = the outputs of a function of several outputs (editor2: turn signals, wiper), e.g. ",9,11,"
 public record PdmClaim(PdmClaimKind Kind, string Text, int Output = 0, string? Outputs = null);
 
-public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade }
+public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade, RetryTooFast }
 
 public record PdmProblem(PdmProblemKind Kind, string Text);
 
@@ -467,9 +467,21 @@ public sealed class PdmModel
         return null;
     }
 
+    // A retry that is none (BTS7008-2EPA P_8.6.1.6: after a short the chip needs up to 100 ms off before it tries again), or one that leaves
+    // an overload running: each try has its inrush time again
+    private static string? RetryTooFast(Output o) =>
+        o.ResetMode == ResetMode.None ? null
+        : o.ResetTime < 100 ? $"tries again {o.ResetTime} ms after a trip, but after a short the output chip needs 100 ms off before it can. Set 100 ms or more."
+        : o.ResetMode == ResetMode.Endless && o.ResetTime < o.InrushTime ? $"tries again without end, {o.ResetTime} ms after each trip, and may draw its inrush current for {o.InrushTime} ms each time: an overload runs on for more than half of the time. Make the retry time longer than the inrush time, or limit the tries."
+        : null;
+
     private void FindProblems()
     {
         var v = View;
+        foreach (var o in v.Outputs.Where(o => o.Output.Enabled))
+            if (RetryTooFast(o.Output) is { } fast)
+                P(PdmProblemKind.RetryTooFast, $"Output {o.Number} ({o.Board} OUT{o.BoardOutput}) {fast}");
+
         // output driven twice: a paired output (it follows its primary) that also has its own trigger
         foreach (var o in v.Outputs)
             if (PairNotMade(o) is { } why)
