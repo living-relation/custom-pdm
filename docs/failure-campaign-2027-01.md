@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **108 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **111 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -220,6 +220,9 @@ failing test first. No outline, hole, plug or look changed.
 | PC tool: a keypad's 2.5 V analog input was shown as 250 V, and every even backlight value as dark | the 0.01 V step was left out; one bit of the brightness was read | read as the board sends it | `KeypadDeviceTests.AnAnalogInputOfAKeypadIsShownInVolts`, `BrightnessIsShownAsTheBoardSendsIt` |
 | PC tool: with the 6-key PKP-1600 the board listened to 2 keys only | the wrong model number was written to the board | the 6-key model; all 16 models checked | `KeypadDeviceTests.TheBoardGetsAsManyKeysAndDialsAsTheKeypadHas` |
 | PC tool: changing the maker after picking a keypad model made a keypad without keys | the old model stayed in the form | the model is emptied, and a model of another maker is refused | `KeypadDeviceTests.AModelOfAnotherMakerIsRefused` |
+| A wake-up switch that had 12 V on its wire when the board fell asleep was ignored for the whole sleep, also after it was let go and used again (input with a pull-up) | Every 2 s the sleeping board looks whether the 12 V is gone; it waited so long that its own pull-up looked like the battery, so the input stayed switched off | Looks sooner, and lets the pull-up settle before it listens for the switch | `s10_rules.py` (let go after 12 V, A1 and B) |
+| Play app: one garbled line on the simulator link took the simulated boards away; the app stayed open with "Adapter: Disconnected" | The simulator bridge ended on a line it could not read | A garbled line is skipped; after any other fault the app can connect again | `ui/tests/bridge_check.py` |
+| Play app: after the PC had slept, the simulated boards played back all the missed time at once (20 s of sleep: 5,060 messages in 3 s) | The bridge caught up with the wall clock, however far behind | More than 1 s behind: it goes on from there | `ui/tests/bridge_check.py` |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
@@ -236,7 +239,7 @@ with "all well" for a script that called them, whatever had failed; the printed 
 | Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
 | Every logic block (conditions, timers, flashers, counters, switches, pairs, PWM, CAN inputs and outputs) against a second version written from the description, random settings and random inputs (`s8_blocks.py`) | 42 of 42 after the fixes above |
 | Random settings on all outputs, pairs and PWM, random switches, shorts and heat, every pin edge held against plain safety rules (`s10_rules.py`): off means off, over the limit means cut, healthy means on | holds after the three fixes it led to |
-| All checks at the end of this night | s0 97, s1 94, s3 181, s4 10, s5 34 + 31, s6 76, s8 42, s9 5, s10 22, emulated chip 41, PC tool 623: all pass. Memory checker clean, stacks fit, original firmware unchanged byte for byte |
+| All checks at the end of this night | s0 97, s1 94, s3 181, s4 10, s5 34 + 31, s6 76, s8 42, s9 5, s10 24, emulated chip 41, PC tool 623: all pass. Memory checker clean, stacks fit, original firmware unchanged byte for byte |
 | Random rules for every output made with the PDM page's own code and changed again, written to three simulated boards, 25 random switch positions each (`RandomPdmLiveSimTests`, 33 sets) | every output does what its rule says, whichever board the switch is on; a second PC reads the same rules |
 | Every status message read with the published CAN file and compared with the board's own numbers; the two lamps on the board; one block alone | no fault |
 | The board software broken on purpose: 432 single small changes in 12 files, all simulator suites run on each | 261 noticed. The rest were looked at one by one: the real gaps (keypad models, filter with all inputs, inverted PWM input) got a test, and two of those found a fault; the others change nothing that can be seen (limits nothing can reach, an output switched off twice, one step later) |
