@@ -4,7 +4,14 @@
 void UpdateButtonLedBlinkMarine(KeypadButton* btn)
 {
     if (!btn->pConfig->bEnabled)
+    #if PRO_FEATURES // custom-pdm: a key switched off in the settings kept its LED on
+    {
+        btn->eLedOnColor = btn->eLedBlinkColor = BlinkMarineButtonColor::Off;
         return;
+    }
+    #else
+        return;
+    #endif
 
     BlinkMarineButtonColor eColor = BlinkMarineButtonColor::Off;
     BlinkMarineButtonColor eBlinkColor = BlinkMarineButtonColor::Off;

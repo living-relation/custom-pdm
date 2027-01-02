@@ -613,6 +613,37 @@ kp_set(2); r.run(60); on_ = (r.pin(0), r.pin(1)); kp_power(False); r.run(500); k
 check('keypad loses power for 0.5 s with button 2 held (momentary) and button 1 on (latching): back at once, button 2 is let go, button 1 stays on, buttons work',
       on_ == (1, 1) and back == (1, 0) and got == ((1, 1), (1, 0)), (on_, back, got))
 
+# The keypad with two dials, by its maker's manual (Blink Marine PKP-3500-SI-MT CANopen user manual rev 1.0, 11-17): dial message 280h / 380h + ID:
+# byte 0 direction and ticks since the last one, bytes 1-2 the count, byte 3 the top count (8 as shipped), sent on a change; 400h + ID = the two LED
+# rings (16 bits each); analog inputs 480h + ID, 500 = 5 V. Keys and LEDs as on the others.
+r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); last = {}; kp.on_rx = lambda f: last.__setitem__(f.id, bytes(f.data)); D0 = v.kp0 + 20
+for sub, val in [(1, NODE), (4, 8), (0, 1)]: r.W(0x3000, sub, val)
+for d_, off_ in ((0, 0), (1, 4)):
+    for sub, val in [(3, off_), (0, 1)]: r.W(0x3200 + d_, sub, val)
+r.W(0x0000, 3, 1)
+def dial(d_, n, top=8, step=1): kp.send((0x280 if d_ == 0 else 0x380) + NODE, bytes([step & 127 | (128 if step < 0 else 0)]) + struct.pack('<H', n) + bytes([top, 0, 0, 0, 0])); r.run(400)
+got = []
+for d_, n, top in ((0, 1, 8), (0, 5, 8), (1, 8, 8), (1, 300, 0), (0, 4, 8)): dial(d_, n, top); got.append((r.var(D0), r.var(D0 + 1)))
+check('keypad dials: the count of each dial reaches the board\'s logic', got == [(1, 0), (5, 0), (5, 8), (5, 300), (4, 300)], got)
+dial(1, 2); ring = last.get(0x400 + NODE, b'')
+check('keypad dials: the LED ring of each dial shows its count (half of 16, a quarter of 16 from LED 5 on); no brightness number in that message', ring == bytes([0xFF, 0, 0xF0, 0, 0, 0, 0, 0]), ring.hex())
+kp.send(0x480 + NODE, struct.pack('<4H', 500, 200, 0, 100)); r.run(50); got = [round(r.var(D0 + 2 + i), 2) for i in range(4)]
+check('keypad analog inputs: volts', got == [5.0, 2.0, 0.0, 1.0], got)
+kp.send(0x700 + NODE, bytes([0])); r.run(50); got = (r.var(D0), r.var(D0 + 1)); check('keypad with dials restarts: its counts start at 0 again, here too', got == (0, 0), got)
+# key 2 lights red while "always on"; key switched off in the settings: its LED goes out. Frames that are not the keypad's own: no key.
+for sub, val in [(1, MOMENTARY), (2, 1), (7, v.TRUE), (0, 1)]: r.W(0x3100 + 1, sub, val)
+output(r, 0, v.kp_btn(0, 1)); r.run(400); led = [last[0x200 + NODE][0]]; r.W(0x3100 + 1, 0, 0); r.run(400); led.append(last[0x200 + NODE][0]); r.W(0x3100 + 1, 0, 1)
+check('keypad key switched off in the settings: its LED goes out', led == [2, 0], led)
+r.W(0x0000, 3, 0); got = []
+for fr in (ps.Frame(0x180 + NODE, bytes([2, 0, 0, 0, 0]), ide=1), ps.Frame(0x180 + NODE, b''), ps.Frame(0x180 + NODE, bytes([2, 0, 0, 0, 0]))): kp.q.append(fr); r.run(60); got.append(r.pin(0))
+check('keypad: a 29-bit message with the same number and an empty one press no key; the real one does', got == [0, 0, 1], got)
+# lost-keypad time-out 1 s: a keypad set to send a heartbeat (object 1017h) is there, even with no key pressed; without one a held key is let go
+for sub, val in [(3, 1000), (2, 1)]: r.W(0x3000, sub, val)
+held = []
+for _ in range(25): kp.send(0x700 + NODE, bytes([5])); r.run(100); held.append(r.pin(0))
+r.run(1500)
+check('keypad time-out 1 s: a held key stays on while the keypad sends its heartbeat, and is let go 1 s after the last one', all(held) and r.pin(0) == 0, (sum(held), r.pin(0)))
+
 # ====================================================================== F12 output protection
 print('--- F12 output protection')
 OFF_, ON_, OC_, FAULT_ = range(4)                           # ProfetState

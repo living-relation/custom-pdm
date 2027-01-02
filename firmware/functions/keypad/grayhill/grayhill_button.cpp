@@ -4,7 +4,14 @@
 void UpdateButtonLedGrayhill(KeypadButton* btn)
 {
     if (!btn->pConfig->bEnabled)
+    #if PRO_FEATURES // custom-pdm: a key switched off in the settings kept its LED on
+    {
+        btn->bLed[0] = btn->bLed[1] = btn->bLed[2] = false;
         return;
+    }
+    #else
+        return;
+    #endif
 
     uint8_t nColor = 0; // All LEDs off unless a var is active
 

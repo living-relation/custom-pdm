@@ -117,10 +117,22 @@ bool Keypad::CheckMsg(CANRxFrame frame, uint8_t nBus)
     // custom-pdm: boot-up message (CANopen, 700h + node ID, one byte 0). The keypad just got its power, later than this board or
     // again, and as shipped it stays silent until it is started: the thread sends the start message again. Whatever was held
     // down is let go (buttons are sent on a change only, so the release would be lost); latched buttons keep their state.
-    if (!CanIsExt(frame) && CanId(frame) == KEYPAD_BOOT_ID + pConfig->nNodeId && frame.DLC == 1 && frame.data8[0] == 0)
+    if (CanIsExt(frame) || frame.DLC == 0) // a 29-bit message with the same number, or an empty one, is not the keypad's
+        return false;
+    if (CanId(frame) == KEYPAD_BOOT_ID + pConfig->nNodeId && frame.data8[0] != 0)
+    {
+        nLastRxTime = SYS_TIME; // heartbeat (keys are sent on a change only): it is there
+        return true;
+    }
+    if (CanId(frame) == KEYPAD_BOOT_ID + pConfig->nNodeId && frame.DLC == 1)
     {
         for (uint8_t i = 0; i < nNumButtons; i++)
             fButtonVal[i] = button[i].UpdateState(false);
+        for (uint8_t i = 0; i < KEYPAD_MAX_DIALS; i++)
+        {
+            dial[i].Reset(); // its counts start at 0 again
+            fDialVal[i] = 0;
+        }
         nLastRxTime = SYS_TIME;
         bStartMsgSent = false;
         return true;
