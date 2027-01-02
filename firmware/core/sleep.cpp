@@ -266,8 +266,28 @@ void SleepInputsRtc()
 }
 #endif
 
+#if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+// custom-pdm: the wake inputs that read high now; a held one has battery level on it
+static uint32_t WakeInputLevels()
+{
+    const uint32_t nWake = stConfig.stDevice.bDisableDigInWake ? 0U : stConfig.stDevice.nWakeInputMask;
+    uint32_t nHigh = 0;
+    for (uint8_t i = 0; i < NUM_DIG_INPUTS; i++)
+    {
+        if ((nWake & (1U << i)) && ((nHeldWakeInputs & (1U << i)) || palReadLine(digIn[i].GetLine())))
+            nHigh |= 1U << i;
+    }
+    return nHigh;
+}
+#endif
+
 void EnterSleep()
 {
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    nHeldWakeInputs = 0;
+    const uint32_t nWakeBefore = WakeInputLevels();
+    #endif
+
     // Clear CAN sleep request so we don't immediately re-enter sleep after waking up
     bSleepRequest = false;
 
@@ -345,6 +365,12 @@ void EnterSleep()
     palSetLineMode(LINE_USB_DM, PAL_MODE_INPUT);
     palEnableLineEvent(LINE_USB_DM, PAL_EVENT_MODE_BOTH_EDGES | PAL_STM32_PUPDR_FLOATING);
 
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    // custom-pdm: SleepInputs emptied the 10 nF of each wake input. With the input board's 10k pull-up it is high again 0.13 ms
+    // later: an edge, which ended the sleep the moment it began, each time
+    chThdSleepMilliseconds(2);
+    #endif
+
     // Arming a line can latch an edge from the pin changing mode. Clear those so
     // only a real wake source ends the stop. One arriving from here on is still
     // pending at the WFI and wakes the MCU as it should.
@@ -356,6 +382,13 @@ void EnterSleep()
     NVIC_ClearPendingIRQ(EXTI4_IRQn);
     NVIC_ClearPendingIRQ(EXTI9_5_IRQn);
     NVIC_ClearPendingIRQ(EXTI15_10_IRQn);
+
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    // custom-pdm: a wake input that changed in the 0.12 s since the decision to sleep left no edge behind: the car would stay
+    // dark with the key on. Waking is a reset anyway
+    if (WakeInputLevels() != nWakeBefore)
+        NVIC_SystemReset();
+    #endif
 
     #if MCU_SAFETY
     SafetyEnterStop(); // custom-pdm: STOP with RTC wake-ups that refresh the watchdog (core/safety.h)

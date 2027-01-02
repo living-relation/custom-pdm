@@ -184,7 +184,8 @@ void McuRtcWakeStop() {}
 void McuSystemReset() { restartFlag = 1; haltAt = nowUs; park(); }
 // STOP with the RTC wake-up (mcu_safety.cpp): the RTC (LSI / 16, every wut + 1 counts) refreshes the IWDG; a
 // watchdog timeout shorter than the RTC period resets the MCU in STOP (sim_run_until).
-void McuEnterStopWithWdg(uint32_t wut) { rtcWut = wut; stopWithWdg = 1; asleepFlag = 1; park(); }
+static bool wakePinCharging();                              // an armed pin still charging to high: its edge comes in STOP and ends it
+void McuEnterStopWithWdg(uint32_t wut) { rtcWut = wut; stopWithWdg = 1; asleepFlag = 1; if (wakePinCharging()) wakeEdge = 1; park(); }
 static bool stopRefreshed() { return stopWithWdg && (uint64_t)(rtcWut + 1U) * 16U < wdgTicks(wdgPr, wdgRlr); }
 // MCU reset by the watchdog: every pin back to its reset state. Inputs, so the PROFET INs are low, except the JTAG pins
 // PA13 / PA15 / PB4 with their pull-up: board B OUT7 (PA15) is on for the 3 ms reset (docs/board-faults-2026-12.md)
@@ -263,6 +264,17 @@ static int level(ioline_t l, bool count)
     return 0; // floating input, nothing driving it: undefined on real hardware
 }
 bool palReadLine(ioline_t l) { return level(l, true); }
+static bool wakePinCharging()
+{
+    for (int i = 0; i < 8 * 16; i++)
+    {
+        Pin &p = pins()[i]; const ioline_t l = PAL_LINE(i >> 4, i & 15);
+        if (!p.event || !p.relAt || level(l, false)) continue;
+        const uint64_t was = p.relAt; p.relAt = 0; const bool high = level(l, false); p.relAt = was;
+        if (high) return true;
+    }
+    return false;
+}
 void palSetLineMode(ioline_t l, uint32_t mode)
 {
     Pin &p = pin(l);

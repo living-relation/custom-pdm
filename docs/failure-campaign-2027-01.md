@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **54 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **56 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -162,6 +162,8 @@ failing test first. No outline, hole, plug or look changed.
 | Soft start: a new duty or a dimmer was not followed | After the ramp a fixed duty changed in the settings did nothing until the next switch-on; a dimmer turned up from 1 % during a 0.4 s ramp needed 30 s to get to 80 % | The ramp goes to the duty asked for now, and after it every change is followed | s10_rules R6, and its random settings changed while everything runs |
 | An overload or a dead short on a flashing output was never cut, when the flashes are shorter than the inrush window + the trip time (strobe 80 ms with the factory 100 + 50 ms; turn signal 350 ms with a 400 ms trip time) | Every flash started both times again | The time over the limit also adds up from flash to flash; three times what one switch-on may have = cut. A good lamp or motor with its inrush is never cut by it | s3 F12 |
 | One output that tripped for good kept the board awake with the car parked: auto sleep never came, until the battery is flat | A tripped output counted as an output that is on | It counts as off; the wake-up gives it its next try | s3 F15 |
+| A board with a wake-up switch to ground (10k pull-up on the input board) woke up the moment it fell asleep, each time: the car battery runs down | Falling asleep empties the input's small capacitor for a test; it fills again 0.13 ms later, and that edge counted as the switch. The simulator did not show it | 2 ms wait before the edges count; the simulator now has that edge | s0 wake input checks |
+| A wake-up switch turned on in the 0.12 s in which the board falls asleep was missed: dark car with the key on | Edges only count once it sleeps | It compares the switches with 0.12 s before, and starts again when one changed | s0 wake input checks |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.

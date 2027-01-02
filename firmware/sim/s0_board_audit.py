@@ -213,6 +213,12 @@ def sleep_inputs(model, label):
         bus, tool, b = system(1 << w, {w: wire}, {w: dip}); ok = b.flags()['asleep'] and armed(b) and not b.flags()['wake_edge']
         b.set_input(w, 'gnd' if name.endswith('fitted') else '12v' if dip == 'off' else 'open'); bus.run_for(100)
         check(f'{label} wake input ({name}): armed in sleep, its next change wakes the board', ok and b.flags()['wake_edge'], (ok, b.flags()))
+    got = {}
+    for to in ('12v', 'open'):                                                        # the switch moves in the 0.12 s the board takes to fall asleep: nothing is armed yet
+        for t in (5, 40, 80, 105, 119):
+            bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(model, label, SO); bus.add(b, tool); bus.run_for(1200); tool.write(BASE, ps.TEMP_INDEX, ps.WAKE_SUB, 1 << w); b.set_input(w, 'open' if to == '12v' else '12v'); bus.run_for(100)
+            tool.rxlog.clear(); tool.send(BASE + 1, bytes([ps.CMD['Sleep']]) + b'QUIT' + bytes(3)); bus.run_for(t); b.set_input(w, to); bus.run_for(600); got[to, t] = b.flags()['wake_edge'] or not b.flags()['asleep']
+    check(f'{label} wake input switched on or off while the board is falling asleep: it wakes, the switch is not missed', all(got.values()), got)
     bus, tool, b = system(1 << w, {w: '12v'}); a = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b)); bus.run_for(20_000)
     h = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b))
     check(f'{label} wake input already at battery level when the board falls asleep: held low, asleep for 20 s, never feeds +3V3', a == h == (True, [], False), (a, h))
