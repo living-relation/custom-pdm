@@ -95,6 +95,35 @@ public class PdmTriggersTests
         Assert.Equal(spec, Trig(v, 18).Spec);
     }
 
+    // a slot reads 0 while its board is lost or not heard yet: NOT of it must read 0 too, or the output comes on by itself
+    [Fact]
+    public void NotOfAnotherBoardsInputIsOffWhenThatBoardIsLost()
+    {
+        var v = NewPdm();
+        var b = Dev(v, "B");
+        var single = PdmTriggerSpec.Input(PdmTerm.In(9, true));
+        Assert.Equal("1 CAN input", PdmTriggers.CostText(PdmTriggers.Cost(v, "B", single)));
+        Assert.Null(PdmTriggers.Set(v, 18, single));
+        Assert.Equal((Operator.Equal, 0.0, true), (b.CanInputs[0].Operator, b.CanInputs[0].Operand, b.CanInputs[0].TimeoutEnabled));
+        Assert.Equal(PdmFactoryDefaults.CanInState(b, 0), b.Outputs[1].Input);
+        Assert.Equal("NOT IN9", Words(v, 18));
+        Assert.Equal(single, Trig(v, 18).Spec);
+
+        Assert.Null(PdmTriggers.Set(v, 18, PdmTriggerSpec.Logic(PdmLogicOp.Nor, In15, PdmTerm.In(9), PdmTerm.In(10, true))));
+        Assert.Equal("NOT IN15 AND NOT IN9 AND IN10", Words(v, 18));
+        Assert.Equal((true, false, false), (b.VirtualInputs[0].Not0, b.VirtualInputs[0].Not1, b.VirtualInputs[0].Not2));
+        Assert.Equal(0, PdmLinks.RemoveUnused(v));
+        Assert.Empty(PdmModel.Build(v).Problems.Where(p => p.Kind != PdmProblemKind.MissingRef));
+
+        // a rule saved before this: still read, and said
+        b.VirtualInputs[0].Not1 = true;
+        b.CanInputs[0].Operand = 1;
+        Assert.Equal("NOT IN15 AND NOT IN9 AND IN10", Words(v, 18));
+        Assert.Contains("is on while board A2 is not heard", Assert.Single(PdmModel.Build(v).Problems, p => p.Kind == PdmProblemKind.OnWhenLost).Text);
+        Assert.Null(PdmTriggers.Set(v, 18, Trig(v, 18).Spec!));
+        Assert.DoesNotContain(PdmModel.Build(v).Problems, p => p.Kind == PdmProblemKind.OnWhenLost);
+    }
+
     [Fact]
     public void OtherBoardTermComesInThroughTheLinkMachineryAndIsNotRemovedAsUnused()
     {

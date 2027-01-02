@@ -56,7 +56,7 @@ public enum PdmClaimKind { Free, Reserved, Link, Shared, Trigger, Hand, Value }
 // Outputs = the outputs of a function of several outputs (editor2: turn signals, wiper), e.g. ",9,11,"
 public record PdmClaim(PdmClaimKind Kind, string Text, int Output = 0, string? Outputs = null);
 
-public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade, RetryTooFast, OutOfRange }
+public enum PdmProblemKind { OutputDrivenTwice, TwoOwners, MissingRef, LinkSlotByHand, ReservedTouched, PairNotMade, RetryTooFast, OutOfRange, OnWhenLost }
 
 public record PdmProblem(PdmProblemKind Kind, string Text);
 
@@ -485,6 +485,10 @@ public sealed class PdmModel
             if (RetryTooFast(o.Output) is { } fast)
                 P(PdmProblemKind.RetryTooFast, $"Output {o.Number} ({o.Board} OUT{o.BoardOutput}) {fast}");
 
+        foreach (var t in _triggers.Where(t => t.Editor))
+            if (PdmTriggers.OnWhenLost(this, t) is { } lost)
+                P(PdmProblemKind.OnWhenLost, $"Output {t.Out.Number} ({t.Out.Board} OUT{t.Out.BoardOutput}) is on while board {lost} is not heard (its rule: {t.Words}). Set the rule again and it stays off then.");
+
         // output driven twice: a paired output (it follows its primary) that also has its own trigger
         foreach (var o in v.Outputs)
             if (PairNotMade(o) is { } why)
@@ -514,7 +518,7 @@ public sealed class PdmModel
             else if (x.To is { } to && !Enabled(Fn(to)))
                 P(PdmProblemKind.MissingRef, $"{Cap(x.From.Text)} ({x.Field}) uses {to.Text}, which is not enabled.");
             // a link slot carries an input of another board: that input must be enabled there
-            if (x.To is { Kind: PdmResKind.CanInput } ci && PdmLinks.RoleOfSlot(v, Board(ci.Board), ci.Index) is { Kind: PdmSlotKind.Link } role
+            if (x.To is { Kind: PdmResKind.CanInput } ci && PdmLinks.RoleOfSlot(v, Board(ci.Board), ci.Index) is { Kind: PdmSlotKind.Link or PdmSlotKind.OldOn } role
                 && role.Source.Device.DigitalInputs[role.Bit] is { Enabled: false })
                 P(PdmProblemKind.MissingRef, $"{Cap(x.From.Text)} uses IN{PdmView.DigitalInputNumber(role.Source.Role, role.Bit)} of {role.Source.Role} (through {ci.Text}), which is not enabled.");
         }

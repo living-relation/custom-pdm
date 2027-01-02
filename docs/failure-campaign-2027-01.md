@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **58 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **59 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -166,6 +166,7 @@ failing test first. No outline, hole, plug or look changed.
 | A wake-up switch turned on in the 0.12 s in which the board falls asleep was missed: dark car with the key on | Edges only count once it sleeps | It compares the switches with 0.12 s before, and starts again when one changed | s0 wake input checks |
 | A value the board does not take (an inrush limit of 150 A, say) was accepted on the screen; then writing all settings failed with only a line in the log | The PC tool did not know the boards' limits for a setting | It has the boards' own table now, and names the setting, its value and what the board takes before anything is written | PdmEngineTests, s0 |
 | Auto sleep with the CAN filter on: the board fell asleep while the others talked, and their next message started it again, every 30 s with the key on | The filter hides messages meant for others, so the bus looked quiet | With auto sleep on the board hears everything | s3 F15 |
+| A rule such as NOT IN9 where IN9 is on another board: the output came on by itself when that board was lost, and at every start until its first message | A lost switch reads as off, and the NOT was applied after that | The NOT is now part of reading the message, so a lost board counts as not met, with NOT too. A rule saved earlier is named on the PDM page | RandomPdmLiveSimTests (each board lost, and missing at power-up), PdmTriggersTests |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.
@@ -182,5 +183,6 @@ with "all well" for a script that called them, whatever had failed; the printed 
 | Messages lost between PC and boards, both ways, real firmware | 0.2 and 1 %: read, write and save all end right. 3 %: reading still works, writing may stop with "failed". Never "OK" with a setting that differs |
 | Every logic block (conditions, timers, flashers, counters, switches, pairs, PWM, CAN inputs and outputs) against a second version written from the description, random settings and random inputs (`s8_blocks.py`) | 42 of 42 after the fixes above |
 | Random settings on all outputs, pairs and PWM, random switches, shorts and heat, every pin edge held against plain safety rules (`s10_rules.py`): off means off, over the limit means cut, healthy means on | holds after the three fixes it led to |
+| Random rules for every output made with the PDM page's own code and changed again, written to three simulated boards, 25 random switch positions each (`RandomPdmLiveSimTests`, 33 sets) | every output does what its rule says, whichever board the switch is on; a second PC reads the same rules |
 | Every status message read with the published CAN file and compared with the board's own numbers; the two lamps on the board; one block alone | no fault |
 | The one-board's small-signal circuit next to boards A, A and B (181, 181 and 247 parts) | the same part for part, so the two-fault result above holds for it too |

@@ -44,7 +44,7 @@ public class RandomPdmLiveSimTests(ITestOutputHelper output)
         foreach (var (why, n) in refused) output.WriteLine($"refused {n} x: {why}");
         var m = PdmModel.Build(v);
         Assert.Empty(m.Problems);
-        foreach (var (n, spec) in rules) Assert.Equal(spec, PdmTriggers.Of(m, n).Spec);
+        foreach (var (n, spec) in rules) Assert.Equal(PdmTriggers.Stored(v, v.Outputs.Single(o => o.Number == n).Board, spec), PdmTriggers.Of(m, n).Spec);
         Assert.True(rules.Count(r => r.Value.Kind != PdmTriggerKind.None) > 12, "too few rules to mean anything");
 
         void Run(PdmRig r, PdmOpsService s, PdmOpKind op)
@@ -56,6 +56,7 @@ public class RandomPdmLiveSimTests(ITestOutputHelper output)
         }
         rig.Step(300);                                             // making the rules took real time: hear the boards again
         Run(rig, svc, PdmOpKind.WriteAll);
+        Run(rig, svc, PdmOpKind.Burn);                             // the boards are switched off and on again below
         var pc2 = PdmLiveSimTests.Boot(bus);
         var svc2 = new PdmOpsService(pc2.Mgr) { AutoTick = false };
         Run(pc2, svc2, PdmOpKind.ReadAll);
@@ -63,13 +64,29 @@ public class RandomPdmLiveSimTests(ITestOutputHelper output)
         foreach (var n in rules.Keys) Assert.Equal(PdmTriggers.Of(m, n).Words, PdmTriggers.Of(m2, n).Words);
 
         var on = new bool[25];
-        bool Says(PdmTriggerSpec s)
+        string? cut = null;                                        // the board whose messages do not arrive
+        bool Says(PdmOutputRow o)
         {
-            var t = s.Terms.Select(x => on[x.Input] != x.Not).ToList();
-            return s.Kind != PdmTriggerKind.None && s.Timer != PdmTimerKind.Pulse     // a pulse is over by the time of the look
-                && (s.Kind == PdmTriggerKind.Input ? t[0] : s.Op == PdmLogicOp.And ? t.All(x => x) : t.Any(x => x) != (s.Op == PdmLogicOp.Nor));
+            var s = rules[o.Number];
+            if (s.Kind == PdmTriggerKind.None || s.Timer == PdmTimerKind.Pulse) return false;     // a pulse is over by the time of the look
+            bool Far(PdmTerm t) => v.Inputs.Single(i => i.Number == t.Input && i.Digital != null).Board != o.Board;
+            // a term of a board that is not heard counts as not met, with NOT too: a lost board switches nothing on
+            bool Met(PdmTerm t, bool not) => (v.Inputs.Single(i => i.Number == t.Input && i.Digital != null).Board != cut || !Far(t)) && on[t.Input] != not;
+            if (s.Kind == PdmTriggerKind.Input) return Met(s.Terms[0], s.Terms[0].Not);
+            return s.Op switch
+            {
+                PdmLogicOp.And => s.Terms.All(t => Met(t, t.Not)),
+                PdmLogicOp.Or => s.Terms.Any(t => Met(t, t.Not)),
+                _ => s.Terms.All(t => Met(t, !t.Not))
+            };
         }
         var wrong = new List<string>();
+        void Look(string when)
+        {
+            foreach (var o in v.Outputs.Where(o => rules.ContainsKey(o.Number) && o.Board != cut))
+                if (bus.Pin(o.Board, o.BoardOutput - 1) != Says(o))
+                    wrong.Add($"{when}: output {o.Number} on {o.Board} ({PdmTriggers.Of(m, o.Number).Words}) is {(Says(o) ? "off" : "on")}, inputs on: {string.Join(" ", Enumerable.Range(1, 24).Where(n => on[n]))}");
+        }
         for (var look = 0; look < 25; look++)
         {
             foreach (var i in v.Inputs.Where(i => i.Digital != null && (look == 0 || rnd.Next(4) == 0)))
@@ -78,9 +95,18 @@ public class RandomPdmLiveSimTests(ITestOutputHelper output)
                 bus.Cmd($"IN {i.Board} {i.BoardInput - 1} {(on[i.Number] ? "12v" : "gnd")}");
             }
             bus.Run(900);
-            foreach (var o in v.Outputs.Where(o => rules.ContainsKey(o.Number)))
-                if (bus.Pin(o.Board, o.BoardOutput - 1) != Says(rules[o.Number]))
-                    wrong.Add($"look {look}: output {o.Number} ({PdmTriggers.Of(m, o.Number).Words}) is {(Says(rules[o.Number]) ? "off" : "on")}, inputs on: {string.Join(" ", Enumerable.Range(1, 24).Where(n => on[n]))}");
+            Look($"look {look}");
+        }
+        foreach (var b in new[] { "A1", "A2", "B" })
+        {
+            (cut, var was) = (b, cut);
+            if (was != null) bus.Cmd($"LINK {was} on");
+            bus.Cmd($"LINK {b} off");
+            bus.Run(2000);
+            Look($"{b} lost");
+            bus.Restart("A1", "A2", "B");                          // ... and not there from the start
+            bus.Run(3000);
+            Look($"{b} missing at power-up");
         }
         Assert.True(wrong.Count == 0, $"{wrong.Count} wrong: " + string.Join("\n", wrong.Take(8)));
     }

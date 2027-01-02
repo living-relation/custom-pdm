@@ -43,6 +43,7 @@ namespace domain.CustomPdm;
 // Numbers: Slot / Virt count from 0 (param index); the UI shows them from 1.
 public enum PdmLinkLoss { Off, Hold, On, Condition }
 
+// OldOn: bit Equal 0 with time-out: the old B4 'on' link, or a trigger's NOT of another board's input (MakeTermSlot)
 public enum PdmSlotKind { Link, OldOn, Alive, Seen }
 
 public enum PdmVirtKind { Lost, On, Condition, OldOn }
@@ -512,12 +513,14 @@ public static class PdmLinks
         return PdmEngine.IsRead(d, var, virtualInputs: false);
     }
 
-    // editor1: the 'off' recipe slot (bit of P's msg 37, Equal 1, time-out on) for a trigger term from another board
-    internal static void MakeTermSlot(PdmView v, PdmBoard q, int s, PdmInputRow inRow, string tag)
+    // editor1: the 'off' recipe slot (bit of P's msg 37, Equal 1, time-out on) for a trigger term from another board.
+    // not: Equal 0, for NOT that input. The NOT has to be in the slot: a slot reads 0 once its board is lost or not heard
+    // yet, so a NOT behind it switched the output on then. (The same slot as the old B4 'on' link's, which has its own virtual input.)
+    internal static void MakeTermSlot(PdmView v, PdmBoard q, int s, PdmInputRow inRow, string tag, bool not = false)
     {
         var p = v.Boards.Single(b => b.Role == inRow.Board);
-        SetSlot(q.Device.CanInputs[s], $"{tag}: {inRow.Board} IN{inRow.BoardInput}", p.Device.BaseId + StatusOffset, inRow.BoardInput - 1,
-            Operator.Equal, 1.0, true);
+        SetSlot(q.Device.CanInputs[s], $"{tag}: {(not ? "NOT " : "")}{inRow.Board} IN{inRow.BoardInput}", p.Device.BaseId + StatusOffset, inRow.BoardInput - 1,
+            Operator.Equal, not ? 0.0 : 1.0, true);
     }
 
     // all-or-nothing: the CAN inputs, virtual inputs and outputs of a board as they are now
