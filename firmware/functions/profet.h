@@ -264,7 +264,7 @@ private:
     bool bUnderLimit = false;     // On and below the minimum current at the last check
     uint32_t nUnderTime = 0;      // ms below the minimum, added up over a flasher's on phases
     uint32_t nUnderLast = 0;      // last check below the minimum
-    bool TripTimeExpired();
+    bool TripTimeExpired(bool bFull);
     void UpdateUndercurrent();
 #endif
 };

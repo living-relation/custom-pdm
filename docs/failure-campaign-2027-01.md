@@ -7,7 +7,7 @@ Older checks asked "does it work when all is well?". These ask "what breaks firs
 ## Short answer
 
 - **Software: 4 real faults**, each shown by a test first, all **fixed** in the firmware (section 1). The night of 2027-01-02 found
-  **45 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
+  **46 more** (one of them on the boards: the battery reading), fixed the same way (section 6).
 - **Boards: 2 weak spots, the same in both designs, both fixed on 2027-01-02** with a small board change (Dan, U2 a; section 2).
 - **No single part, contact or ground fault turns an output on by itself** (2,025 faults tried, one at a time).
 - Limits of use are known now (section 3). The one that matters in the garage: **never jump-start from a running 24 V truck** (about 28 V).
@@ -153,6 +153,7 @@ failing test first. No outline, hole, plug or look changed.
 | A CAN "please send" message (it has no data) was read with the data of the message before it, and could change a setting | nothing looked at the message kind | ignored | `s9_usb_line.py` |
 | Three outputs set as one "pair": nobody watched the current of the second one (20 A through it, never cut) | both followed the first output, only the last was added to its sum | two outputs make a pair; a further one does not follow, and the PC tool says so for every pair the board refuses | `s3` F13, `PdmEngineTests` |
 | A CAN message sent on a number that is taken: another board could read its bytes as a command, or two boards sending one number disturb each other. Nothing said so | the PC tool refused this only in its own editor, not for settings made by hand or in a file | the PC tool warns, and its editor refuses a number another board sends | `WarningTests` |
+| With a current limit above what the board can measure (the setting goes to 100 A; 12-15 A on boards A, 41-90 A on B) a short was never cut, only the chip protected itself | the "top of the range" rule was only looked at once the current was over the limit | a reading at the top of its range is over any limit, in a pair too | `s3` F12 |
 
 The simulator build also had a fault of its own: when one file did not compile it used the old one without a word. It stops now. Two of the test programs (`s0`, `s1`) ended
 with "all well" for a script that called them, whatever had failed; the printed counts were right. They now end with an error.

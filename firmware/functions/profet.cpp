@@ -65,6 +65,10 @@ void Profet::Update(bool bOutEnabled)
         if (fMost * 1.5f > fTrip)
             fTrip = fMost * 1.5f;
     }
+    // custom-pdm: a reading at the top of its range is over any limit. The setting goes to 100 A, more than can be measured: with
+    // such a limit a short was never cut
+    const bool bFull = nIS >= PROFET_IS_FULL_SCALE || (pFollower != nullptr && pFollower->nIS >= PROFET_IS_FULL_SCALE);
+    const bool bOver = bFull || fTrip > pConfig->fCurrentLimit;
 #else
     #define fTrip fCurrent // stock code, unchanged
 #endif
@@ -136,16 +140,16 @@ void Profet::Update(bool bOutEnabled)
 
 #if PRO_FEATURES
         // custom-pdm (P1): the trip-time clock runs only while above the current limit after the inrush window
-        if (!(fTrip > pConfig->fCurrentLimit) || bInRushActive)
+        if (!bOver || bInRushActive)
             bOverLimit = false;
 #endif
 
         // Overcurrent
-        if (fTrip > pConfig->fCurrentLimit && !bInRushActive
 #if PRO_FEATURES
-            && TripTimeExpired() // custom-pdm (P1)
+        if (bOver && !bInRushActive && TripTimeExpired(bFull)) // custom-pdm (P1)
+#else
+        if (fTrip > pConfig->fCurrentLimit && !bInRushActive)
 #endif
-            )
         {
             nOcTriggerTime = SYS_TIME;
             nOcCount++;
@@ -222,12 +226,12 @@ void Profet::Update(bool bOutEnabled)
 // custom-pdm (P1, docs/feature-parity.md): called while above the current limit after the inrush window. True = trip
 // now: trip time 0 (stock behaviour, one sample), above the inrush limit or IS at the ADC full scale (hard
 // overcurrent / PROFET fault signal, PROFET_IS_FULL_SCALE), or above the limit for the whole trip time.
-bool Profet::TripTimeExpired()
+bool Profet::TripTimeExpired(bool bFull)
 {
     if (pExt == nullptr || pExt->nTripTime == 0)
         return true;
 
-    if (fCurrent > pConfig->fInrushLimit || nIS >= PROFET_IS_FULL_SCALE)
+    if (fCurrent > pConfig->fInrushLimit || bFull)
         return true;
 
     if (!bOverLimit)

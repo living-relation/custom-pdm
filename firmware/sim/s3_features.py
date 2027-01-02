@@ -790,6 +790,14 @@ amps(r, 3, 3.0); r.sw(3, 1); r.run(500); amps(r, 3, 10.0); s_ = r.sample([3], 11
 check('below full scale: 10 A on a 5 A output after the inrush window (2.2 V on IS, a real reading under the 75 % threshold) waits the trip time: cut 1000 ms (+0..6) after the step, not at once',
       len(e) == 1 and 1000 <= e[0][0] <= 1006, e)
 check('F12 (full scale, rail-to-rail): no CAN overruns / time-outs, no fatal error', r.ok_bus())
+# a limit above what the board can measure (the setting goes to 100 A, a board A output reads 12-15 A at most): the reading never gets there
+r = Rig(); v = r.v; switch(r, 0); switch(r, 1); got_ = []
+for o in range(2): r.b.set_is_clamp(o, ps.IS_CLAMP_LOW if o else ps.IS_CLAMP); output(r, o, v.can(o), limit=100.0, inrush=100.0, inrush_ms=100, reset_mode=0, trip_ms=0)
+for o in range(2): amps(r, o, 9.0); r.sw(o, 1); r.run(1000); got_ += [r.pin(o)]; r.b.set_load(o, r.b.vbat / (40.0 if o else 9.0), fault=1 - o); s_ = r.sample([o], 1000); e = edges(s_); got_ += [len(e) == 1 and e[0][0] <= 4, r.b.L.sim_out_state(o)]; r.sw(o, 0)
+output(r, 2, v.can(0), limit=100.0, inrush=100.0, inrush_ms=100, reset_mode=0); output(r, 3, v.FALSE, limit=100.0, inrush=100.0, primary=2); amps(r, 2, 6.0); amps(r, 3, 6.0)
+r.sw(0, 1); r.run(1000); got_ += [(r.pin(2), r.pin(3))]; amps(r, 3, 40.0); r.run(20); got_ += [(r.pin(2), r.pin(3))]
+check('full scale: with the limit at 100 A, above the measurable range, a PROFET fault and a real 40 A are still cut at once after the inrush window, in a pair too; 9 A runs',
+      got_ == [1, True, FAULT_] * 2 + [(1, 1), (0, 0)], got_)
 # lamp cold-filament inrush inside the inrush window: about 10 x the hot current for tens of ms, read at full scale, must not trip
 r = Rig(); v = r.v; switch(r, 0); switch(r, 1)
 lamp = {}
