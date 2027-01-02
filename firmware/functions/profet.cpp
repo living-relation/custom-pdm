@@ -68,6 +68,9 @@ void Profet::Update(bool bOutEnabled)
         {
             nInRushOnTime = SYS_TIME;
             eState = ProfetState::On;
+#if PRO_FEATURES
+            ForgetCurrent();
+#endif
         }
         break;
 
@@ -144,6 +147,9 @@ void Profet::Update(bool bOutEnabled)
         {
             nInRushOnTime = SYS_TIME;
             eState = ProfetState::On;
+#if PRO_FEATURES
+            ForgetCurrent();
+#endif
         }
         break;
 
@@ -207,6 +213,10 @@ void Profet::UpdateUndercurrent()
     const bool bLimit = (pExt != nullptr) && (pExt->fMinCurrent > 0);
     const bool bDriven = (eState == ProfetState::On) && !(pwm.IsEnabled() && pwm.GetDutyCycle() == 0);
 
+    // PWM pulse too short to measure, or not measured yet since switch-on: nothing is known about the load
+    if (bLimit && bDriven && pwm.IsEnabled() && !bPwmRead)
+        return;
+
     if (bLimit && bDriven && fCurrent < pExt->fMinCurrent)
     {
         if (bUnderLimit)
@@ -249,6 +259,10 @@ void Profet::FollowerUpdate()
     // Mirror primary state
     if (pPrimary->eState == ProfetState::On)
     {
+#if PRO_FEATURES
+        if (eLastState != ProfetState::On)
+            ForgetCurrent();
+#endif
 #if PWM_FREQ_INPUT
         if (pPrimary->IsPwmEnabled() && pPrimary->pwm.IsFreqOff())
         {
@@ -350,6 +364,9 @@ void Profet::MeasureCurrent()
 
             nIS = GetAdcRaw(m_ain);
             nLastIS = nIS;
+#if PRO_FEATURES
+            bPwmRead = true;
+#endif
         }
         else
         {

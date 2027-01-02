@@ -766,6 +766,20 @@ check('P2 on CAN: msg 3 carries one open-load bit per output, only that output\'
 check('P2 on CAN: the stock flasher bit (byte 6 bits 0-3) and the thermal flags (byte 7 bits 0-2) beside the flags are unchanged',
       m.m[3][6] == 1 and m.m[3][7] == 0 and [m.out_state(o) for o in range(8)] == [1] * 8, (m.m[3].hex()))
 check('F12 (P2 on CAN): no CAN overruns / time-outs, no fatal error', r.ok_bus())
+# PWM outputs read their current only in a window of each pulse, and keep the last reading outside it.
+stuck = []
+for f_, d_ in ((100, 20), (100, 80), (400, 10), (400, 50)):
+    for how in ('auto retry', 'master retry'):
+        r = Rig(); v = r.v; switch(r, 0); switch(r, 1); output(r, 0, v.can(0), limit=5.0, inrush=10.0, inrush_ms=100, reset_mode=2 if how == 'auto retry' else 0, reset_ms=300, trip_ms=50)
+        pwm(r, 0, duty=d_, freq=f_); r.W(0x7F00, 6, v.can(1)); amps(r, 0, 40.0); r.sw(0, 1); r.run(700); cut = r.b.L.sim_out_state(0) != 1
+        amps(r, 0, 3.0); r.sw(1, 1); r.run(1000)
+        if not cut or r.b.L.sim_out_state(0) != 1 or abs(r.var(v.cur(0)) - 3.0) > 0.3: stuck.append((f_, d_, how, cut, r.b.L.sim_out_state(0), round(r.var(v.cur(0)), 1)))
+check('a shorted PWM output comes back once the short is repaired (100 Hz 20 / 80 %, 400 Hz 10 / 50 %; auto and master retry): a retry never trips on the reading from before', stuck == [], stuck)
+wrong = []
+for f_, d_, a_, want in ((400, 2, 3.0, 0), (400, 10, 3.0, 0), (100, 5, 3.0, 0), (100, 50, 0, 1), (400, 10, 0, 1)):
+    r = Rig(); v = r.v; switch(r, 0); output(r, 0, v.can(0), limit=5.0, min_a=0.5, min_ms=500); pwm(r, 0, duty=d_, freq=f_); amps(r, 0, a_); r.sw(0, 1); r.run(1500)
+    if r.var(v.uc(0)) != want: wrong.append((f_, d_, a_, r.var(v.uc(0))))
+check('open-load flag under PWM: a good load is not flagged when the pulse is too short to measure (400 Hz, 2 %); a missing load is, from 400 Hz 10 %', wrong == [], wrong)
 r = Rig(); v = r.v; r.run(1200)
 canin(r, 4, SW_ID, 0, timeout_ms=300); canin(r, 31, VAL_ID, 0, timeout_ms=300)   # inputs 5 and 32 (the highest), both heard every 10 ms
 canin(r, 1, 0x4F7, 0)                                                        # input 2: never heard, no time-out set: never reported

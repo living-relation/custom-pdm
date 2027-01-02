@@ -237,6 +237,10 @@ private:
 #if PRO_FEATURES
     // custom-pdm (P1 / P2)
     Config_OutputExt *pExt = nullptr;
+    // Under PWM the current is read only inside a window of the pulse, else the last reading stays. At every switch-on the
+    // one from before goes: after a short it was the short-circuit current, and each retry tripped on it, repaired or not.
+    void ForgetCurrent() { nLastIS = 0; bPwmRead = false; }
+    bool bPwmRead = false;        // read at least once since switch-on
     bool bOverLimit = false;      // above the current limit since nOverLimitStart
     uint32_t nOverLimitStart = 0;
     bool bUnderLimit = false;     // On and below the minimum current at the last check
