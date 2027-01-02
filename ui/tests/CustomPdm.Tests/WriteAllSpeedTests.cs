@@ -22,11 +22,18 @@ public class WriteAllSpeedTests(ITestOutputHelper output)
     {
         var pacer = new PdmPacer(TimeSpan.FromMilliseconds(2));
         pacer.Sent();
-        var sw = Stopwatch.StartNew();
-        for (var i = 0; i < 100; i++) { pacer.Wait(); pacer.Sent(); }
-        var ms = sw.Elapsed.TotalMilliseconds;
-        output.WriteLine($"MEASURE 100 waits of 2 ms: {ms:F0} ms");
-        Assert.InRange(ms, 199, 600);   // 100 x Thread.Sleep(2) on Windows: about 1560 ms
+        var waits = new List<double>();
+        for (var i = 0; i < 100; i++)
+        {
+            var t0 = Stopwatch.GetTimestamp();
+            pacer.Wait();
+            pacer.Sent();
+            waits.Add((Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency);
+        }
+        waits.Sort();
+        output.WriteLine($"MEASURE 100 waits of 2 ms: {waits.Sum():F0} ms, shortest {waits[0]:F2}, median {waits[50]:F2} ms");
+        Assert.True(waits.Sum() >= 199);
+        Assert.InRange(waits[50], 1.9, 3.2);   // the middle one: a busy PC delays a few, Thread.Sleep(2) on Windows makes all of them 15.6 ms
     }
 
     [Fact]
@@ -108,7 +115,9 @@ public class WriteAllSpeedTests(ITestOutputHelper output)
         Assert.Equal(count, t.Count);
         // never closer than the stock 2 ms ("what common SLCAN firmware can reliably drain") ...
         Assert.True(gaps[0] >= 1.96, $"shortest gap {gaps[0]:F3} ms");
-        // ... and no slower than that needs: with Thread.Sleep(2) one board took count x 15.6 ms = about 40 s on Windows
-        Assert.InRange(ms, (count - 1) * 2.0 * 0.98, count * 2.0 * 1.6);
+        Assert.True(ms >= (count - 1) * 2.0 * 0.98, $"{ms:F0} ms in all");
+        // ... and no slower than that needs: with Thread.Sleep(2) every gap is 15.6 ms on Windows, about 40 s per board. The middle gap
+        // tells the two apart; the total also counts what a busy PC takes away in between (8.55 s against 5.3 s, 2026-11-23).
+        Assert.InRange(gaps[gaps.Count / 2], 1.96, 3.2);
     }
 }

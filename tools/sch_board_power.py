@@ -30,7 +30,10 @@ footprint change.
          0.3 mA), and the 3.3 V zener's soft knee (rdif <= 1000 Ohm at 0.5 mA, IR <= 5 uA at 1 V, -2.4 mV/K) can hold a
          PROFET fault (IIS(FAULT) 4.4 mA min) under the 2.475 V firmware threshold when hot (tools/verify_spice.py).
          PDZ5.1B: VZ 4.96-5.20 V, rdif <= 60 / 250 Ohm at 5 / 0.5 mA, +0.3 mV/K (Nexperia PDZ-B series Table 2).
-         D1 (BATT_SENSE, straight to the MCU pin) stays PDZ3.3B.
+         D1 (BATT_SENSE, across the 4.7k of the 47k / 4.7k divider): PDZ5.1B too since 2027-01-02. The PDZ3.3B may leak 5 uA at 1 V
+         and more above it, which read the battery up to 0.8 V low at 13.8 V (tools/verify_tolerance.py); the PDZ5.1B 2 uA at 1.5 V.
+         The divider alone keeps the pin under 3.2 V in a load dump; with the 4.7k open the zener holds 5.2 V, and PA3 is an FT pin:
+         VDD + 4.0 V (ST DS10693 Table 13).
 The PCB side (values, fields, DNP / BOM / position attributes) is tools/pcb_board_power.py.
 Safe to re-run: a symbol already carrying the new data is left alone.
 """
@@ -57,8 +60,8 @@ OPAMP_REFS = set(OPAMP_UNITS)                                                # U
 IS_ZENER = ("5.1V", "C85392", "1727-5155-1-ND", "Nexperia", "PDZ5.1B,115",
             "https://assets.nexperia.com/documents/data-sheet/PDZ-B_SER.pdf")
 IS_ZENER_OLD_LCSC = "C426855"                           # Nexperia PDZ3.3B,115
-IS_ZENERS = {"A": {"D9", "D12", "D13", "D14"},
-             "B": {"D14", "D16", "D18", "D20", "D21", "D22", "D23", "D24"}}[BOARD]
+IS_ZENERS = {"A": {"D1", "D9", "D12", "D13", "D14"},
+             "B": {"D1", "D14", "D16", "D18", "D20", "D21", "D22", "D23", "D24"}}[BOARD]
 OPAMP_SHEETS = {"A": ("HighCurrentDrivers.kicad_sch", "MedCurrentDrivers.kicad_sch"),
                 "B": ("HighCurrentDrivers.kicad_sch", "HighCurrentDrivers2.kicad_sch")}[BOARD]
 

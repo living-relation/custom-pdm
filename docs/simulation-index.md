@@ -122,7 +122,7 @@ Each FAIL / WARN, what it means, and what covers it ("NOT COVERED" = no ADR or a
 
 | Check | Verdict | What it means (plain words) | Covered by |
 |---|---|---|---|
-| tolerance: battery sense 9-16 V | WARN x 2 | the battery reading can be up to 0.55 V off (1.2 V if the zener leaks more than its data sheet says), most at 16 V | bench list (order-readiness: "battery sense near the top"); no ADR |
+| tolerance: battery sense 9-16 V | PASS x 2 | the battery reading is at most 0.41 V off, most at 16 V (limit 0.5 V; up to 1.17 V before the D1 change of 2027-01-02) | ADR-2027-01-02-overnight-fixes |
 | tolerance: digital input, remote ground +1 V | WARN | a switch-to-ground input whose ground is 1 V off sits at the edge of "low" | bench list ("+1 V ground offset"); no ADR |
 | tolerance: analog input 4.5 / 4.9 V | WARN x 2 | the 0-5 V input reads 66-142 mV off at the top | bench list; Dan 2026-11-08: analog sensors come in through the ECU |
 | power: reverse battery, board B freewheel diodes | FAIL | a reversed battery shorts through D13-D28 | ADR-2026-11-21-reverse-battery (accepted: not protected) |
