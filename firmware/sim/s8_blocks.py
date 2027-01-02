@@ -429,8 +429,37 @@ def status(r, tag):
     check(f'{tag} status messages: timers show running and the time gone by; the lowest lost CAN input is named', not bad, bad)
     for o in range(N): r.W(0x1000 + o, 0, 0)
 
+def single(r, tag):
+    """one block alone: its status message comes, and none without it; one output alone in trouble: the two lamps on the board"""
+    N = r.n_out; fam = {'CAN input': (0x1300, 32, lambda k: {5, 7 + k // 2}), 'virtual input': (0x1400, 16, lambda k: {5}), 'condition': (0x1500, 32, lambda k: {6}), 'counter': (0x1600, 4, lambda k: {6}),
+                        'timer': (0x1A00, 8, lambda k: {27, 28 + k // 4}), 'math': (0x1C00, 8, lambda k: {30 + k // 2}), 'PWM output': (0x1000, N, lambda k: {23}), 'keypad': (0x3000, 2, lambda k: {24})}
+    for b_, cnt, _ in fam.values(): [r.W(b_ + k, 8 if b_ == 0x1000 else 0, 0) for k in range(cnt)]
+    for i in range(len(r.m['inputs'])): r.W(0x1200 + i, 5, 0)
+    def seen(): r.bus.run_for(60); r.rx.clear(); r.bus.run_for(210); return {f.id - r.base - 2 for f in r.rx if not f.ide}
+    every = set().union(*(f(k) for _, c, f in fam.values() for k in range(c))); got = seen() & every; bad = [('nothing on', sorted(got))] if got else []
+    for what, (b_, cnt, f) in fam.items():
+        for k in (0, cnt - 1):
+            r.W(b_ + k, 8 if b_ == 0x1000 else 0, 1); got = seen(); r.W(b_ + k, 8 if b_ == 0x1000 else 0, 0)
+            if not f(k) <= got: bad.append((what, k + 1, sorted(f(k) - got)))
+    check(f'{tag} status messages: the first or last block of a kind alone brings its message; with none on it stays away', not bad, bad)
+    def lamps():
+        v = []
+        for _ in range(120): r.bus.run_for(10); v.append((r.b.level('PC1'), r.b.level('PC0')))
+        return ['blinks' if len(set(x)) > 1 else 'on' if x[0] else 'off' for x in zip(*v)]                     # green, red
+    for o in range(N): r.P(0x1000 + o, {1: 1, 2: 4.0, 3: 12.0, 4: 0, 5: 0, 6: 400, 7: 3, 17: 0xFFFFFFFF}); r.b.set_load(o, r.b.vbat / 2.0)
+    r.bus.run_for(100); bad = []
+    if lamps() != ['on', 'off']: bad.append(('all well', lamps()))
+    for o in (0, N // 2, N - 1):
+        for mode, want in ((2, ['blinks', 'off']), (0, ['blinks', 'on'])):
+            r.W(0x1000 + o, 5, mode); r.b.set_load(o, r.b.vbat / 7.0); r.bus.run_for(100); got = lamps()
+            if got != want: bad.append((f'output {o + 1}', 'tries again and again' if mode == 2 else 'given up', got))
+            r.b.set_load(o, r.b.vbat / 2.0); r.W(0x1000 + o, 0, 0); r.bus.run_for(450); r.W(0x1000 + o, 0, 1); r.bus.run_for(50)
+            if lamps() != ['on', 'off']: bad.append((f'output {o + 1} well again', lamps()))
+    check(f'{tag} lamps on the board: green on = well; green blinks = an output is overloaded; red too = it has given up; any one output', not bad, bad)
+    for o in range(N): r.W(0x1000 + o, 0, 0)
+
 for model, name in ((ps.BOARD_A, 'A'), (ps.BOARD_B, 'B')):
     r = Rig(model, name + '1' if name == 'A' else name)
-    blocks(r, name); can_in(r, name); can_out(r, name); wires(r, name); outputs(r, name); status(r, name)
+    blocks(r, name); can_in(r, name); can_out(r, name); wires(r, name); outputs(r, name); status(r, name); single(r, name)
     check(f'{name} nothing lost, no reset, no fatal error', r.ok(), r.b.counters())
 bad = [n for n, ok in res if not ok]; print(f'{len(res) - len(bad)} of {len(res)} PASS'); sys.exit(1 if bad else 0)
