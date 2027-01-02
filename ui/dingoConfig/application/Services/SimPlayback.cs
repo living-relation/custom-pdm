@@ -42,6 +42,7 @@ public class SimPlayback(ILogger<SimPlayback> logger)
 
             var messages = new List<PlaybackMessage>();
             DateTime? firstTimestamp = null;
+            string? note = null; // custom-pdm: where the reading stopped
 
             // Skip header row
             for (int i = 1; i < lines.Length; i++)
@@ -76,6 +77,7 @@ public class SimPlayback(ILogger<SimPlayback> logger)
 
                     // Parse length
                     var length = byte.Parse(parts[3].Trim());
+                    if (length > 8 || canId is < 0 or > 0x1FFFFFFF) throw new FormatException("not a CAN message"); // custom-pdm
 
                     // Parse data bytes (always hex)
                     var dataStr = parts[4].Trim();
@@ -108,6 +110,7 @@ public class SimPlayback(ILogger<SimPlayback> logger)
                 catch (Exception ex)
                 {
                     logger.LogError("Cancelling file read, invalid line {LineNumber}: {Error}", i + 1, ex.Message);
+                    note = $"The file is bad at line {i + 1}: only the {messages.Count} messages before it are played.";
                     //Don't keep reading if there is a bad line, logs will be flooded
                     break;
                 }
@@ -128,7 +131,7 @@ public class SimPlayback(ILogger<SimPlayback> logger)
             }
 
             logger.LogInformation("Loaded {Count} CAN messages from {FileName}", messages.Count, CurrentFileName);
-            return (true, null);
+            return (true, note);
         }
         catch (Exception ex)
         {
@@ -203,6 +206,9 @@ public class SimPlayback(ILogger<SimPlayback> logger)
 
         try
         {
+            // custom-pdm: a loop here, not a call to itself at the end: that went deeper with each round, and a recording that takes
+            // no time at all ended the whole program
+            again:
             while (CurrentMessageIndex < _messages.Count && !ct.IsCancellationRequested)
             {
                 var msg = _messages[CurrentMessageIndex];
@@ -219,6 +225,7 @@ public class SimPlayback(ILogger<SimPlayback> logger)
                 CurrentMessageIndex++;
             }
 
+            var round = false;
             // Handle completion
             lock (_stateLock)
             {
@@ -230,13 +237,19 @@ public class SimPlayback(ILogger<SimPlayback> logger)
                     CurrentMessageIndex = 0;
                     CurrentTime = TimeSpan.Zero;
                     logger.LogInformation("Looping playback");
-                    _ = PlaybackLoop(ct);
+                    round = true;
                 }
                 else
                 {
                     State = PlaybackState.Stopped;
                     logger.LogInformation("Playback completed");
                 }
+            }
+            if (round)
+            {
+                await Task.Delay(10, ct);
+                startTime = DateTime.UtcNow;
+                goto again;
             }
         }
         catch (OperationCanceledException)

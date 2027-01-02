@@ -26,7 +26,8 @@ public class SystemLogger : IDisposable
     public SystemLogger(string logDirectory = "./logs")
     {
         _logDirectory = logDirectory;
-        Directory.CreateDirectory(_logDirectory);
+        // custom-pdm: a folder that may not be written (Program Files) kept the program from starting; it is said when a log file is asked for
+        try { Directory.CreateDirectory(_logDirectory); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     public void Log(LogLevel level, string source, string message, string? exception = null, string? category = null)
@@ -51,7 +52,7 @@ public class SystemLogger : IDisposable
         // Write to file if enabled
         if (LogToFile)
         {
-            WriteToFile(entry);
+            OrStop(() => WriteToFile(entry));
         }
 
         // Fire event for errors (so they can be shown in snackbar)
@@ -99,7 +100,23 @@ public class SystemLogger : IDisposable
         _logBuffer.Clear();
     }
 
-    public void CreateLogFile()
+    // custom-pdm: a full disk or a missing folder ends the log file, not whatever wrote the log line
+    private void OrStop(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogToFile = false;
+            Log(LogLevel.Error, nameof(SystemLogger), $"The log file has stopped: {e.Message}");
+        }
+    }
+
+    public void CreateLogFile() => OrStop(OpenLogFile);
+
+    private void OpenLogFile()
     {
         lock (_fileLock)
         {
@@ -122,7 +139,7 @@ public class SystemLogger : IDisposable
         {
             if (_logWriter == null)
             {
-                CreateLogFile();
+                OpenLogFile();
             }
 
             var timestamp = entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff");

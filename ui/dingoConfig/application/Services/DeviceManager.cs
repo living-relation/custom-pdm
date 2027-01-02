@@ -133,7 +133,7 @@ public class DeviceManager(ILogger<DeviceManager> logger, ILoggerFactory loggerF
                 CheckConfig(device.Guid); 
         }
 
-        return _devices.Values;
+        return _devices.Values.OrderBy(d => d.BaseId).ToList(); // custom-pdm: A1, A2, B, not another order at each start
     }
 
     /// <summary>

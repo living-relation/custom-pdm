@@ -36,7 +36,7 @@ public static class DbcParser
         try
         {
             var lines = File.ReadAllLines(filePath);
-            int currentMessageId = 0;
+            int? currentMessageId = null;
 
             foreach (var line in lines)
             {
@@ -46,17 +46,17 @@ public static class DbcParser
                 if (trimmedLine.StartsWith("BO_ "))
                 {
                     var messageParts = trimmedLine.Split(new[] { ' ', ':' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (messageParts.Length >= 3 && int.TryParse(messageParts[1], out var messageId))
-                    {
-                        currentMessageId = messageId;
-                    }
+                    // custom-pdm: a 29-bit number (number + 2^31, also the "no message" block that Vector tools write) did not fit, and
+                    // its signals went to the message before it. The adapters take 11-bit messages only: left out
+                    currentMessageId = messageParts.Length >= 3 && int.TryParse(messageParts[1], out var messageId) ? messageId : null;
+                    if (currentMessageId == null) logger?.LogWarning("Message left out (not an 11-bit number): {Line}", trimmedLine);
                 }
                 // Parse signal definitions: SG_ <SignalName> : <StartBit>|<Length>@<ByteOrder><IsSigned> (<Factor>,<Offset>) [<Min>|<Max>] "<Unit>" <ReceivingNodes>
-                else if (trimmedLine.StartsWith("SG_ "))
+                else if (trimmedLine.StartsWith("SG_ ") && currentMessageId != null)
                 {
                     try
                     {
-                        var dbcProp = ParseSignalLine(trimmedLine, currentMessageId);
+                        var dbcProp = ParseSignalLine(trimmedLine, currentMessageId.Value);
                         if (dbcProp != null)
                         {
                             properties.Add(dbcProp);
@@ -129,6 +129,8 @@ public static class DbcParser
         var lengthAndFormat = bitParts[1].Split('@');
         if (lengthAndFormat.Length != 2 || !int.TryParse(lengthAndFormat[0], out var length))
             return null;
+
+        if (startBit is < 0 or > 63 || length is < 1 or > 64) return null; // custom-pdm: reading it threw at each message
 
         // Parse byte order and signed: "1+" or "0-"
         var format = lengthAndFormat[1];

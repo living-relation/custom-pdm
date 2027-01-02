@@ -104,11 +104,14 @@
                     expandedPath[1..].TrimStart(Path.DirectorySeparatorChar));
             }
 
+            expandedPath = Path.GetFullPath(expandedPath); // custom-pdm: "cars" alone did not say where
+            Directory.CreateDirectory(expandedPath); // custom-pdm: a folder that cannot be made is said here, before it is saved
             UserPrefs.Preferences.IdFormat = _idFormat;
             UserPrefs.Preferences.WorkingDirectory = expandedPath;
             UserPrefs.Save();
 
-            MudDialog.Close(DialogResult.Ok(true));
+            // custom-pdm: was "true", which the toolbar does not take: files went to the old folder until the page was loaded again
+            MudDialog.Close(DialogResult.Ok(expandedPath));
         }
         catch
         {

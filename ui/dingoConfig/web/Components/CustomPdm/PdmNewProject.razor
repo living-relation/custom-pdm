@@ -43,8 +43,8 @@
                        Disabled="@Pdm.Ops.Busy" OnClick="@LoadCar" id="pdm-load-car">Load the ST185 car config</MudButton>
             <MudText Typo="Typo.body2">
                 DUMMY / DEMO install config for the ST185 (from the st185 car map, docs/st185-car-config.dummy.md): every load of
-                the car's fuse and relay boxes that fits the 23 outputs. The ECU frame 0x3F3 is derived from the st185 CAN
-                rules but NOT confirmed on the real ECU: test only. Write All, Burn, then check the outputs.
+                the car's fuse and relay boxes that fits the 23 outputs. The ECU runs and powers its own loads (fuel pump, fans,
+                throttle, injectors, coils); nothing here waits for a message from it. Test only. Write All, Burn, then check the outputs.
             </MudText>
         </MudStack>
     }
@@ -66,7 +66,7 @@
         {
             var refused = await PdmStarter.LoadAsync(_car!, Files, Devices, Pdm.Ops, "car config");
             if (refused != null) Notification.NewError($"Car config not loaded: {refused}");
-            else Notification.NewSuccess("ST185 car config (DUMMY / demo, ECU frames not confirmed) loaded: Write All, Burn, then check the outputs (docs/st185-car-config.dummy.md)");
+            else Notification.NewSuccess("ST185 car config (DUMMY / demo, not checked on the car) loaded: Write All, Burn, then check the outputs (docs/st185-car-config.dummy.md)");
         }
         catch (Exception ex)
         {

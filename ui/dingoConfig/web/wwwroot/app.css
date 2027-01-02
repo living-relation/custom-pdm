@@ -105,3 +105,6 @@ h1:focus {
     margin-right: 6px;
     border-radius: 2px;
 }
+
+/* custom-pdm: the "connection lost" box is white and took the white letters of the page: it said nothing */
+#components-reconnect-modal { color: #222; }

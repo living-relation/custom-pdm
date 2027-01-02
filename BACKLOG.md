@@ -132,6 +132,7 @@
 - [closed 2027-01-02] 2026-12-27 line "a blown turn-signal bulb is never flagged": time below the minimum adds up over the flashes in the firmware, so the 500 ms preset works for flashing lamps too; proven with a 350 ms flasher in `s3`. -- claude, 2027-01-02
 - 2027-01-02 [BKLG] `docs/lean-build-bom.csv` (cost snapshot of 2026-11-30) still counts three PDZ3.3B; they are PDZ5.1B now, a part already on that list. Take it in when that table is next remade. -- claude, 2027-01-02
 - 2027-01-02 [BKLG] Known limit, asleep only: an input chosen as wake-up source that idles high (switch to ground, 10k pull-up) has to stay an input. If its wire then touches battery level (chafed harness), no edge comes and about 2.3 mA flow into +3V3 until something else wakes the board (ADR-2026-12-24-sleep-input-hold: over the chip's 4.0 V in about 10 ms). Needs sleep on, that wiring and a wire fault at once. A clamp on +3V3 (about 3.6 V) at the next board change would close it. -- claude, 2027-01-02
+- 2027-01-02 [BKLG] The ST185 starter (`ui/examples/st185-starter.json`, older than ADR-2026-11-23-ecu-loads) still puts the fuel pump, both fans and the A/C clutch on board B; the full car config does not. Either take them out of the starter (and its drive-cycle test `s5_drive_cycle.py`) or keep it as a plain example: agent's choice at the next UI job. -- claude, 2027-01-02
 
 ## Open questions
 

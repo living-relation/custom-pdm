@@ -212,6 +212,23 @@ public class FileOpenEnterTests : BunitContext, IAsyncLifetime
         return (cut, picked, opened, dir);
     }
 
+    // failure tests, 2027-01-02 (random clicks in a real browser): the page died when the Path box was emptied to type another path
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("abc")]
+    [InlineData("a\0b")]
+    public void AnEmptyOrWrongPathInTheBoxIsNoCrash(string typed)
+    {
+        var (cut, _, opened, dir) = Browser();
+        cut.Find("input").Input(typed);
+        cut.Find("input").Change(typed);
+        cut.Find("input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        foreach (var i in Enumerable.Range(0, cut.FindAll("button:not([disabled])").Count)) cut.FindAll("button:not([disabled])").ElementAtOrDefault(i)?.Click();
+        Assert.Empty(opened);
+        Directory.Delete(dir, true);
+    }
+
     // Before: the typed file was only picked ("Selected: ..."), the user still had to click Open
     [Fact]
     public void EnterOnATypedFilePathOpensIt()
