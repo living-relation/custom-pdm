@@ -37,4 +37,21 @@ def sleep(c, p): p.send_signal(signal.SIGSTOP); time.sleep(20); p.send_signal(si
 case('a garbled line does not end the bridge', lambda c, p: c.sendall(b'tXYZ8zz\rt1\rt1238\rt12381\r\xff\xfe\rt00\r'))
 case('a PC tool that is busy for 25 s is not hung up on', busy)
 case('the PC slept for 20 s: the bridge goes on from there, without playing it all back at once', sleep, 4)
+
+def second(c, p):                                              # started twice, or a test run on the same folder
+    q = subprocess.Popen([sys.executable, os.path.join(HERE, 'sim_bridge.py'), SO, '--slcan-tcp', str(PORT + 1)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2); q.kill(); q.wait()
+case('a second bridge on the same folder does not end the first', second)
+
+def log_case(name, sig, *words):                                # the log says why the bridge ended
+    log = os.path.join(SO, f'bridge{PORT}.log')
+    if os.path.exists(log): os.remove(log)
+    p = subprocess.Popen([sys.executable, os.path.join(HERE, 'sim_bridge.py'), SO, '--slcan-tcp', str(PORT), '--log', log])
+    try: link().close(); time.sleep(.5); p.send_signal(sig); p.wait(10)
+    finally: p.kill(); p.wait()
+    text = open(log).read(); os.remove(log); ok = all(w in text for w in ('bridge started', 'connected', *words)); res.append(ok)
+    print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '\n' + text), flush=True)
+log_case('log: closed by Windows or WSL', signal.SIGHUP, 'stopped by SIGHUP', 'bridge ended')
+log_case('log: stopped while waiting for the app', signal.SIGTERM, 'stopped by SIGTERM', 'bridge ended')
+log_case('log: a crash inside the simulated firmware', signal.SIGSEGV, 'Segmentation fault', 'sim_bridge.py')
 print(f'{sum(res)} of {len(res)} PASS'); sys.exit(0 if all(res) else 1)

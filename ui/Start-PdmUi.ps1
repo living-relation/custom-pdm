@@ -233,13 +233,14 @@ if ($NoSim) {
         else { Say "The simulated boards are up to date with '$FirmwareRef'." }
         Say "Starting the simulator bridge on port $BridgePort (no window: closing it took the boards away while the app stayed up) ..."
         $bridgePy = ConvertTo-WslPath (Join-Path $UiDir 'tests\sim_bridge.py')
+        $bridgeLog = "$SoDir/bridge$BridgePort.log"     # no window: what it says, and why it ended, is kept here. The port stays last: Test-BridgeUp looks for it there
         $bp = Start-Process -FilePath 'wsl.exe' -WindowStyle Hidden -PassThru `
-            -ArgumentList @('-e', 'python3', "`"$bridgePy`"", $SoDir, '--slcan-tcp', "$BridgePort")
+            -ArgumentList @('-e', 'python3', "`"$bridgePy`"", $SoDir, '--log', $bridgeLog, '--slcan-tcp', "$BridgePort")
         $bridgeEntry = New-PidEntry $bp
         Save-Pids $null $bridgeEntry
         $up = $false
         foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; if (Test-BridgeUp) { $up = $true; break }; if ($bp.HasExited) { break } }
-        if (-not $up) { Fail "The simulator bridge did not start. Try: wsl -e python3 $bridgePy $SoDir --slcan-tcp $BridgePort" }
+        if (-not $up) { Fail "The simulator bridge did not start. Try: wsl -e python3 $bridgePy $SoDir --slcan-tcp $BridgePort (its log: $bridgeLog in WSL)" }
     }
 }
 

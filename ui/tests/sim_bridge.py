@@ -28,7 +28,7 @@ stdio commands (one per line, every reply ends with a line "OK"):
                               <count>" for each listed ID (hex, comma separated) seen
   QUIT
 """
-import traceback, os, sys, time, socket, select
+import atexit, faulthandler, signal, traceback, os, sys, time, socket, select
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'firmware', 'sim'))
@@ -133,6 +133,28 @@ def play_ctl(a, so, bus, tool, boards, periodic):
     return True
 
 
+class Stamped:
+    """stdout with the time in front of each line"""
+    def __init__(s, out): s.out = out; s.start = True
+    def write(s, t):
+        for l in t.splitlines(True):
+            s.out.write((time.strftime('%Y-%m-%d %H:%M:%S ') if s.start else '') + l); s.start = l.endswith('\n')
+        s.out.flush(); return len(t)
+    def flush(s): s.out.flush()
+
+
+def log_to(path):
+    """--log <file>: everything the bridge says, and why it ended, for a bridge without a window. A log that stops without
+    an "ended" or crash line: the process was killed from outside (or WSL stopped). Over 1 MB it is started again."""
+    big = os.path.exists(path) and os.path.getsize(path) > 1_000_000
+    f = open(path, 'w' if big else 'a')
+    os.dup2(f.fileno(), 1); os.dup2(f.fileno(), 2); faulthandler.enable(f)        # also a crash inside the simulated firmware
+    sys.stdout = sys.stderr = Stamped(f)
+    def on_signal(n, _): sys.exit(f'stopped by {signal.Signals(n).name}')
+    for n in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): signal.signal(n, on_signal)
+    atexit.register(print, f'bridge ended (process {os.getpid()})'); print(f'bridge started (process {os.getpid()})')
+
+
 def slcan_tcp(so, port):
     bus, tool, boards, out = make_bus(so)
     periodic = {}   # id -> [data, period us, next time us]
@@ -196,6 +218,7 @@ def slcan_tcp(so, port):
 
 if __name__ == '__main__':
     so_dir = sys.argv[1]
+    if '--log' in sys.argv: log_to(sys.argv[sys.argv.index('--log') + 1])
     if '--slcan-tcp' in sys.argv:
         slcan_tcp(so_dir, int(sys.argv[sys.argv.index('--slcan-tcp') + 1]))
     else:

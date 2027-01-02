@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 59218c4
-Updated: 2027-01-02 -- claude (failure thread): second night of run-to-failure tests done, 111 more faults fixed (docs/failure-campaign-2027-01.md 6); drawings H.02 / D.02 still wait for Dan
+Last_Verified_SHA: aa4a078
+Updated: 2027-01-02 -- claude (failure thread): second night of run-to-failure tests done, 112 more faults fixed (docs/failure-campaign-2027-01.md 6); drawings H.02 / D.02 still wait for Dan
 
 ## Current Goal
 - Objective: this chat coordinates all work: PDM boards designed for an assembled order, order files ready as design output (buying is Dan's, out of scope), firmware feature parity, enclosure released, one-PDM PC tool (open, affordable, fully featured)
