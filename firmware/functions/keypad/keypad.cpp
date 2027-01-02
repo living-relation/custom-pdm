@@ -85,6 +85,21 @@ void Keypad::Update()
 {
     CheckTimeout();
 
+    #if PRO_FEATURES // custom-pdm: a keypad, key or dial switched off in the settings while on stayed on, and the output it drives with it
+    for (uint8_t i = 0; i < KEYPAD_MAX_BUTTONS; i++)
+        if (!pConfig->bEnabled || i >= nNumButtons || !button[i].pConfig->bEnabled)
+        {
+            fButtonVal[i] = 0;
+            button[i].input.Release();
+        }
+    for (uint8_t i = 0; i < KEYPAD_MAX_DIALS; i++)
+        if (!pConfig->bEnabled || i >= nNumDials || !pConfig->stDial[i].bEnabled)
+            fDialVal[i] = 0;
+    for (uint8_t i = 0; i < KEYPAD_MAX_ANALOG_INPUTS; i++)
+        if (!pConfig->bEnabled || i >= numAnalogInputs)
+            fAnalogVal[i] = 0;
+    #endif
+
     for (uint8_t i = 0; i < nNumButtons; i++)
         button[i].UpdateLedState();
 }

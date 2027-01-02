@@ -199,7 +199,7 @@ def can_in(r, tag):
                 be = rnd.randrange(2); length = rnd.choice([1, 2, 7, 8, 12, 16, 24, 32, rnd.randrange(1, 33)]); start = rnd.randrange(64); _, need = raw_bits(bytes(8), start, length, be)
                 if need: break
             c = dict(be=be, len=length, start=start, need=need, sg=rnd.randrange(2) if length > 1 else 0, f=rnd.choice([1.0, 0.1, 0.5, -1.0]), o=rnd.choice([0.0, -40.0]), op=rnd.randrange(8), arg=float(rnd.choice([0, 1, 10, 100])), latch=rnd.randrange(2), ext=rnd.randrange(2), val=0.0, out=0)
-            cfg.append(c); r.P(0x1300 + k, {3: c['ext'], 4: 0x18FF0100 if c['ext'] else 0x4F2, 5: start, 6: length, 7: c['f'], 8: c['o'], 9: be, 10: c['sg'], 11: c['op'], 12: c['arg'], 13: c['latch'], 1: 0})
+            cfg.append(c); r.P(0x1300 + k, {3: c['ext'], 4: 0x18FF0100 if c['ext'] else 0x4F2, 5: start, 6: length, 7: c['f'], 8: c['o'], 9: be, 10: c['sg'], 11: c['op'], 12: c['arg'], 13: c['latch'], 1: 0}); push[k].out = False        # switched off and on again: a latching one starts at off
             c['val'], c['out'] = r.var(r.can0 + 2 * k + 1), r.var(r.can0 + 2 * k)      # a new setting keeps the last number until its message comes
         for _ in range(12):
             data = bytes(rnd.choice([0, 255, rnd.getrandbits(8)]) for _ in range(8)); ext = rnd.randrange(2); dlc = rnd.choice([8, 8, 8, rnd.randrange(9)])

@@ -948,6 +948,22 @@ r.b.set_analog(3.0); now_('analog switch on', v.an_sw(), 1); r.W(0x2200, 0, 0); 
 r.W(0x2200, 0, 1); now_('analog input on again', v.an_sw(), 1)
 check('settings of an input changed while its switch stands still: on / off, invert, latching, analog switch; the value follows at once', not bad, bad)
 
+# Every kind of block switched off in the settings while its value is on: the value goes to 0 (an output on it would stay on for good).
+r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); switch(r, 0); value(r, 8, 0); r.sw(0, 1); r.val16(0, 7); bad = []
+vi(r, 0, v.can(0), AND, v.TRUE, op1=AND, v2=v.TRUE); cond(r, 0, v.canval(8), GT, 5); timer(r, 0, v.can(0), 0, 0); flasher(r, 0, v.can(0), 5000, 20); math(r, 0, 2, v.canval(8), const=3.0)
+for sub, val in [(1, v.can(0)), (2, 0), (3, 0), (4, 0), (5, 9), (6, 1), (7, 0), (8, 0), (9, 1), (10, 0), (0, 1)]: r.W(0x1600, sub, val)
+r.sw(0, 0); r.run(60); r.sw(0, 1)
+for sub, val in [(1, NODE), (4, 8), (0, 1)]: r.W(0x3000, sub, val)
+for sub, val in [(1, MOMENTARY), (0, 1)]: r.W(0x3100, sub, val)
+r.W(0x3200, 0, 1); kp.send(0x180 + NODE, bytes([1, 0, 0, 0, 0])); kp.send(0x280 + NODE, bytes([1, 3, 0, 8, 0, 0, 0, 0])); kp.send(0x480 + NODE, struct.pack('<4H', 400, 0, 0, 0))
+r.run(300); kinds = {'CAN input 1': (0x1300, [v.can(0)]), 'CAN input 9 (number)': (0x1308, [v.can(8), v.canval(8)]), 'virtual input': (0x1400, [v.vi(0)]), 'condition': (0x1500, [v.cond(0)]), 'timer': (0x1A00, [v.tm(0)]),
+    'flasher': (0x1700, [v.fl(0)]), 'math': (0x1C00, [v.math(0)]), 'counter': (0x1600, [v.cnt(0)]), 'keypad dial': (0x3200, [v.kp0 + 20]), 'keypad key': (0x3100, [v.kp_btn(0, 0)]), 'keypad': (0x3000, [v.kp_btn(0, 0), v.kp0 + 20, v.kp0 + 22])}
+for what, (ix, vs) in kinds.items():
+    on_ = [r.var(x) for x in vs]; r.W(ix, 0, 0); r.run(60); off_ = [r.var(x) for x in vs]; r.W(ix, 0, 1); r.run(60)
+    if what == 'keypad dial' or what == 'keypad key': kp.send(0x180 + NODE, bytes([0, 0, 0, 0, 0])); kp.send(0x180 + NODE, bytes([1, 0, 0, 0, 0])); kp.send(0x280 + NODE, bytes([1, 3, 0, 8, 0, 0, 0, 0])); r.run(60)
+    if not all(on_) or any(off_): bad.append((what, 'on', on_, 'switched off', off_))
+check('every kind of block switched off in the settings while it is on: its value goes to 0', not bad, bad)
+
 # ====================================================================== F15 sleep on ignition off (force-sleep input)
 print('--- F15 sleep on an input')
 r = Rig(); v = r.v; switch(r, 0)

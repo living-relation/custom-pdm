@@ -76,6 +76,15 @@ bool CanInput::CheckMsg(const CANRxFrame &rx, uint8_t nBus)
 
 void CanInput::CheckTimeout()
 {
+    #if PRO_FEATURES // custom-pdm: switched off in the settings while on, it stayed on, and the output it drives with it
+    if (!pConfig->bEnabled)
+    {
+        fVal = fOutput = 0;
+        input.Release();
+        return;
+    }
+    #endif
+
     if (!pConfig->bTimeoutEnabled)
         return;
 
