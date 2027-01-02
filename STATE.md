@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: custom-pdm
 Branch: main
-Last_Verified_SHA: 338b43d
+Last_Verified_SHA: 630e502
 Updated: 2027-01-02 -- claude (failure thread): second night of run-to-failure tests done, 69 more faults fixed (docs/failure-campaign-2027-01.md 6); drawings H.02 / D.02 still wait for Dan
 
 ## Current Goal
