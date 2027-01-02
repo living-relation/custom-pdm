@@ -125,13 +125,14 @@ def safety(model, label):
         return bus, tool, b, infos
     init = lambda infos: [m for m in infos if m[1] == ps.SRC_INIT]
     # 1. factory option bytes (BOR off): first start writes level 3 once, outputs off, no CAN frame, then one MCU reset
+    # (0.5 s start delay + 140 ms: an empty settings memory is read four times before the factory settings go in, core/config.cpp)
     bus, tool, b, infos = system(opt=ps.OPT_FACTORY); b.watch(*ins); bus.run_for(2000)
     t_rst = b.resets[0][0] if b.resets else None
     early = [f for f in bus.log if f.src == label and t_rst is not None and f.t < t_rst]; bus.log = None
     on_edges = [e for e in b.edges() if e[2] == 1]
     check(f'{label} factory option bytes (BOR off): the first start writes BOR level 3 once, sends no CAN frame and switches no output before it, '
-          f'then resets the MCU once (about 0.5 s in); the next start writes nothing, runs and answers',
-          len(b.resets) == 1 and b.resets[0][1] == 'software' and 490_000 <= t_rst <= 520_000 and b.bor_level_bits() == 0 and not early
+          f'then resets the MCU once (about 0.65 s in); the next start writes nothing, runs and answers',
+          len(b.resets) == 1 and b.resets[0][1] == 'software' and 630_000 <= t_rst <= 660_000 and b.bor_level_bits() == 0 and not early
           and not on_edges and b.wdg()['opt_writes'] == 0 and not b.flags()['fatal'] and tool.version(BASE) == ps.FW_VERSION and init(infos) == [],
           (b.resets, b.bor_level_bits(), len(early), on_edges[:3], b.wdg()['opt_writes'], init(infos)))
     # 2. low battery: not written (the option sector is erased and re-written: needs a healthy supply), warning once CAN is up

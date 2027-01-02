@@ -603,8 +603,9 @@ check('F12 (P1 part): no CAN overruns / time-outs, no fatal error', r.ok_bus())
 r = Rig(); v = r.v; switch(r, 0); switch(r, 1)
 output(r, 0, v.can(0), limit=5.0, inrush=50.0, inrush_ms=100, reset_mode=0, trip_ms=1000)   # factory-like 50 A inrush limit: above the 15.0 A full-scale reading of board A (3.3 V x 5450 / 1.2k)
 amps(r, 0, 3.0); r.sw(0, 1); r.run(500); r.b.set_load(0, r.b.vbat / 3.0, fault=1); s_ = r.sample([0], 50); e = edges(s_)
-check('PROFET fault after the inrush window (IS at full scale = 15.0 A read, inrush limit 50 A, trip time 1000 ms): cut at once (within 4 ms), not after the trip time',
-      len(e) == 1 and e[0][0] <= 4 and r.b.L.sim_out_state(0) == FAULT_, e)
+# trip = two device loops of about 2.1 ms: 2.0-4.4 ms over 40 start phases (2027-01-01), read here on a 1 ms grid
+check('PROFET fault after the inrush window (IS at full scale = 15.0 A read, inrush limit 50 A, trip time 1000 ms): cut at once (within 5 ms), not after the trip time',
+      len(e) == 1 and e[0][0] <= 5 and r.b.L.sim_out_state(0) == FAULT_, e)
 output(r, 1, v.can(1), limit=5.0, inrush=50.0, inrush_ms=100, reset_mode=0, trip_ms=1000)
 r.b.set_load(1, r.b.vbat / 3.0, fault=1); r.sw(1, 1); s_ = r.sample([1], 300, vars=[v.can(1)]); e = lag(s_, 0, 1)
 check('PROFET fault from switch-on with the inrush limit (50 A) above the full-scale reading: no firmware cut inside the 100 ms inrush window (the PROFET protects itself), cut at its end (100-106 ms) without the trip time',
