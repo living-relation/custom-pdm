@@ -148,6 +148,13 @@ void CanRxThread(void *arg)
         {
             nLastCanRxTime = SYS_TIME;
 
+            #if PRO_FEATURES
+            // custom-pdm: a remote frame (a question, "who has this message?") has a length but no data. Read as a message, it
+            // gave CAN inputs, keypads and even settings the bytes of whatever message came before it.
+            if (msg.RTR != CAN_RTR_DATA)
+                continue;
+            #endif
+
             // Classic CAN DLC 9-15 is legal on the wire but still means 8 data bytes
             if (msg.DLC > 8)
                 msg.DLC = 8;

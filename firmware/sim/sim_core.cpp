@@ -667,15 +667,16 @@ API uint32_t sim_can_bitrate()
 }
 API int sim_can_rx(uint32_t id, int ide, int dlc, const uint8_t *data)
 {
+    const bool rtr = ide & 2; ide &= 1; // ide 2 or 3: remote frame (a length, no data)
     if (!canStarted || asleepFlag) return 0;
     {
-        uint32_t reg = ide ? ((id << 3) | 0x04) : (id << 21);
+        uint32_t reg = (ide ? ((id << 3) | 0x04) : (id << 21)) | (rtr ? 0x02 : 0);
         if (!canFilterAccepts(reg)) { rxFiltered++; return 1; } // acknowledged on the bus, not stored
     }
     if (rxFifo.size() >= 3) { rxOverruns++; return 1; } // bxCAN receive FIFO holds 3 frames
-    CANRxFrame f; memset(&f, 0, sizeof(f)); f.IDE = ide; f.DLC = dlc; if (ide) f.EID = id; else f.SID = id;
+    CANRxFrame f; memset(&f, 0, sizeof(f)); f.IDE = ide; f.RTR = rtr; f.DLC = dlc; if (ide) f.EID = id; else f.SID = id;
     // the chip writes only the bytes that came; the rest of its two data registers keep what an earlier message left there
-    static uint8_t last[8]; memcpy(last, data, dlc < 8 ? dlc : 8); memcpy(f.data8, last, 8); rxFifo.push_back(f); simWake(&canRxWaiter); return 1;
+    static uint8_t last[8]; if (!rtr) memcpy(last, data, dlc < 8 ? dlc : 8); memcpy(f.data8, last, 8); rxFifo.push_back(f); simWake(&canRxWaiter); return 1;
 }
 API int sim_can_tx_peek(uint32_t *id, int *ide, int *dlc, uint8_t *data)
 {

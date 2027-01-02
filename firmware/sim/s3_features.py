@@ -948,6 +948,12 @@ r.b.set_analog(3.0); now_('analog switch on', v.an_sw(), 1); r.W(0x2200, 0, 0); 
 r.W(0x2200, 0, 1); now_('analog input on again', v.an_sw(), 1)
 check('settings of an input changed while its switch stands still: on / off, invert, latching, analog switch; the value follows at once', not bad, bad)
 
+# A remote frame (ID and length, no data: a question for that message) leaves the chip's data registers as the last message left them.
+r = Rig(); v = r.v; r.ecu.timers.clear(); r.ecu.q.clear(); canin(r, 0, 0x4F5, 0, length=8, op=GT, operand=5.0); r.W(0x0000, 3, 0); got = []
+for fr in (ps.Frame(0x4F5, bytes([2] * 8)), ps.Frame(0x123, bytes([99] * 8)), ps.Frame(0x4F5, bytes(8), ide=2)): r.ecu.q.append(fr); r.run(50); got.append(r.var(v.canval(0)))
+was = r.tool.read(r.base, 0x0000, 2); r.ecu.q.append(ps.Frame(0x124, bytes([2, 0, 0, 2, 1, 0, 0, 0]))); r.run(20); r.ecu.q.append(ps.Frame(r.base + 1, bytes(8), ide=2)); r.run(50)
+check('remote frames: a CAN input does not read the bytes of the message before it, and no setting changes', got == [2, 2, 2] and was == 0 and r.tool.read(r.base, 0x0000, 2) == 0, (got, was, r.tool.read(r.base, 0x0000, 2)))
+
 # Every kind of block switched off in the settings while its value is on: the value goes to 0 (an output on it would stay on for good).
 r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); switch(r, 0); value(r, 8, 0); r.sw(0, 1); r.val16(0, 7); bad = []
 vi(r, 0, v.can(0), AND, v.TRUE, op1=AND, v2=v.TRUE); cond(r, 0, v.canval(8), GT, 5); timer(r, 0, v.can(0), 0, 0); flasher(r, 0, v.can(0), 5000, 20); math(r, 0, 2, v.canval(8), const=3.0)
