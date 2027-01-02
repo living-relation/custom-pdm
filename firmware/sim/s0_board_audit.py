@@ -1,5 +1,5 @@
 """S0: per-board audit. Does the firmware port drive the redesigned board the way the pin map says?"""
-import sys, struct, pdmsim as ps
+import os, sys, struct, pdmsim as ps
 SO = sys.argv[1] if len(sys.argv) > 1 else '/tmp/simout'
 res = []
 def check(name, ok, detail=''):
@@ -24,9 +24,17 @@ def audit(model, label):
     want_type = ps.DEVICE_TYPE[model['fw']]
     check(f'{label} reports its own device type {want_type} in msg 0 byte 1 bits 4-7 (stock 0 / 1; dingoConfig route A)', st.pdm_type() == want_type, st.pdm_type())
     check(f'{label} battery reading', abs((st.batt() or 0) - 13.8) < 0.15, st.batt())
+    bat = []
+    for vb in (9.05, 11.38, 12.64, 14.97): b.set_vbat(vb); bus.run_for(600); bat.append((vb, st.batt()))
+    b.set_vbat(13.8); bus.run_for(300)
+    check(f'{label} battery reading is the nearest 0.1 V, not cut off (mean error within 0.03 V, each within 0.1 V)',
+          abs(sum(r - v for v, r in bat)) / len(bat) <= 0.03 and all(abs(r - v) <= 0.1 for v, r in bat), bat)
     b.set_temp(44.0, 58.5); bus.run_for(400)      # unequal: a board / die mix-up is 14.5 C off
     check(f'{label} temperatures: board 44.0 C in msg 0, STM32 die 58.5 C in msg {ps.STATUS_MSG} (x10)', st.board_temp_x10() == 440 and abs((st.die_temp_x10() or 0) - ps.die_temp_can(58.5)) <= 4,
           f'board {st.board_temp_x10()}, die {st.die_temp_x10()} (want {ps.die_temp_can(58.5)})')
+    b.set_temp(-10.0, -10.0); bus.run_for(600)    # below freezing: signed in both messages (the STM32's own conversion: Renode bench)
+    check(f'{label} temperatures below freezing: board -10.0 C and STM32 die -10 C read as negative numbers, no temperature flag',
+          st.board_temp_x10() == -100 and abs((st.die_temp_x10() or 0) - ps.die_temp_can(-10.0)) <= 4 and st.thermal_flags() == 0, (st.board_temp_x10(), st.die_temp_x10(), st.thermal_flags()))
     # Dan s11c: steady thermal flags in every cyclic msg 3, byte 7 (bit 0 over warn, 1 critical soon, 2 critical)
     fl = []; td = ps.temp_default(model); temps = (td['warn'] + 0.5, td['crit'] - 3.0, td['crit'] + 1.0, 30.0)
     for c in temps: b.set_temp(c); bus.run_for(600); fl.append(st.thermal_flags())
@@ -205,6 +213,12 @@ def sleep_inputs(model, label):
         bus, tool, b = system(1 << w, {w: wire}, {w: dip}); ok = b.flags()['asleep'] and armed(b) and not b.flags()['wake_edge']
         b.set_input(w, 'gnd' if name.endswith('fitted') else '12v' if dip == 'off' else 'open'); bus.run_for(100)
         check(f'{label} wake input ({name}): armed in sleep, its next change wakes the board', ok and b.flags()['wake_edge'], (ok, b.flags()))
+    got = {}
+    for to in ('12v', 'open'):                                                        # the switch moves in the 0.12 s the board takes to fall asleep: nothing is armed yet
+        for t in (5, 40, 80, 105, 119):
+            bus = ps.Bus(); tool = ps.Tool(bus); b = ps.Board(model, label, SO); bus.add(b, tool); bus.run_for(1200); tool.write(BASE, ps.TEMP_INDEX, ps.WAKE_SUB, 1 << w); b.set_input(w, 'open' if to == '12v' else '12v'); bus.run_for(100)
+            tool.rxlog.clear(); tool.send(BASE + 1, bytes([ps.CMD['Sleep']]) + b'QUIT' + bytes(3)); bus.run_for(t); b.set_input(w, to); bus.run_for(600); got[to, t] = b.flags()['wake_edge'] or not b.flags()['asleep']
+    check(f'{label} wake input switched on or off while the board is falling asleep: it wakes, the switch is not missed', all(got.values()), got)
     bus, tool, b = system(1 << w, {w: '12v'}); a = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b)); bus.run_for(20_000)
     h = (b.flags()['asleep'], b.inputs_into_3v3(), armed(b))
     check(f'{label} wake input already at battery level when the board falls asleep: held low, asleep for 20 s, never feeds +3V3', a == h == (True, [], False), (a, h))
@@ -216,5 +230,8 @@ audit(ps.BOARD_A, 'A'); audit(ps.BOARD_B, 'B')
 safety(ps.BOARD_A, 'A'); safety(ps.BOARD_B, 'B')
 sleep_inputs(ps.BOARD_A, 'A'); sleep_inputs(ps.BOARD_B, 'B')
 print('   info: ' + str(INFO))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tools_custom')); import param_ranges
+check('the PC tool knows the smallest and largest value of every setting as this firmware has them (else: python3 firmware/tools_custom/param_ranges.py <out dir>)', param_ranges.main(SO, True))
 bad = [r for r in res if not r[1]]
 print(f'\nS0: {len(res) - len(bad)} of {len(res)} checks passed')
+sys.exit(1 if bad else 0)     # until 2027-01-02 this said 0 whatever failed

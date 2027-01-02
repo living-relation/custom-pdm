@@ -234,7 +234,7 @@
                 <MudExpansionPanel Text="@($"Output Protection: Trip Time, Open Load ({Device.Outputs.Count})")">
                     <MudText Typo="Typo.caption">
                         Trip time: how long the current may stay above the current limit (after the inrush time) before the output trips; above the inrush limit it trips at once. 0 = on the first sample.
-                        Open load: while the output is on, a current below Min current for Min current time sets the output's Undercurrent flag (a var for logic, keypad LEDs, CAN); the output keeps running. Min current 0 = off.
+                        Open load: while the output is on, a current below Min current for Min current time sets the output's Undercurrent flag (a var for logic, keypad LEDs, CAN); the output keeps running. For a flashing output the time adds up over the flashes, and the flag stays on between them (up to 1 s off). Min current 0 = off.
                         Retries: the reset limit counts every trip, so @CustomPdmSettings.ResetLimitText(3).
                     </MudText>
                     <MudSimpleTable Dense="true" Style="max-width: 760px">

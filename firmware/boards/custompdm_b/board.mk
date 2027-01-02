@@ -7,6 +7,9 @@ BOARDSRC = ./boards/custompdm_b/board.c
 # Required include directories
 BOARDINC = ./boards/custompdm_b
 
+# Interrupt stack: tools_custom/stack_check.py (the Makefile default is 0x400)
+USE_EXCEPTIONS_STACKSIZE = 0x800
+
 # Shared variables
 ALLCSRC += $(BOARDSRC)
 ALLINC  += $(BOARDINC)

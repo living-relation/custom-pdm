@@ -6,6 +6,9 @@
 #include "msg.h"
 #include "param_protocol.h"
 #include "can_frame.h"
+#if CAN_SLEEP
+#include "sleep.h" // custom-pdm
+#endif
 #include "safety.h" // custom-pdm (MCU_SAFETY): empty hooks on stock boards
 
 #include <iterator>
@@ -31,12 +34,34 @@ void CanCyclicTxThread(void *)
     chRegSetThreadName("CAN Cyclic Tx");
 
     CANTxMsg msg;
+#if PRO_FEATURES
+    uint8_t nParamOpRounds = 0;
+#endif
 
     while (1)
     {
         SAFETY_CHECKIN(CanCyclicTx); // custom-pdm (MCU_SAFETY)
 
+#if PRO_FEATURES
+        // custom-pdm: every third round still goes out while the PC tool reads or writes all settings. Stock is silent for up
+        // to 4 s: the other boards then lose their links to this one (1 s) and switch off what its inputs hold on.
+        bool bParamOp = IsParamOpInProgress();
+        if (bParamOp && ++nParamOpRounds >= 3)
+        {
+            nParamOpRounds = 0;
+            bParamOp = false;
+        }
+        // custom-pdm: "mute CAN" waits while the PC tool is at work: without these messages the tool takes the board for switched off
+        // and sends it nothing, so a mute that is always on could never be undone
+        #if CAN_SLEEP
+        const bool bToolWaits = ToolAtWork();
+        #else
+        const bool bToolWaits = false;
+        #endif
+        if (!bParamOp && !bTxQuiet && (bToolWaits || !*pVarMap[stConfig.stDevice.nMuteCanTxInput]))
+#else
         if (!IsParamOpInProgress() && !bTxQuiet && !*pVarMap[stConfig.stDevice.nMuteCanTxInput])
+#endif
         {
             for (uint8_t i = 0; i < NUM_TX_MSGS; i++)
             {
@@ -62,6 +87,9 @@ void CanTxThread(void *arg)
     chRegSetThreadName("CAN Tx");
 
     CANTxFrame msg;
+    #if PRO_FEATURES
+    bool bNoBus = false;
+    #endif
 
     while (1)
     {
@@ -87,7 +115,14 @@ void CanTxThread(void *arg)
                                       (CanId(msg) == (uint32_t)(stConfig.stDevice.nBaseId + CONFIG_TX_OFFSET));
 
             if (!bTxQuiet || bConfigReply)
+                #if PRO_FEATURES
+                // custom-pdm: nobody on CAN (only a USB cable plugged in, or the CAN plug off): every frame would wait its 10 ms
+                // here, the queue fills up, and the PC gets nothing either, because USB is fed as frames enter this queue. So
+                // after one frame that could not go, the next ones do not wait until one goes again.
+                bNoBus = canTransmitTimeout(canDrivers[nBus], CAN_ANY_MAILBOX, &msg, bNoBus ? TIME_IMMEDIATE : TIME_MS2I(10)) != MSG_OK;
+                #else
                 canTransmitTimeout(canDrivers[nBus], CAN_ANY_MAILBOX, &msg, TIME_MS2I(10));
+                #endif
 
             // Pacing between frames, set CAN_TX_MSG_SPLIT to 0 to send at bus rate
             #if CAN_TX_MSG_SPLIT > 0
@@ -122,6 +157,13 @@ void CanRxThread(void *arg)
         if (res == MSG_OK)
         {
             nLastCanRxTime = SYS_TIME;
+
+            #if PRO_FEATURES
+            // custom-pdm: a remote frame (a question, "who has this message?") has a length but no data. Read as a message, it
+            // gave CAN inputs, keypads and even settings the bytes of whatever message came before it.
+            if (msg.RTR != CAN_RTR_DATA)
+                continue;
+            #endif
 
             // Classic CAN DLC 9-15 is legal on the wire but still means 8 data bytes
             if (msg.DLC > 8)
@@ -365,6 +407,9 @@ void UpdateCanFilters()
                 if (!kp.bEnabled || KeypadBus(kp) != nBus)
                     continue;
 
+                #if PRO_FEATURES
+                Add(kp.nNodeId + KEYPAD_BOOT_ID, false); // custom-pdm: boot-up message, see Keypad::CheckMsg
+                #endif
                 // Both brands send button state on the CANopen TPDO1 ID
                 Add(kp.nNodeId + static_cast<uint16_t>(BlinkMarineMessageId::ButtonState), false);
 
@@ -379,6 +424,12 @@ void UpdateCanFilters()
         }
 
         // Filtering disabled, or more IDs than filter slots - accept everything rather than drop frames
+#if PRO_FEATURES
+        // custom-pdm: auto sleep waits for a quiet bus, so it has to hear all of it. With the filter the board fell asleep while others
+        // talked, and their next message started it again, every 30 s with the key on
+        if (stConfig.stDevice.bSleepEnabled)
+            bOverflow = true;
+#endif
         WriteFilters(nBus, nIds, nNumIds, !stConfig.stDevice.bCanFilterEnabled || bOverflow);
     }
 }

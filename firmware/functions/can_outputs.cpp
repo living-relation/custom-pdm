@@ -55,7 +55,11 @@ void CanOutputs::InitAllFrames()
                 nAssignedOut[i] = j;
 
                 //Expand DLC to fit longest output assigned to the frame
+#if PRO_FEATURES
+                uint8_t newDlc = Dbc::BytesNeeded(nNewStartBit, nNewBitLen, pConfigs[i]->eByteOrder); // custom-pdm: a big-endian signal runs down from its start bit
+#else
                 uint8_t newDlc = CalcDlc(nNewStartBit, nNewBitLen);
+#endif
                 if (canOut[j].stFrame.DLC < newDlc)
                     canOut[j].stFrame.DLC = newDlc;
 
@@ -78,7 +82,11 @@ void CanOutputs::InitAllFrames()
                 CanSetId(canOut[j].stFrame, nNewID, nNewIDE != 0);
                 canOut[j].nBus = nNewBus;
 
+#if PRO_FEATURES
+                canOut[j].stFrame.DLC = Dbc::BytesNeeded(nNewStartBit, nNewBitLen, pConfigs[i]->eByteOrder); // custom-pdm: a big-endian signal runs down from its start bit
+#else
                 canOut[j].stFrame.DLC = CalcDlc(nNewStartBit, nNewBitLen);
+#endif
                 canOut[j].nInterval = nNewInterval;
                 break;
             }

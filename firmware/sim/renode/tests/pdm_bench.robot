@@ -82,7 +82,7 @@ Overcurrent Trip Time 50 ms: A 20 ms 10 A Spike Rides Through, 10 A Held Trips 5
 Board Temperature From The I2C Sensor Reaches The Status Frame And The Over-temperature State
     Board Temperature Reaches The Status Frame
 
-Board And STM32 Die Temperatures Reach CAN x10, Each Tracking Its Own Set Value
+Board And STM32 Die Temperatures Reach CAN x10, Each Tracking Its Own Set Value, Below Freezing Too
     Board And Die Temperatures Reach Can
 
 Above Warn: Over-temperature State And Error Message, Outputs Unchanged
@@ -103,8 +103,8 @@ Sleep: Every PROFET IN / DEN / DSEL Line Low, LEDs Off, MCP9808 Alert Off And In
 Wake-up: DEN High Again, MCP9808 Back To Continuous, No Stale Pre-sleep Reading Used
     Wake Up Restores Den And The Sensor Without A Stale Reading
 
-MCP9808 Read Failures: Critical Held, Fault Message After 4 In A Row, Recovers When Reads Return
-    Sensor Read Failures Keep Critical And Send A Fault Message
+MCP9808 Read Failures: After 4 In A Row A Fault Message And The Chip Temperature Takes Over, Back When Reads Return
+    Sensor Read Failures Switch To The Chip Temperature And Send A Fault Message
 
 Wake-up Set: Default No Input On Every Board, A Valid Mask Written Over CAN Is Taken (EXTI Wake Itself Not Emulated)
     Wake Mask Defaults To None And A Valid Mask Is Taken
@@ -123,6 +123,12 @@ Current Read-back On The Real Binaries: Data-sheet kILIS (BTS7008 5450, BTS70012
 
 Full Scale With A Rail-to-rail Sense Buffer: A PROFET Fault Read At A 2.7 V Sense Top (Zener Knee) Cuts At Once, Not After The Trip Time
     Full Scale Fault Cuts At Once With A Low Sense Top
+
+Everything On At Once: Every Function Block, 8 PWM Outputs At 400 Hz, 1000 CAN Frames In And 800 Out A Second: Processor At Most 80 % Busy, Control Loop At Most 5 ms
+    Everything On At Once Leaves Time To Spare
+
+Stacks: No Thread Or Interrupt Stack Came Within 64 Bytes Of Its End On Any Board
+    No Stack Ran Low In The Whole Run
 
 Watchdog: Running On All Three Boards, No Reset In The Whole Bench Run, Longest Refresh Gap On The Real Binaries Within Half The Shortest Timeout
     Watchdog Runs With No Reset In The Whole Run

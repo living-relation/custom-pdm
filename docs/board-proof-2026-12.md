@@ -39,7 +39,7 @@ plus the 3 input boards. It adds to `docs/confidence-report.md`; the raw rows ar
 | Current reading | worst-case parts, -40 to 105 C (re-run) | Pass: within about 7 % at full load, 18 % at 1 A | compare with a clamp meter |
 | Switch inputs | levels, spikes, 24 inputs traced from plug to pin (re-run) | Pass; a switch ground that is 1 V off is right at the edge | ground offset |
 | Analog inputs | accuracy (re-run) | Pass to about 4.5 V, 0.1 V off near 5 V | check near 5 V |
-| Battery reading | accuracy (re-run) | Up to 0.55 V off near 16 V | compare with a multimeter |
+| Battery reading | accuracy (re-run) | Up to 0.41 V off near 16 V (0.55-1.17 V before 2027-01-02) | compare with a multimeter |
 | CAN | timing with a full car bus, ends, one board unplugged (re-run) | Pass, 27 % load at worst | real cable; damaged frames are not simulated |
 | USB | wiring, loading mode, pull-ups (re-run) | Pass | plug it in |
 | Settings memory and temperature sensor | reads, writes, power loss (re-run) | Pass; the bus edge is 5 ns slower than the ideal, as in the original design | none planned |

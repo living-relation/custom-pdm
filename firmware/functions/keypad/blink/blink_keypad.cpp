@@ -119,6 +119,26 @@ CANTxFrame LedBrightnessMsg(Keypad* kp)
     return msg;
 }
 
+#if PRO_FEATURES
+// custom-pdm: on the keypad with dials this message is the two LED rings, not a brightness (PKP-3500-SI-MT manual, 17)
+CANTxFrame DialLedMsg(Keypad* kp)
+{
+    CANTxFrame msg;
+    CanSetId(msg, kp->pConfig->nNodeId + 0x400);
+    msg.DLC = 8;
+    uint64_t nLeds = 0;
+    for (uint8_t d = 0; d < kp->nNumDials; d++)
+    {
+        kp->dial[d].Update();
+        for (uint8_t i = 0; i < 16; i++)
+            nLeds |= static_cast<uint64_t>(kp->dial[d].GetLedState(i)) << (16 * d + i);
+    }
+    CanSetData64(msg, nLeds);
+
+    return msg;
+}
+#endif
+
 CANTxFrame BacklightMsg(Keypad* kp)
 {
     CANTxFrame msg;
@@ -207,10 +227,16 @@ bool CheckMsgBlinkMarine(Keypad* kp, CANRxFrame frame)
     
         case (uint16_t)BlinkMarineMessageId::DialState1:
             kp->dial[0].CheckMsg(CanData64(frame));
+            #if PRO_FEATURES // custom-pdm: the count never reached the variable
+            kp->fDialVal[0] = kp->dial[0].Value();
+            #endif
             break;
 
         case (uint16_t)BlinkMarineMessageId::DialState2:
             kp->dial[1].CheckMsg(CanData64(frame));
+            #if PRO_FEATURES
+            kp->fDialVal[1] = kp->dial[1].Value();
+            #endif
             break;
 
         case (uint16_t)BlinkMarineMessageId::AnalogInput:
@@ -239,6 +265,10 @@ CANTxFrame GetTxMsgBlinkMarine(Keypad* kp, uint8_t nIndex)
     case 1:
         return LedBlinkMsg(kp);
     case 2:
+        #if PRO_FEATURES
+        if (kp->nNumDials)
+            return DialLedMsg(kp);
+        #endif
         return LedBrightnessMsg(kp);
     case 3:
         return BacklightMsg(kp);

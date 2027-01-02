@@ -80,7 +80,7 @@ THERMAL = '''// Board temperature limits are config params (0x7F00 sub 0-2, core
 #define THERMAL_LIMIT_PARAMS 1
 // MCP9808 reading (core/device.cpp UpdateBoardTemp): a failed I2C read is "no reading" (last valid temperature and
 // warn / critical state kept). 4 failures in a row (1 s at the 250 ms read period) = one CAN error message, src
-// TempSensor. Readings in the first 100 ms after the sensor starts are skipped (> 3 x tCONV 30 ms typ at 0.5 C).
+// TempSensor, and the STM32's own temperature is used until the sensor answers. Readings in the first 100 ms after the sensor starts are skipped (> 3 x tCONV 30 ms typ at 0.5 C).
 #define TEMP_SENSOR_FAIL_LIMIT 4
 #define TEMP_SENSOR_SETTLE_MS 100
 // Sleep (Dan s7a, core/sleep.cpp EnterLowPower): every PROFET IN / DEN / DSEL low, MCP9808 alert off + shutdown
@@ -326,6 +326,12 @@ def msg(d):
     for i in range(8):
         m = rep(m, f'(uint16_t)GetOutputCurrent({i});', f'(uint16_t)(GetOutputCurrent({i}) + 0.5f); // custom-pdm: nearest amp (stock truncates)')
     m = rep(m, '(uint16_t)GetTotalCurrent();', '(uint16_t)(GetTotalCurrent() + 0.5f); // custom-pdm: nearest amp (stock truncates)')
+    # Board temperature: signed, nearest 0.1. Stock casts the float to uint16: on the STM32 a negative float becomes 0 (the
+    # chip's convert instruction stops at 0; a PC wraps instead, so the host sim hid it), so below freezing the screen read
+    # 0.0 C. The PC tool decodes the field as signed. Battery volts: nearest 0.1 V, not cut off (12.6 V could read 12.5).
+    m = rep(m, '#include "status.h"\n', '#include "status.h"\n#include <cmath>\n')
+    m = rep(m, '(uint16_t)(GetBattVolt() * 10.0);', '(uint16_t)(GetBattVolt() * 10.0f + 0.5f); // custom-pdm: nearest 0.1 V (stock truncates)')
+    m = rep(m, '(uint16_t)(GetBoardTemp() * 10.0);', '(uint16_t)(int16_t)lroundf(GetBoardTemp() * 10.0f); // custom-pdm: signed (stock sends 0 below 0 C)')
     m += '''
 
 CANTxMsg TxMsg@N@()
@@ -487,6 +493,10 @@ for b in ('custompdm_a', 'custompdm_b'):
     # MCU safety (MCU_SAFETY in port.h): decision logic + STM32F446 register layer, custom boards only
     s = f.read_text()
     if 'core/safety.cpp' not in s: f.write_text(s.replace('core/sleep.cpp \\\n', 'core/sleep.cpp \\\n\t\t\t\tcore/safety.cpp \\\n\t\t\t\tboards/stm32f446/mcu_safety.cpp \\\n'))
+    # Interrupt stack 2 KB (stock 1 KB): all six interrupt priorities nested at their worst moment need 1,164 bytes
+    # (tools_custom/stack_check.py, 2027-01-02); below this stack is the start of RAM, so an overrun is a hard fault
+    s = f.read_text()
+    if 'USE_EXCEPTIONS_STACKSIZE' not in s: f.write_text(s.replace('# Shared variables\n', '# Interrupt stack: tools_custom/stack_check.py (the Makefile default is 0x400)\nUSE_EXCEPTIONS_STACKSIZE = 0x800\n\n# Shared variables\n'))
 # presim (ADR-2026-11-20-presim, docs/system-verification.md 1): the STM32F446 needs >= 10 us of sampling for the
 # temperature sensor and VREFINT (DS DocID027107 Tables 80 / 83); stock 15 cycles at 9 MHz = 1.7 us. 112 cycles =
 # 12.4 us. VREFINT sets GetVDDA(), so every current / voltage reading depends on it. The ADC sequence then takes
@@ -502,6 +512,13 @@ for b in ('custompdm_a', 'custompdm_b'):
     f = B/b/'port.cpp'; s = f.read_text()
     for ch in ('SENSOR', 'VREF'):
         s = rep(s, f'ADC_SMPR1_SMP_{ch}(ADC_SAMPLE_15)', f'ADC_SMPR1_SMP_{ch}(ADC_SAMPLE_112)')
+    # STM32F446: the temperature sensor is on IN18, shared with VBAT (ST stm32f4xx_hal_adc_ex.h ADC_CHANNEL_TEMPSENSOR, DS10693);
+    # ChibiOS' ADC_CHANNEL_SENSOR is IN16 (F405 / F407), not connected on the F446: the reading was nonsense on a real chip
+    s = rep(s, 'ADC_SMPR1_SMP_SENSOR(ADC_SAMPLE_112)', 'ADC_SMPR1_SMP_VBAT(ADC_SAMPLE_112)')
+    s = rep(s, '_N(ADC_CHANNEL_SENSOR)', '_N(ADC_CHANNEL_VBAT)')
+    s = rep(s, 'msg_t InitAdc()', '// custom-pdm: on the STM32F446 the temperature sensor is IN18 (ADC_CHANNEL_VBAT; VBATE stays off), not IN16\nmsg_t InitAdc()')
+    s = rep(s, '.end_cb = NULL', '.end_cb = SafetyAdcScan')   # core/safety.h: every scan is counted, a stopped ADC is started again
+    s = rep(s, '#include "port.h"', '#include "port.h"\n#include "safety.h"')
     s = rep(s, TS_OLD, TS_NEW)
     f.write_text(s)
 f = B/'custompdm_a'/'port.h'; s = f.read_text()

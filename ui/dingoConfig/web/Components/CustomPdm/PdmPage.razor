@@ -531,6 +531,7 @@
     private PdmView _view = new();
     private Timer? _refreshTimer;
     private int _refreshCounter;
+    private int _refreshing;   // 1 = a live refresh is waiting or being drawn
 
     protected override void OnInitialized()
     {
@@ -538,13 +539,20 @@
 
         // Live refresh at 10 Hz. The rows are rebuilt only when the boards change (PdmView.SameBoards): a rebuild
         // on every tick would recreate every row and throw away the cell being edited.
+        // A tick that comes while the last one is still being drawn is skipped: on a slow PC they piled up without end
+        // and the page fell further and further behind.
         _refreshTimer = new Timer(_ =>
         {
+            if (Interlocked.Exchange(ref _refreshing, 1) == 1) return;
             InvokeAsync(() =>
             {
-                var fresh = Pdm.BuildView();
-                if (!fresh.SameBoards(_view)) _view = fresh;
-                StateHasChanged();
+                try
+                {
+                    var fresh = Pdm.BuildView();
+                    if (!fresh.SameBoards(_view)) _view = fresh;
+                    StateHasChanged();
+                }
+                finally { _refreshing = 0; }
             });
         }, null, TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(100));
     }

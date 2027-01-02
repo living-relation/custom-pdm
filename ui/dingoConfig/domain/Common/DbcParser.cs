@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using domain.Enums;
 using domain.Models;
@@ -153,8 +154,8 @@ public static class DbcParser
 
             if (factorOffsetParts.Length == 2)
             {
-                double.TryParse(factorOffsetParts[0], out factor);
-                double.TryParse(factorOffsetParts[1], out offset);
+                double.TryParse(factorOffsetParts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out factor); // custom-pdm: a PC with decimal commas read 0.1 as 1
+                double.TryParse(factorOffsetParts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out offset); // custom-pdm: a PC with decimal commas read 0.1 as 1
             }
         }
 
@@ -168,8 +169,8 @@ public static class DbcParser
 
             if (minMaxParts.Length == 2)
             {
-                double.TryParse(minMaxParts[0], out min);
-                double.TryParse(minMaxParts[1], out max);
+                double.TryParse(minMaxParts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out min); // custom-pdm: a PC with decimal commas read 0.1 as 1
+                double.TryParse(minMaxParts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out max); // custom-pdm: a PC with decimal commas read 0.1 as 1
             }
         }
 

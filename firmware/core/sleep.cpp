@@ -27,6 +27,46 @@ extern DeviceConfig stConfig;
 bool bSleepRequest;
 extern Profet pf[NUM_OUTPUTS];
 
+#if PRO_FEATURES
+// custom-pdm: with "always on" or a switch the wrong way round as force-sleep input, a board fell asleep in the instant it
+// started, each time and with a USB cable in it too: it could never be set right again. So that input puts it to sleep only
+// 3 s after the start and after the last word from the PC tool, and never with USB connected. Until then it is silent on CAN
+// (but for answers to the tool): its status messages would wake the other boards, and theirs this one, without end.
+static constexpr int32_t TOOL_WAIT_MS = 3000;
+static uint32_t nLastToolTime;
+static bool bToolSeen;
+void NoteToolRequest()
+{
+    nLastToolTime = SYS_TIME;
+    bToolSeen = true;
+}
+
+// The PC tool is at work: a USB cable is in, or it asked for something in the last 3 s. "Mute CAN" waits for it (comms/can.cpp)
+bool ToolAtWork()
+{
+    return GetUsbConnected() || (bToolSeen && static_cast<int32_t>(SYS_TIME - nLastToolTime) <= TOOL_WAIT_MS);
+}
+
+static bool ForcedSleep()
+{
+    static bool bStarted, bQuiet;
+    if (!bStarted)
+    {
+        bStarted = true;
+        nLastToolTime = SYS_TIME;
+    }
+    const bool bForced = *pVarMap[stConfig.stDevice.nForceSleepInput];
+    const bool bWait = GetUsbConnected() || (static_cast<int32_t>(SYS_TIME - nLastToolTime) <= TOOL_WAIT_MS);
+    const bool bQuietNow = bForced && !GetUsbConnected();
+    if (bQuietNow != bQuiet)
+    {
+        bQuiet = bQuietNow;
+        SetCanTxQuiet(bQuiet);
+    }
+    return bForced && !bWait;
+}
+#endif
+
 bool CheckEnterSleep()
 {
     bool bEnterSleep = false;
@@ -35,6 +75,12 @@ bool CheckEnterSleep()
     nNumOutputsOn = 0;
     for (int i = 0; i < NUM_OUTPUTS; i++)
     {
+#if PRO_FEATURES
+        // custom-pdm: an output that tripped for good is off. Stock counted it as on: one blown lamp kept the board awake with the
+        // car parked, until the battery was flat. The wake-up is a start, so the output gets its next try then
+        if (GetOutputState(i) == ProfetState::Fault)
+            continue;
+#endif
         if (GetOutputState(i) != ProfetState::Off)
             nNumOutputsOn++;
     }
@@ -67,7 +113,11 @@ bool CheckEnterSleep()
                   ((SYS_TIME - nAllOutputsOffTime) > SLEEP_TIMEOUT) &&
                   (nCanRxIdleTime > SLEEP_TIMEOUT);
 
+    #if PRO_FEATURES
+    return ForcedSleep() || bEnterSleep || bSleepRequest;
+    #else
     return bEnterSleep || bSleepRequest || *pVarMap[stConfig.stDevice.nForceSleepInput];
+    #endif
 }
 
 void EnableLineEventWithPull(ioline_t line, InputPull pull) 
@@ -216,8 +266,28 @@ void SleepInputsRtc()
 }
 #endif
 
+#if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+// custom-pdm: the wake inputs that read high now; a held one has battery level on it
+static uint32_t WakeInputLevels()
+{
+    const uint32_t nWake = stConfig.stDevice.bDisableDigInWake ? 0U : stConfig.stDevice.nWakeInputMask;
+    uint32_t nHigh = 0;
+    for (uint8_t i = 0; i < NUM_DIG_INPUTS; i++)
+    {
+        if ((nWake & (1U << i)) && ((nHeldWakeInputs & (1U << i)) || palReadLine(digIn[i].GetLine())))
+            nHigh |= 1U << i;
+    }
+    return nHigh;
+}
+#endif
+
 void EnterSleep()
 {
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    nHeldWakeInputs = 0;
+    const uint32_t nWakeBefore = WakeInputLevels();
+    #endif
+
     // Clear CAN sleep request so we don't immediately re-enter sleep after waking up
     bSleepRequest = false;
 
@@ -295,6 +365,12 @@ void EnterSleep()
     palSetLineMode(LINE_USB_DM, PAL_MODE_INPUT);
     palEnableLineEvent(LINE_USB_DM, PAL_EVENT_MODE_BOTH_EDGES | PAL_STM32_PUPDR_FLOATING);
 
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    // custom-pdm: SleepInputs emptied the 10 nF of each wake input. With the input board's 10k pull-up it is high again 0.13 ms
+    // later: an edge, which ended the sleep the moment it began, each time
+    chThdSleepMilliseconds(2);
+    #endif
+
     // Arming a line can latch an edge from the pin changing mode. Clear those so
     // only a real wake source ends the stop. One arriving from here on is still
     // pending at the WFI and wakes the MCU as it should.
@@ -306,6 +382,13 @@ void EnterSleep()
     NVIC_ClearPendingIRQ(EXTI4_IRQn);
     NVIC_ClearPendingIRQ(EXTI9_5_IRQn);
     NVIC_ClearPendingIRQ(EXTI15_10_IRQn);
+
+    #if SLEEP_LOW_POWER && WAKE_INPUT_PARAM
+    // custom-pdm: a wake input that changed in the 0.12 s since the decision to sleep left no edge behind: the car would stay
+    // dark with the key on. Waking is a reset anyway
+    if (WakeInputLevels() != nWakeBefore)
+        NVIC_SystemReset();
+    #endif
 
     #if MCU_SAFETY
     SafetyEnterStop(); // custom-pdm: STOP with RTC wake-ups that refresh the watchdog (core/safety.h)

@@ -11,6 +11,9 @@ public:
     }
 
     bool Check(InputMode eMode, bool bInvert, bool bVal);
+    #if PRO_FEATURES
+    void Release() { bOut = false; } // custom-pdm
+    #endif
 
 private:
     bool bOut;

@@ -4,6 +4,7 @@
 #include "profet.h"
 #include "device.h"
 #include "status.h"
+#include <cmath>
 
 
 CANTxMsg TxMsg0()
@@ -21,8 +22,8 @@ CANTxMsg TxMsg0()
     stMsg.frame.data8[0] = nDi;
     stMsg.frame.data8[1] = static_cast<uint8_t>(GetDeviceState()) + (DEVICE_TYPE << 4);
     stMsg.frame.data16[1] = (uint16_t)(GetTotalCurrent() + 0.5f); // custom-pdm: nearest amp (stock truncates)
-    stMsg.frame.data16[2] = (uint16_t)(GetBattVolt() * 10.0);
-    stMsg.frame.data16[3] = (uint16_t)(GetBoardTemp() * 10.0);
+    stMsg.frame.data16[2] = (uint16_t)(GetBattVolt() * 10.0f + 0.5f); // custom-pdm: nearest 0.1 V (stock truncates)
+    stMsg.frame.data16[3] = (uint16_t)(int16_t)lroundf(GetBoardTemp() * 10.0f); // custom-pdm: signed (stock sends 0 below 0 C)
 
     stMsg.bSend = true; // Always send
 

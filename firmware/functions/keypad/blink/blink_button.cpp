@@ -4,7 +4,14 @@
 void UpdateButtonLedBlinkMarine(KeypadButton* btn)
 {
     if (!btn->pConfig->bEnabled)
+    #if PRO_FEATURES // custom-pdm: a key switched off in the settings kept its LED on
+    {
+        btn->eLedOnColor = btn->eLedBlinkColor = BlinkMarineButtonColor::Off;
         return;
+    }
+    #else
+        return;
+    #endif
 
     BlinkMarineButtonColor eColor = BlinkMarineButtonColor::Off;
     BlinkMarineButtonColor eBlinkColor = BlinkMarineButtonColor::Off;
@@ -26,6 +33,10 @@ void UpdateButtonLedBlinkMarine(KeypadButton* btn)
                 else
                     eBlinkColor = static_cast<BlinkMarineButtonColor>(btn->pConfig->nBlinkColors[i] ^ btn->pConfig->nColors[i]);
             }
+            #if PRO_FEATURES // custom-pdm: the blinking of the colour it takes the place of went on, mixed into it
+            else
+                eBlinkColor = BlinkMarineButtonColor::Off;
+            #endif
         }
     }
 
@@ -41,6 +52,10 @@ void UpdateButtonLedBlinkMarine(KeypadButton* btn)
             else
                 eBlinkColor = (BlinkMarineButtonColor)(btn->pConfig->nFaultBlinkColor ^ btn->pConfig->nFaultColor);
         }
+        #if PRO_FEATURES
+        else
+            eBlinkColor = BlinkMarineButtonColor::Off;
+        #endif
     }
 
     btn->eLedOnColor = eColor;

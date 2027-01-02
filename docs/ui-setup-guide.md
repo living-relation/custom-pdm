@@ -198,15 +198,13 @@ Press **Export DBC**. Your browser downloads `custompdm_PDM.dbc`: every PDM mess
 
 On the PDM page open **Output test**. Pick the output and the time (0.5 to 10 s; 2 s to start with), then press
 **Switch on for 2 s**. The output goes on whatever its trigger says, the line under it shows its current (now and peak),
-then the board gets its own settings back by itself. **Stop** ends it early. Nothing is burned: a power cycle brings the
-burned settings back too.
+then the board switches it off by itself. **Stop** ends it early. No setting changes.
 
 - An output that runs the fuel pump, EPS / power steering or the starter (by its device preset or its name) needs a
   tick first: "I checked that it is safe to switch it on now".
 - Read All, Write All and Burn wait while a test runs, and the test waits while one of them runs. The test is also off
   while the PC holds changes for that board that are not on it yet (Write All first).
-- If the adapter or the board goes away during a test, the tool sends the old settings as soon as it is back (the top of
-  the page says so until then). Closing the app or pressing Disconnect sends them first.
+- If the cable comes out or the PC stops during a test, the board still ends it when its time is up (10 s at most).
 
 ![Output test](ui-guide/30-output-test.png)
 

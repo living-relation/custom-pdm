@@ -30,7 +30,11 @@ static void KeypadThread(void *arg)
 
             if (!keypads[k].bStartMsgSent) {
                 CANTxFrame startMsg = keypads[k].GetStartMsg();
+                #if PRO_FEATURES
+                if (startMsg.DLC != 0) // custom-pdm: the start message has CAN ID 0 (CANopen NMT), so the check below never let it out
+                #else
                 if (CanId(startMsg) != 0) 
+                #endif
                     PostTxFrame(&startMsg, KeypadBus(*keypads[k].pConfig));
                 keypads[k].bStartMsgSent = true;
                 chThdSleepMilliseconds(KEYPAD_TX_MSG_SPLIT);
@@ -81,6 +85,21 @@ void Keypad::Update()
 {
     CheckTimeout();
 
+    #if PRO_FEATURES // custom-pdm: a keypad, key or dial switched off in the settings while on stayed on, and the output it drives with it
+    for (uint8_t i = 0; i < KEYPAD_MAX_BUTTONS; i++)
+        if (!pConfig->bEnabled || i >= nNumButtons || !button[i].pConfig->bEnabled)
+        {
+            fButtonVal[i] = 0;
+            button[i].input.Release();
+        }
+    for (uint8_t i = 0; i < KEYPAD_MAX_DIALS; i++)
+        if (!pConfig->bEnabled || i >= nNumDials || !pConfig->stDial[i].bEnabled)
+            fDialVal[i] = 0;
+    for (uint8_t i = 0; i < KEYPAD_MAX_ANALOG_INPUTS; i++)
+        if (!pConfig->bEnabled || i >= numAnalogInputs)
+            fAnalogVal[i] = 0;
+    #endif
+
     for (uint8_t i = 0; i < nNumButtons; i++)
         button[i].UpdateLedState();
 }
@@ -109,6 +128,31 @@ bool Keypad::CheckMsg(CANRxFrame frame, uint8_t nBus)
 {
     if (!pConfig->bEnabled || !fnCheckMsg || KeypadBus(*pConfig) != nBus)
         return false;
+    #if PRO_FEATURES
+    // custom-pdm: boot-up message (CANopen, 700h + node ID, one byte 0). The keypad just got its power, later than this board or
+    // again, and as shipped it stays silent until it is started: the thread sends the start message again. Whatever was held
+    // down is let go (buttons are sent on a change only, so the release would be lost); latched buttons keep their state.
+    if (CanIsExt(frame) || frame.DLC == 0) // a 29-bit message with the same number, or an empty one, is not the keypad's
+        return false;
+    if (CanId(frame) == KEYPAD_BOOT_ID + pConfig->nNodeId && frame.data8[0] != 0)
+    {
+        nLastRxTime = SYS_TIME; // heartbeat (keys are sent on a change only): it is there
+        return true;
+    }
+    if (CanId(frame) == KEYPAD_BOOT_ID + pConfig->nNodeId && frame.DLC == 1)
+    {
+        for (uint8_t i = 0; i < nNumButtons; i++)
+            fButtonVal[i] = button[i].UpdateState(false);
+        for (uint8_t i = 0; i < KEYPAD_MAX_DIALS; i++)
+        {
+            dial[i].Reset(); // its counts start at 0 again
+            fDialVal[i] = 0;
+        }
+        nLastRxTime = SYS_TIME;
+        bStartMsgSent = false;
+        return true;
+    }
+    #endif
     return fnCheckMsg(this, frame);
 }
 

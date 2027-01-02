@@ -7,11 +7,11 @@ using Xunit.Abstractions;
 namespace CustomPdm.Tests;
 
 // uifix2 (2026-11-23): the /pdm Output test (domain/CustomPdm/PdmOutputTest.cs, application/Services/PdmOutputTestService.cs)
-// on the stand-in boards: what goes on the bus, what is refused, and that the board's own values always come back.
+// on the stand-in boards: what goes on the bus, what is refused, and that no setting of the board is ever touched. The board
+// ends the test itself (2027-01-02; firmware/sim/s6_failure.py T1-T7).
 public class OutputTestTests
 {
-    private const int BOut3 = 19;                        // B OUT3 = board B output index 2 = param index 0x1002
-    private static readonly (int, int) En = (0x1002, 0), In = (0x1002, 1);
+    private const int BOut3 = 19;                        // B OUT3 = board B output index 2
 
     private sealed class Rig
     {
@@ -38,52 +38,43 @@ public class OutputTestTests
             }
         }
 
-        public List<(int, int, int)> Writes(int from) => B.Writes.Skip(from).Select(w => (w.Index, w.Sub, w.Value)).ToList();
+        public void NothingWasWritten() => Assert.All(Pdm.Boards.Values,
+            b => Assert.Equal(0, b.Writes.Count + b.Burns + b.Count(MessageCommand.WriteAll) + b.Count(MessageCommand.BurnParams)));
     }
 
     [Fact]
-    public void OneOutputGoesOnForTheTimeThenItsOwnValuesGoBack()
+    public void OneMessageSwitchesItOnAndNoSettingIsTouched()
     {
         var r = new Rig();
-        var before = (r.B.Values[En].ToArray(), r.B.Values[In].ToArray());
-        Assert.Equal((false, 0), (r.Out.Enabled, r.Out.Input));
         Assert.Null(r.Test.Start(BOut3, 2, false, r.Pdm.Clock));
         r.Round();
-        // input = always true first, then enabled: live single-param writes, nothing else
-        Assert.Equal([(0x1002, 1, PdmFaults.AlwaysTrueVar), (0x1002, 0, 1)], r.Writes(0));
-        Assert.Equal((false, 0), (r.Out.Enabled, r.Out.Input));   // the PC keeps the saved values (the board's replies are not taken)
+        Assert.Equal([(2, 2000)], r.B.Tests);                      // the board knows the time: nothing else is needed to end it
         Assert.Equal(PdmOutputTestState.On, r.Test.Active!.State);
         foreach (var op in Enum.GetValues<PdmOpKind>()) Assert.Contains("Output test running", r.Pdm.Blocked(op));
         Assert.Contains("Output test running", r.Test.Check(1, false));   // one test at a time
 
         r.Round(18);
         Assert.Equal(PdmOutputTestState.On, r.Test.Active!.State);
-        r.Round();                                                 // 2 s: time up
-        r.Pdm.Pump();
-        Assert.Equal([(0x1002, 0, 0), (0x1002, 1, 0)], r.Writes(2)); // enabled back first, then its own trigger
-        Assert.Equal(before.Item1, r.B.Values[En]);
-        Assert.Equal(before.Item2, r.B.Values[In]);
-        r.Round(4);                                                // settle
+        r.Round(6);                                                // 2 s: time up, then the last status messages
         Assert.Null(r.Test.Active);
         Assert.Equal("time up", r.Test.Last!.Why);
+        Assert.Equal([(2, 2000), (2, 0)], r.B.Tests);
         Assert.Null(r.Pdm.Blocked(PdmOpKind.WriteAll));
-        Assert.Equal(4, r.B.Writes.Count);
-        Assert.All(r.Pdm.Boards.Values, b => Assert.Equal(0, b.Burns + b.Count(MessageCommand.WriteAll) + b.Count(MessageCommand.BurnParams)));
-        Assert.Empty(r.Pdm.Boards["A1"].Writes);
+        r.NothingWasWritten();
+        Assert.Empty(r.Pdm.Boards["A1"].Tests);
         Assert.True(r.Pdm.Service.AutoReader.InSync(r.Pdm.Dev("B")));
     }
 
     [Fact]
-    public void AnOutputThatWasOnWithItsOwnTriggerGetsThatTriggerBack()
+    public void ABoardWithOlderFirmwareIsNamed()
     {
         var r = new Rig();
-        (r.Out.Enabled, r.Out.Input) = (true, 7);
-        Assert.Null(r.Pdm.Run(PdmOpKind.WriteAll));
-        Assert.Null(r.Test.Start(BOut3, 0.5, false, r.Pdm.Clock));
-        r.Round(10);
-        Assert.Equal([(0x1002, 1, 1), (0x1002, 0, 1), (0x1002, 0, 1), (0x1002, 1, 7)], r.Writes(0));
+        r.B.OldFirmware = true;
+        Assert.Null(r.Test.Start(BOut3, 5, false, r.Pdm.Clock));
+        r.Round(12);
+        Assert.Contains("B did not take the test", r.Test.Last!.Why);
+        r.Round(60);
         Assert.Null(r.Test.Active);
-        Assert.Equal((true, 7), (r.Out.Enabled, r.Out.Input));
     }
 
     [Fact]
@@ -98,19 +89,20 @@ public class OutputTestTests
     }
 
     [Fact]
-    public void StopPutsTheValuesBackAtOnce()
+    public void StopEndsItAtOnce()
     {
         var r = new Rig();
         Assert.Null(r.Test.Start(BOut3, 10, false, r.Pdm.Clock));
         r.Round();
         r.Test.Stop(r.Pdm.Clock);
-        r.Round();
-        Assert.Equal([(0x1002, 0, 0), (0x1002, 1, 0)], r.Writes(2));
+        r.Round(5);
+        Assert.Equal([(2, 10000), (2, 0)], r.B.Tests);
         Assert.Equal("stopped", r.Test.Last!.Why);
+        Assert.Null(r.Test.Active);
     }
 
     [Fact]
-    public void RefusedWhenItCouldNotPutTheBoardsOwnValuesBackOrIsNotSafe()
+    public void RefusedWhenThePageDoesNotKnowTheOutputOrItIsNotSafe()
     {
         var r = new Rig();
         r.Pdm.Adapter = false;
@@ -135,7 +127,7 @@ public class OutputTestTests
         r.Round(10);
         Assert.Null(r.Test.Active);
 
-        // a PC change not on the board: the test would put the PC's value, not the board's, back
+        // a PC change not on the board: the page would not show what the output really runs
         r.Pdm.Dev("B").Outputs[5].CurrentLimit = 3;
         Assert.Contains("not on the board", r.Test.Start(BOut3, 2, true, r.Pdm.Clock));
         r.Pdm.Dev("B").Outputs[5].CurrentLimit = 15;
@@ -153,64 +145,69 @@ public class OutputTestTests
     }
 
     [Fact]
-    public void AdapterGoneMidTestTheValuesGoBackWhenItIsBack()
+    public void CablePulledMidTestThePageWaitsUntilTheBoardHasEndedIt()
     {
         var r = new Rig();
         Assert.Null(r.Test.Start(BOut3, 5, false, r.Pdm.Clock));
         r.Round();
-        r.Pdm.Adapter = false;                                    // cable pulled: nothing can be sent
+        r.Pdm.Adapter = false;                                    // nothing can be sent
         r.Round(3);
-        Assert.Equal(PdmOutputTestState.Restoring, r.Test.Active!.State);
-        Assert.Equal(2, r.B.Writes.Count);
-        Assert.Contains("not back on B yet", r.Test.HoldReason());
-        Assert.Contains("not back on B yet", r.Pdm.Blocked(PdmOpKind.ReadAll) ?? "adapter");
-        r.Pdm.Adapter = true;
+        Assert.Equal(PdmOutputTestState.Stopping, r.Test.Active!.State);
+        Assert.Contains("The board ends the test itself", r.Test.HoldReason());
+        r.Round(62);                                              // 5 s + 1 s later it is over for sure
+        Assert.Null(r.Test.Active);
+        Assert.Equal([(2, 5000)], r.B.Tests);
+        r.NothingWasWritten();
+    }
+
+    [Fact]
+    public void CableBackBeforeTheEndStopIsSent()
+    {
+        var r = new Rig();
+        Assert.Null(r.Test.Start(BOut3, 10, false, r.Pdm.Clock));
         r.Round();
-        r.Pdm.Pump();
-        Assert.Equal([(0x1002, 0, 0), (0x1002, 1, 0)], r.Writes(2));
-        r.Round(4);
+        r.Pdm.Adapter = false;
+        r.Round(3);
+        r.Pdm.Adapter = true;
+        r.Round(6);
+        Assert.Equal([(2, 10000), (2, 0)], r.B.Tests);
         Assert.Null(r.Test.Active);
     }
 
     [Fact]
-    public void BoardGoneMidTestTheValuesGoBackWhenItIsBack()
+    public void BoardGoneMidTestStopIsSentUntilItAnswersOrTheTimeIsOver()
     {
         var r = new Rig();
         Assert.Null(r.Test.Start(BOut3, 5, false, r.Pdm.Clock));
         r.Round();
         r.Pdm.Offline.Add("B");
+        r.B.Silent = true;
         r.Round();
         Assert.Equal("B went offline", r.Test.Last!.Why);
-        Assert.Equal(PdmOutputTestState.Restoring, r.Test.Active!.State);   // sent anyway, sent again until B is seen
         r.Round(12);
-        Assert.Equal(PdmOutputTestState.Restoring, r.Test.Active!.State);
+        Assert.Equal(PdmOutputTestState.Stopping, r.Test.Active!.State);
         r.Pdm.Offline.Clear();
-        r.Round(12);
+        r.B.Silent = false;
+        r.Round(15);
         Assert.Null(r.Test.Active);
-        Assert.Equal((0x1002, 1, 0), r.Writes(0).Last());
+        r.NothingWasWritten();
     }
 
     // adapter Disconnect button / app close (Program.cs: CommsAdapterManager.BeforeDisconnect, ApplicationStopping)
     [Fact]
-    public void DisconnectOrAppCloseSendsTheValuesBackFirstAndAgainLater()
+    public void DisconnectOrAppCloseSendsStopFirst()
     {
         var r = new Rig();
         Assert.Null(r.Test.Start(BOut3, 10, false, r.Pdm.Clock));
         r.Round();
         r.Test.StopNow("app closing");
         r.Pdm.Pump();
-        Assert.Equal([(0x1002, 0, 0), (0x1002, 1, 0)], r.Writes(2));
+        Assert.Equal([(2, 10000), (2, 0)], r.B.Tests);
         Assert.Equal("app closing", r.Test.Last!.Why);
-        r.Round(15);                // the adapter stayed: sent again at once and once more 1 s later (board seen), then done
-        Assert.Null(r.Test.Active);
-        Assert.Equal(8, r.B.Writes.Count);
-        r.Test.StopNow("again");                                 // nothing running: nothing sent
-        r.Pdm.Pump();
-        Assert.Equal(8, r.B.Writes.Count);
     }
 }
 
-// The same on the real firmware (host sim): pin on, current read, back to the saved behaviour, nothing burned
+// The same on the real firmware (host sim): pin on, current read, off again, no setting changed, nothing burned
 [Collection("sim")]
 public class OutputTestLiveSimTests(ITestOutputHelper output)
 {

@@ -122,8 +122,15 @@
 //=============================================================================
 // Device Config Parameters - Base 0x0000
 //=============================================================================
+#if PRO_FEATURES
+// custom-pdm: the whole block (base .. last status message) must be 11-bit IDs. Stock takes up to 0x7FF: the command ID (base + 1) then
+// does not exist and the board can never be reached again
+#define BASE_ID_MAX (0x7FF - CYCLIC_TX_OFFSET - (NUM_TX_MSGS - 1))
+#else
+#define BASE_ID_MAX 0x7FF
+#endif
 #define DEVICE_CONFIG_PARAMS() \
-    {0x0000, 0, &stConfig.stDevice.nBaseId,             &stConfigTemp.stDevice.nBaseId,           ParamType::UInt16, DEFAULT_BASE_ID, 0, 0x7FF}, \
+    {0x0000, 0, &stConfig.stDevice.nBaseId,             &stConfigTemp.stDevice.nBaseId,           ParamType::UInt16, DEFAULT_BASE_ID, 0, BASE_ID_MAX}, \
     {0x0000, 1, &stConfig.stDevice.eCanSpeed[0],        &stConfigTemp.stDevice.eCanSpeed[0],      ParamType::Enum,   static_cast<uint32_t>(DEFAULT_CAN_BITRATE), 0, 4}, \
     {0x0000, 2, &stConfig.stDevice.bSleepEnabled,       &stConfigTemp.stDevice.bSleepEnabled,     ParamType::Bool,   0, 0, 1}, \
     {0x0000, 3, &stConfig.stDevice.bCanFilterEnabled,   &stConfigTemp.stDevice.bCanFilterEnabled, ParamType::Bool,   0, 0, 1}, \
@@ -182,7 +189,7 @@
 #define DEFAULT_OUT_TRIP_TIME(i) 50
 #endif
 // P2: off by default (min current 0 A = no check); flag time 500 ms (proposal). The time counts only while the
-// output is On, so a flasher's off phase never counts as open load.
+// output is On: a flasher's off phase never counts as open load, and its on phases add up (profet.cpp).
 #ifndef DEFAULT_OUT_MIN_CURRENT_TIME
 #define DEFAULT_OUT_MIN_CURRENT_TIME(i) 500
 #endif

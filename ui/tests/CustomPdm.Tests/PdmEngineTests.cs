@@ -75,6 +75,63 @@ public class PdmEngineTests
             Assert.Single(Of(v, PdmProblemKind.OutputDrivenTwice)));
     }
 
+    // the firmware links only real pairs (core/config_handler.cpp); any other setting leaves the output on its own, and nothing said so
+    [Fact]
+    public void APairTheBoardDoesNotMakeIsReported()
+    {
+        var v = NewPdm();
+        var b = Dev(v, "B");
+        b.Outputs[1].PrimaryOutput = 0;
+        b.Outputs[2].PrimaryOutput = 0;
+        b.Outputs[2].Input = Di(b, 3);
+        Assert.Equal("Output 19 (B OUT3) is set to follow B OUT1, but B OUT2 already does and only two outputs can share a load: it does not follow, it uses its own settings.",
+            Assert.Single(Of(v, PdmProblemKind.PairNotMade)));
+        Assert.Empty(Of(v, PdmProblemKind.OutputDrivenTwice)); // its own trigger is the one that counts
+        b.Outputs[2].PrimaryOutput = 1;
+        Assert.Equal("Output 19 (B OUT3) is set to follow B OUT2, but B OUT2 follows another output itself: it does not follow, it uses its own settings.",
+            Assert.Single(Of(v, PdmProblemKind.PairNotMade)));
+        b.Outputs[2].PrimaryOutput = 2;
+        Assert.Equal("Output 19 (B OUT3) is set to follow itself: it does not follow, it uses its own settings.", Assert.Single(Of(v, PdmProblemKind.PairNotMade)));
+        b.Outputs[2].PrimaryOutput = 3;
+        Assert.Empty(Of(v, PdmProblemKind.PairNotMade));
+    }
+
+    // The board refuses the whole Write All for one such value; before, only the log said so, after the write had failed
+    [Fact]
+    public void AValueTheBoardWouldRefuseIsReported()
+    {
+        var v = NewPdm();
+        string[] Said() => Of(v, PdmProblemKind.OutOfRange).ToArray();
+        foreach (var b in v.Boards)                               // every setting of the PC tool is in the board's table, and a new PDM fits it
+            Assert.DoesNotContain(b.Device.Params, p => PdmParamRanges.Of(b.Device, p) == null);
+        Assert.Empty(Said());
+        Dev(v, "B").Outputs[2].InrushCurrentLimit = 150;
+        Assert.Equal("Board B: output 3, inrush current limit is 150, the board takes 0 to 100. Nothing can be written to this board until it is changed.", Assert.Single(Said()));
+        Dev(v, "B").Outputs[2].InrushCurrentLimit = 100;
+        Dev(v, "A1").DigitalInputs[0].DebounceTime = -1;
+        Assert.StartsWith("Board A1: input 1, debounce time is -1, the board takes 0 to 1000", Assert.Single(Said()));
+    }
+
+    [Fact]
+    public void ARetryThatIsNoneIsReported()
+    {
+        var v = NewPdm();
+        var o = Dev(v, "B").Outputs[1];
+        string[] Said() => Of(v, PdmProblemKind.RetryTooFast).ToArray();
+        (o.Enabled, o.ResetMode, o.ResetTime, o.InrushTime) = (true, ResetMode.None, 0, 300);
+        Assert.Empty(Said());
+        o.ResetMode = ResetMode.Count;
+        Assert.StartsWith("Output 18 (B OUT2) tries again 0 ms after a trip", Assert.Single(Said()));
+        (o.ResetMode, o.ResetTime) = (ResetMode.Endless, 200);
+        Assert.Contains("an overload runs on for more than half of the time", Assert.Single(Said()));
+        o.ResetMode = ResetMode.Count;
+        Assert.Empty(Said());                                     // it ends after its tries
+        (o.ResetMode, o.ResetTime) = (ResetMode.Endless, 300);
+        Assert.Empty(Said());
+        (o.Enabled, o.ResetTime) = (false, 0);
+        Assert.Empty(Said());
+    }
+
     [Fact]
     public void AResourceUsedByTwoOwnersIsReported()
     {

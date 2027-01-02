@@ -51,6 +51,10 @@ void Digital_Input::UpdatePwm()
     if (s.periods > 0)
     {
         fDuty = PwmMeter::Duty(s);
+        #if PRO_FEATURES // custom-pdm: inverted counts for the steady level above, and did not here: 5 % read 5, 0 % read 100
+        if (pConfig->bInvert)
+            fDuty = 100.0f - fDuty;
+        #endif
         fFreq = PwmMeter::Freq(s, STM32_HCLK);
     }
     fVal = 1;
@@ -62,6 +66,11 @@ void Digital_Input::SetConfig(Config_DigInput *config)
     pConfig = config;
 
     SetPull(config->ePull);
+
+    #if PRO_FEATURES // custom-pdm: switched on or inverted with the wire standing still, the value stayed wrong until the wire changed
+    nLastTrigTime = SYS_TIME;
+    bCheck = true;
+    #endif
 
     fDuty = 0;
     fFreq = 0;
@@ -85,6 +94,9 @@ void Digital_Input::Update()
         fVal = 0;
         fDuty = 0;
         fFreq = 0;
+        #if PRO_FEATURES
+        input.Release(); // custom-pdm: switched on again, a latched input starts at 0
+        #endif
         return;
     }
 

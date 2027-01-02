@@ -16,7 +16,8 @@ namespace domain.CustomPdm;
 //   + timer         1 timer wrapping the above: on-delay, off-delay, pulse (one-shot)          (S3 F3)
 //   + flasher       1 flasher wrapping the above (after the timer): on / off ms                 (S3 F4)
 //   other board     an input of another board is one CAN input on the output's board on that board's msg 37 (the
-//                   PdmLinks 'off' recipe: bit of msg 37, Equal 1, time-out 1 s = off when the message stops)
+//                   PdmLinks 'off' recipe: bit of msg 37, Equal 1, time-out 1 s = off when the message stops; NOT of it:
+//                   Equal 0 and no NOT behind it, so off then too; NOR is kept as AND of NOTs, see Stored)
 // Ownership needs no PC-only state: a trigger is read back from the params (Decode), so it survives Read All, an app
 // restart and a fresh project. A trigger is the editor's when its whole chain has one of the shapes above; anything
 // else is shown in words but is "set by hand" and is only unhooked (never changed) when replaced. Replacing a
@@ -194,11 +195,12 @@ public static class PdmTriggers
                 return PdmTerm.In(n, not);
             case CanInput ci:
                 var s = d.CanInputs.IndexOf(ci);
-                if (ci.TimeoutEnabled && PdmLinks.RoleOfSlot(m.View, q, s) is { Kind: PdmSlotKind.Link } r
+                if (ci.TimeoutEnabled && PdmLinks.RoleOfSlot(m.View, q, s) is { Kind: PdmSlotKind.Link or PdmSlotKind.OldOn } r
+                    && !(not && r.Kind == PdmSlotKind.OldOn) // NOT of a NOT: on when that board is lost, never made here
                     && PdmView.DigitalInputNumber(r.Source.Role, r.Bit) is { } pn)
                 {
                     made.Add(new PdmRes(q.Role, PdmResKind.CanInput, s));
-                    return PdmTerm.In(pn, not);
+                    return PdmTerm.In(pn, not || r.Kind == PdmSlotKind.OldOn);
                 }
                 break;
         }
@@ -212,8 +214,7 @@ public static class PdmTriggers
         {
             case DigitalInput:
             case CanInput:
-                var t = Term(m, q, x, false, made);
-                return t.Input > 0 ? PdmTriggerSpec.Input(t) : null;
+                return PdmTriggerSpec.Input(Term(m, q, x, false, made));
             case VirtualInput vi when vi is { Enabled: true, Mode: InputMode.Momentary }:
             {
                 var self = PdmFactoryDefaults.VarOf(d, vi);
@@ -255,6 +256,9 @@ public static class PdmTriggers
                 return PdmTriggerSpec.Logic(op.Value, terms.ToArray());
             }
         }
+        // one signal of SignalChoices by itself
+        if (x == AlwaysOnVar || d.VarMap.FirstOrDefault(e => e.VariableIndex == x) is { DataType: "bool", Owner: CanInput or Condition or AnalogInput or Output or domain.Devices.Functions.Keypad.KeypadMaster })
+            return PdmTriggerSpec.Input(PdmTerm.Of(x));
         return null;
     }
 
@@ -309,6 +313,19 @@ public static class PdmTriggers
                                  && m.ClaimOf(r) is { Kind: PdmClaimKind.Trigger } c && c.Output == t.Out.Number).ToList();
     }
 
+    // A rule made before 2027-01-02 with NOT of another board's input: the NOT sits behind the input's slot, so the output is on while that
+    // board is lost or not heard yet (see Stored). The board, or null.
+    public static string? OnWhenLost(PdmModel m, PdmTrigger t)
+    {
+        var d = t.Out.Device;
+        foreach (var vi in t.Made.Where(r => r.Kind == PdmResKind.VirtualInput).Select(r => d.VirtualInputs[r.Index]))
+            foreach (var (var, not) in new[] { (vi.Var0, vi.Not0), (vi.Var1, vi.Not1), (vi.Var2, vi.Not2) })
+                if (not != (vi.Cond0 == Conditional.Nor || vi.Var2 != 0 && vi.Cond1 == Conditional.Nor) && StateOwner(d, var) is CanInput c
+                    && PdmLinks.RoleOfSlot(m.View, BoardOf(m.View, t.Out), d.CanInputs.IndexOf(c)) is { Kind: PdmSlotKind.Link } r)
+                    return r.Source.Role;
+        return null;
+    }
+
     private static bool IsOwn(PdmModel m, PdmTrigger t) => t.Editor && Exclusive(m, t).Count == t.Made.Count;
 
     // ---------------- choices for the editor ----------------
@@ -324,6 +341,8 @@ public static class PdmTriggers
             var r = m.ResOf(e.Owner!);
             var ok = e.Owner switch
             {
+                // not the CAN input a counter, the retry ... made for an input of another board: that one is picked as IN1-24
+                CanInput c when PdmLinks.RoleOfSlot(m.View, q, q.Device.CanInputs.IndexOf(c)) != null => false,
                 CanInput or Condition => r != null && m.ClaimOf(r).Kind is PdmClaimKind.Hand or PdmClaimKind.Value,
                 VirtualInput => r != null && m.ClaimOf(r).Kind == PdmClaimKind.Value,   // editor2b: a level as a signal
                 AnalogInput => true,
@@ -348,7 +367,7 @@ public static class PdmTriggers
             {
                 null => e.GetName() is "Battery Voltage" or "Temperature" || e.GetName().StartsWith("Table "),
                 AnalogInput => e.PropertyName is "Millivolts" or "Pos",
-                CanInput c => e.PropertyName == "Value" && m.ResOf(c) is { } r && m.ClaimOf(r).Kind is PdmClaimKind.Hand or PdmClaimKind.Value,
+                CanInput c => e.PropertyName == "Value" && PdmLinks.RoleOfSlot(m.View, q, q.Device.CanInputs.IndexOf(c)) == null && !PdmValues.IsKeypadShape(m.View, c) && m.ResOf(c) is { } r && m.ClaimOf(r).Kind is PdmClaimKind.Hand or PdmClaimKind.Value,
                 MathBlock or Counter => true,
                 _ => false
             };
@@ -359,15 +378,27 @@ public static class PdmTriggers
 
     // ---------------- cost ----------------
 
+    // an input of another board than the output's
+    private static bool Far(PdmView v, string role, PdmTerm t) =>
+        t.Input > 0 && v.Inputs.FirstOrDefault(r => r.Number == t.Input && r.Digital != null)?.Board is { } b && b != role;
+
+    // The rule as it is kept. NOT (a OR b) with an input of another board is kept as NOT a AND NOT b: the same rule, and each
+    // NOT can then sit in the input's own slot, so a lost or not yet heard board counts as not met and the output is off.
+    public static PdmTriggerSpec Stored(PdmView v, string role, PdmTriggerSpec s) =>
+        s is { Kind: PdmTriggerKind.Logic, Op: PdmLogicOp.Nor } && s.Terms.Any(t => Far(v, role, t))
+            ? s with { Op = PdmLogicOp.And, Terms = s.Terms.Select(t => t with { Not = !t.Not }).ToArray() }
+            : s;
+
     public static IReadOnlyDictionary<PdmResKind, int> Cost(PdmView v, string role, PdmTriggerSpec s)
     {
+        s = Stored(v, role, s);
         var c = new Dictionary<PdmResKind, int>();
         void Add(PdmResKind k, int n = 1) { if (n > 0) c[k] = c.GetValueOrDefault(k) + n; }
-        var other = s.Terms.Count(t => t.Input > 0 && v.Inputs.FirstOrDefault(r => r.Number == t.Input && r.Digital != null)?.Board is { } b && b != role);
+        var other = s.Terms.Count(t => Far(v, role, t));
         Add(PdmResKind.CanInput, other);
         switch (s.Kind)
         {
-            case PdmTriggerKind.Input when s.Terms[0].Not:
+            case PdmTriggerKind.Input when s.Terms[0].Not && !Far(v, role, s.Terms[0]):
             case PdmTriggerKind.Logic:
                 Add(PdmResKind.VirtualInput);
                 break;
@@ -499,6 +530,7 @@ public static class PdmTriggers
     private static string? Write(PdmView v, PdmBoard q, PdmOutputRow o, PdmTriggerSpec s)
     {
         var d = q.Device;
+        s = Stored(v, q.Role, s);
         var m = PdmModel.Build(v);
         var need = Cost(v, q.Role, s);
         var free = PdmModel.Allocatable.ToDictionary(k => k, k => new Queue<int>(m.FreeOf(q.Role, k)));
@@ -519,7 +551,7 @@ public static class PdmTriggers
             var row = v.Inputs.Single(r => r.Number == t.Input && r.Digital != null);
             if (row.Board == q.Role) return PdmFactoryDefaults.VarOf(d, row.Digital!);
             var slot = free[PdmResKind.CanInput].Dequeue();
-            PdmLinks.MakeTermSlot(v, q, slot, row, tag);
+            PdmLinks.MakeTermSlot(v, q, slot, row, tag, t.Not);
             return PdmFactoryDefaults.CanInState(d, slot);
         }
 
@@ -537,7 +569,7 @@ public static class PdmTriggers
             case PdmTriggerKind.Input:
                 var t0 = s.Terms[0];
                 x = TermVar(t0);
-                if (t0.Not)
+                if (t0.Not && !Far(v, q.Role, t0))
                 {
                     var vi = NewVi($"{tag} (NOT)");
                     (vi.Not0, vi.Var0, vi.Cond0, vi.Not1, vi.Var1, vi.Cond1, vi.Var2) = (true, x, Conditional.And, false, AlwaysOnVar, Conditional.And, 0);
@@ -547,6 +579,7 @@ public static class PdmTriggers
             case PdmTriggerKind.Logic:
             {
                 var vars = s.Terms.Select(TermVar).ToList();
+                var not = s.Terms.Select(t => t.Not && !Far(v, q.Role, t)).ToList(); // another board's NOT is in its slot
                 var vi = NewVi($"{tag} ({s.Op.ToString().ToUpperInvariant()})");
                 var three = vars.Count == 3;
                 var (c0, c1) = (s.Op, three) switch
@@ -556,8 +589,8 @@ public static class PdmTriggers
                     (PdmLogicOp.Nor, false) => (Conditional.Nor, Conditional.And),
                     _ => (Conditional.Or, Conditional.Nor)
                 };
-                (vi.Not0, vi.Var0, vi.Cond0, vi.Not1, vi.Var1, vi.Cond1) = (s.Terms[0].Not, vars[0], c0, s.Terms[1].Not, vars[1], c1);
-                (vi.Not2, vi.Var2) = three ? (s.Terms[2].Not, vars[2]) : (false, 0);
+                (vi.Not0, vi.Var0, vi.Cond0, vi.Not1, vi.Var1, vi.Cond1) = (not[0], vars[0], c0, not[1], vars[1], c1);
+                (vi.Not2, vi.Var2) = three ? (not[2], vars[2]) : (false, 0);
                 x = PdmFactoryDefaults.VarOf(d, vi);
                 break;
             }

@@ -13,7 +13,7 @@
     <!-- PDM board A1 (base 0x500) -->
     <Channel ID="0x502" Name="PDM A1 msg 0" Direction="Receive" Type="Custom" DLC="8" Timeout="400">
       <Parameter Name="A1_DeviceState" StartBit="8" Length="4" Scale="1" Offset="0" ByteOrder="LittleEndian" />
-      <Parameter Name="A1_BoardTemp" StartBit="48" Length="16" Scale="0.1" Offset="0" ByteOrder="LittleEndian" />
+      <Parameter Name="A1_BoardTemp" StartBit="48" Length="16" Scale="0.1" Offset="0" ByteOrder="LittleEndian" Signed="true" />
     </Channel>
     <Channel ID="0x503" Name="PDM A1 msg 1" Direction="Receive" Type="Custom" DLC="8" Timeout="400">
       <Parameter Name="PDM_Out1_Current" StartBit="0" Length="16" Scale="1" Offset="0" ByteOrder="LittleEndian" />
@@ -53,7 +53,7 @@
     <!-- PDM board A2 (base 0x540) -->
     <Channel ID="0x542" Name="PDM A2 msg 0" Direction="Receive" Type="Custom" DLC="8" Timeout="400">
       <Parameter Name="A2_DeviceState" StartBit="8" Length="4" Scale="1" Offset="0" ByteOrder="LittleEndian" />
-      <Parameter Name="A2_BoardTemp" StartBit="48" Length="16" Scale="0.1" Offset="0" ByteOrder="LittleEndian" />
+      <Parameter Name="A2_BoardTemp" StartBit="48" Length="16" Scale="0.1" Offset="0" ByteOrder="LittleEndian" Signed="true" />
     </Channel>
     <Channel ID="0x543" Name="PDM A2 msg 1" Direction="Receive" Type="Custom" DLC="8" Timeout="400">
       <Parameter Name="PDM_Out9_Current" StartBit="0" Length="16" Scale="1" Offset="0" ByteOrder="LittleEndian" />
@@ -93,7 +93,7 @@
     <!-- PDM board B (base 0x580) -->
     <Channel ID="0x582" Name="PDM B msg 0" Direction="Receive" Type="Custom" DLC="8" Timeout="400">
       <Parameter Name="B_DeviceState" StartBit="8" Length="4" Scale="1" Offset="0" ByteOrder="LittleEndian" />
-      <Parameter Name="B_BoardTemp" StartBit="48" Length="16" Scale="0.1" Offset="0" ByteOrder="LittleEndian" />
+      <Parameter Name="B_BoardTemp" StartBit="48" Length="16" Scale="0.1" Offset="0" ByteOrder="LittleEndian" Signed="true" />
     </Channel>
     <Channel ID="0x583" Name="PDM B msg 1" Direction="Receive" Type="Custom" DLC="8" Timeout="400">
       <Parameter Name="PDM_Out17_Current" StartBit="0" Length="16" Scale="1" Offset="0" ByteOrder="LittleEndian" />

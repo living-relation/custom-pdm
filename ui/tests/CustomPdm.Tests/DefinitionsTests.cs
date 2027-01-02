@@ -61,6 +61,9 @@ public class DefinitionsTests
         Assert.Equal((12.0, 13.8, 41.2), (dev.TotalCurrent, Math.Round(dev.BatteryVoltage, 1), Math.Round(dev.BoardTempC, 1)));
         for (var i = 0; i < Math.Min(8, numDi); i++)
             Assert.Equal(((diMask >> i) & 1) == 1, dev.DigitalInputs[i].State);
+        BitConverter.GetBytes((short)-123).CopyTo(m0, 6);          // below freezing: signed
+        Feed(dev, baseId + 2, m0);
+        Assert.Equal(-12.3, dev.BoardTempC, 3);
 
         // msg 37 (base + 0x27): data16[0] all DIs, data16[1] analog mV, data16[2] raw ADC, data16[3] die temp x10 signed
         var m37 = new byte[8];

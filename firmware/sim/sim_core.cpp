@@ -9,6 +9,11 @@
 #include "mcu_utils.h"
 #include "hardware/mb85rc.h"
 #include "usb.h"
+#include "can_frame.h"
+#include "mailbox.h"
+#include "param_protocol.h"
+#include <deque>
+#include <cstring>
 #include "safety.h"
 #include "sleep.h"
 #include <ucontext.h>
@@ -33,6 +38,13 @@ static ucontext_t schedCtx;
 static uint64_t nowUs = 0;
 static int fatalFlag = 0, asleepFlag = 0, bootloaderFlag = 0, wakeEdge = 0;
 static uint64_t sysTimeCalls = 0;
+// Clock value at power-up, in ms (env SIM_CLOCK_START_MS). The real clock starts at 0; starting it just below
+// 2^32 ms (49.7 days) puts the roll-over of both firmware clocks (system tick and SYS_TIME) inside a test.
+static uint64_t clockStartTicks()
+{
+    static const uint64_t t = [] { const char *e = getenv("SIM_CLOCK_START_MS"); return e ? strtoull(e, nullptr, 10) * 1000 / TICK_US : 0ULL; }();
+    return t;
+}
 
 static void yieldToSched() { swapcontext(&cur->ctx, &schedCtx); }
 static void park() { cur->parked = true; for (;;) yieldToSched(); }
@@ -71,13 +83,13 @@ systime_t chVTGetSystemTimeX()
     // A thread that polls the clock for ever without sleeping is the firmware's fatal-error loop
     // (Error::SetFatalError). Record it and stop that thread, as the real loop never returns.
     if (cur && ++cur->spins > 2000000) { fatalFlag = 1; park(); }
-    return (systime_t)(nowUs / TICK_US);
+    return (systime_t)(nowUs / TICK_US + clockStartTicks());
 }
 systimestamp_t chVTGetTimeStamp()
 {
     sysTimeCalls++;
     if (cur && ++cur->spins > 2000000) { fatalFlag = 1; park(); } // as chVTGetSystemTimeX (SYS_TIME uses this one)
-    return (systimestamp_t)(nowUs / TICK_US);
+    return (systimestamp_t)(nowUs / TICK_US + clockStartTicks());
 }
 rtcnt_t chSysGetRealtimeCounterX() { return (rtcnt_t)(nowUs * (STM32_HCLK / 1000000U)); }
 
@@ -172,7 +184,8 @@ void McuRtcWakeStop() {}
 void McuSystemReset() { restartFlag = 1; haltAt = nowUs; park(); }
 // STOP with the RTC wake-up (mcu_safety.cpp): the RTC (LSI / 16, every wut + 1 counts) refreshes the IWDG; a
 // watchdog timeout shorter than the RTC period resets the MCU in STOP (sim_run_until).
-void McuEnterStopWithWdg(uint32_t wut) { rtcWut = wut; stopWithWdg = 1; asleepFlag = 1; park(); }
+static bool wakePinCharging();                              // an armed pin still charging to high: its edge comes in STOP and ends it
+void McuEnterStopWithWdg(uint32_t wut) { rtcWut = wut; stopWithWdg = 1; asleepFlag = 1; if (wakePinCharging()) wakeEdge = 1; park(); }
 static bool stopRefreshed() { return stopWithWdg && (uint64_t)(rtcWut + 1U) * 16U < wdgTicks(wdgPr, wdgRlr); }
 // MCU reset by the watchdog: every pin back to its reset state. Inputs, so the PROFET INs are low, except the JTAG pins
 // PA13 / PA15 / PB4 with their pull-up: board B OUT7 (PA15) is on for the 3 ms reset (docs/board-faults-2026-12.md)
@@ -251,6 +264,17 @@ static int level(ioline_t l, bool count)
     return 0; // floating input, nothing driving it: undefined on real hardware
 }
 bool palReadLine(ioline_t l) { return level(l, true); }
+static bool wakePinCharging()
+{
+    for (int i = 0; i < 8 * 16; i++)
+    {
+        Pin &p = pins()[i]; const ioline_t l = PAL_LINE(i >> 4, i & 15);
+        if (!p.event || !p.relAt || level(l, false)) continue;
+        const uint64_t was = p.relAt; p.relAt = 0; const bool high = level(l, false); p.relAt = was;
+        if (high) return true;
+    }
+    return false;
+}
 void palSetLineMode(ioline_t l, uint32_t mode)
 {
     Pin &p = pin(l);
@@ -454,7 +478,9 @@ static float chanVolts(int ch)
     // STM32F446 ADC1 channel to pin (DS10693 Table 10): IN0-7 = PA0-7, IN8-9 = PB0-1, IN10-15 = PC0-5
     int port, pad;
     if (ch <= 7) { port = 0; pad = ch; } else if (ch <= 9) { port = 1; pad = ch - 8; } else if (ch <= 15) { port = 2; pad = ch - 10; }
-    else if (ch == ADC_CHANNEL_SENSOR) return 0.76f + (dieTempC - 25.0f) * 0.0025f;
+    // STM32F446: the temperature sensor is on IN18 (shared with VBAT), not on IN16 as on the F405 / F407 (ST stm32f4xx_hal_adc_ex.h
+    // ADC_CHANNEL_TEMPSENSOR; DS10693 3.37); ChibiOS' ADC_CHANNEL_SENSOR is 16 = nothing connected here
+    else if (ch == ADC_CHANNEL_VBAT) return 0.76f + (dieTempC - 25.0f) * 0.0025f;
     else if (ch == ADC_CHANNEL_VREFINT) return 1.21f;
     else return 0;
     ioline_t l = PAL_LINE(port, pad);
@@ -474,16 +500,21 @@ static float chanVolts(int ch)
     }
     return v;
 }
+// adcStall 1: an overrun stopped the conversions (ChibiOS ADCv2 on OVR: group off, no callback, DMA stopped) until the next start;
+// 2: the converter is dead, no start helps
+static int adcStall = 0;
 static void adcRefresh()
 {
-    if (!adcGrp || !adcBuf) return;
+    if (!adcGrp || !adcBuf || adcStall) return;
     for (int s = 0; s < adcGrp->num_channels; s++)
     {
         float v = chanVolts(adcChanOfSlot(s)); if (v < 0) v = 0; if (v > vdda) v = vdda;
         adcBuf[s] = (adcsample_t)lroundf(v / vdda * 4095.0f);
     }
+    if (adcGrp->end_cb) adcGrp->end_cb(&ADCD1);
 }
-void adcStartConversion(ADCDriver *, const ADCConversionGroup *g, adcsample_t *samples, size_t) { adcGrp = g; adcBuf = samples; adcRefresh(); }
+API int sim_adc_stall(int mode) { if (mode >= 0) adcStall = mode; return adcStall; }
+void adcStartConversion(ADCDriver *, const ADCConversionGroup *g, adcsample_t *samples, size_t) { adcGrp = g; adcBuf = samples; if (adcStall == 1) adcStall = 0; adcRefresh(); }
 
 //================================================================== device stubs (class level)
 // I2C driver as ChibiOS I2Cv1 (hal_i2c_lld.c): a transfer first waits for the BUSY flag, 50 ms (STM32_I2C_BUSY_TIMEOUT), then
@@ -535,7 +566,11 @@ static float boardTempC = 30.0f;
 // mcpFail: the next n reads fail on I2C (-1 = every read until cleared).
 static int mcpShutdown = 0, mcpAlertOn = 0, mcpFail = 0; static uint32_t mcpShutdownCalls = 0, mcpReads = 0, mcpFailed = 0;
 static float mcpHeld = NAN; static uint64_t mcpFreshAt = 0;
-bool MCP9808::Init(float, float) { mcpShutdown = 0; mcpAlertOn = 1; mcpFreshAt = nowUs + 30000; return true; }
+bool MCP9808::Init(float, float)
+{
+    if (!i2cTransfer() || mcpFail) { if (mcpFail > 0) mcpFail--; return false; }   // hardware/mcp9808.cpp: any failed transfer = false
+    mcpShutdown = 0; mcpAlertOn = 1; mcpFreshAt = nowUs + 30000; return true;
+}
 bool MCP9808::ReadTemp(float *t)
 {
     mcpReads++;
@@ -550,7 +585,27 @@ float MCP9808::GetTemp() { return boardTempC; }
 bool MCP9808::OverTempLimit() { return boardTempC > BOARD_TEMP_WARN; }
 bool MCP9808::CritTempLimit() { return boardTempC > BOARD_TEMP_CRIT; }
 static bool usbConnected = false;
-msg_t InitUsb() { return MSG_OK; }
+// USB serial port (comms/usb.cpp): the same three steps, without the ASCII line between: queued frames go to the PC, frames from the PC
+// go to the parameter thread or the receive queue. 64 frames a millisecond stands for "faster than the board makes them".
+static std::deque<CANTxFrame> usbToPc; static std::deque<CANRxFrame> usbFromPc;
+static void simUsbThread(void *)
+{
+    chRegSetThreadName("USB Tx");
+    while (true)
+    {
+        chThdSleepMilliseconds(usbConnected ? 1 : 50);
+        CANTxFrame f;
+        for (int i = 0; usbConnected && i < 64 && FetchTxUsbFrame(&f, TIME_IMMEDIATE) == MSG_OK; i++) usbToPc.push_back(f);
+        for (; usbConnected && !usbFromPc.empty(); usbFromPc.pop_front()) if (!RouteParamFrame(&usbFromPc.front())) PostRxFrame(&usbFromPc.front());
+    }
+}
+msg_t InitUsb() { spawn(simUsbThread, nullptr, nullptr, NORMALPRIO + 1); return MSG_OK; }
+API void sim_usb_put(uint32_t id, const uint8_t *d, int dlc) { CANRxFrame f{}; CanSetId(f, id); f.DLC = dlc; memcpy(f.data8, d, 8); usbFromPc.push_back(f); }
+API int sim_usb_get(uint32_t *id, uint8_t *d)
+{
+    if (usbToPc.empty()) return -1;
+    *id = CanId(usbToPc.front()); int n = usbToPc.front().DLC; memcpy(d, usbToPc.front().data8, 8); usbToPc.pop_front(); return n;
+}
 bool GetUsbConnected() { return usbConnected; }
 void EnterStopMode() { asleepFlag = 1; park(); }   // real MCU stops here and resets on wake-up
 void RequestBootloader() { bootloaderFlag = 1; park(); }
@@ -624,14 +679,16 @@ API uint32_t sim_can_bitrate()
 }
 API int sim_can_rx(uint32_t id, int ide, int dlc, const uint8_t *data)
 {
+    const bool rtr = ide & 2; ide &= 1; // ide 2 or 3: remote frame (a length, no data)
     if (!canStarted || asleepFlag) return 0;
     {
-        uint32_t reg = ide ? ((id << 3) | 0x04) : (id << 21);
+        uint32_t reg = (ide ? ((id << 3) | 0x04) : (id << 21)) | (rtr ? 0x02 : 0);
         if (!canFilterAccepts(reg)) { rxFiltered++; return 1; } // acknowledged on the bus, not stored
     }
     if (rxFifo.size() >= 3) { rxOverruns++; return 1; } // bxCAN receive FIFO holds 3 frames
-    CANRxFrame f; memset(&f, 0, sizeof(f)); f.IDE = ide; f.DLC = dlc; if (ide) f.EID = id; else f.SID = id;
-    memcpy(f.data8, data, 8); rxFifo.push_back(f); simWake(&canRxWaiter); return 1;
+    CANRxFrame f; memset(&f, 0, sizeof(f)); f.IDE = ide; f.RTR = rtr; f.DLC = dlc; if (ide) f.EID = id; else f.SID = id;
+    // the chip writes only the bytes that came; the rest of its two data registers keep what an earlier message left there
+    static uint8_t last[8]; if (!rtr) memcpy(last, data, dlc < 8 ? dlc : 8); memcpy(f.data8, last, 8); rxFifo.push_back(f); simWake(&canRxWaiter); return 1;
 }
 API int sim_can_tx_peek(uint32_t *id, int *ide, int *dlc, uint8_t *data)
 {
@@ -674,6 +731,13 @@ API void sim_plant_set(int idx, float loadOhms, int fault) { plant[idx].loadOhms
 // this (pdmsim.py Board.set_is_clamp)
 API void sim_plant_clamp(int idx, float vclamp) { plant[idx].vclamp = vclamp; }
 // state for checks
+// the settings table of this build: row n as index, sub, type, minimum, maximum (raw 32 bits); returns the number of rows
+#include "param_registry.h"
+API int sim_param_row(int n, uint32_t *o)
+{
+    if (n < NUM_PARAMS) { const ParamInfo &p = stParams[n]; o[0] = p.nIndex; o[1] = p.nSubIndex; o[2] = (uint32_t)p.eType; o[3] = p.nMinVal; o[4] = p.nMaxVal; }
+    return NUM_PARAMS;
+}
 API int sim_flags() { return fatalFlag | (asleepFlag << 1) | (bootloaderFlag << 2) | (restartFlag << 3) | (wdgResetFlag << 4) | (wakeEdge << 5); }
 // MCU safety (core/safety.h): option bytes, LSI, reset flags at boot, watchdog statistics, a thread that stops
 API void sim_opt_set(uint32_t v) { optBytes = v; }

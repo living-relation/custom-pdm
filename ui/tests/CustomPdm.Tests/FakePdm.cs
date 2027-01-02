@@ -25,6 +25,8 @@ public sealed class FakeBoard
     public List<MessageCommand> Got { get; } = [];
     public int Burns { get; private set; }
     public List<(int Index, int Sub, int Value)> Writes { get; } = [];
+    public List<(int Output, int Ms)> Tests { get; } = [];   // output test messages
+    public bool OldFirmware { get; set; }                      // does not know the output test
 
     public FakeBoard(int type, int baseId)
     {
@@ -77,10 +79,17 @@ public sealed class FakeBoard
                 if (WrongCheckCrc) crc[0] ^= 1;
                 tx.Add(Reply(MessageCommand.CheckCrcRsp, tail: crc));
                 break;
+            case MessageCommand.Read:
+                tx.Add(Reply(cmd, d[1], d[2], d[3], Values[key]));
+                break;
             case MessageCommand.Write:   // uipolish: one param, live (firmware param_protocol.cpp MsgCmd::Write)
                 Writes.Add((key.Item1, key.Item2, BitConverter.ToInt32(d, 4)));
                 Values[key] = d[4..8];
                 tx.Add(Reply(cmd, d[1], d[2], d[3], d[4..8]));
+                break;
+            case MessageCommand.OutputTest:
+                Tests.Add((key.Item1, BitConverter.ToInt32(d, 4)));
+                if (!OldFirmware) tx.Add(Reply(cmd, d[1], d[2], 1, d[4..8]));
                 break;
             case MessageCommand.WriteAll:
                 _staged.Clear();
@@ -161,6 +170,10 @@ public sealed class FakePdm
     public PdmView View => Service.BuildView();
     public string? Blocked(PdmOpKind op) => Service.BlockedReason(op, View, Adapter);
 
+    // asked for every frame, both ways: true = lost on the cable
+    public Func<MessageCommand, byte[], bool>? Lose { get; set; }
+    private bool Lost(byte[] data) => Lose?.Invoke((MessageCommand)data[0], data) == true;
+
     // Does the job of CommsDataPipeline: sends what DeviceManager queued (then OnFrameTransmitted, as the pipeline
     // does after the adapter took the frame), and hands every board reply to OnCanDataReceived
     public void Pump()
@@ -186,9 +199,10 @@ public sealed class FakePdm
                     _devices.Where(d => !d.ConfigMismatch).Select(d => d.Name).ToArray()));
                 SentAt.Add((f.Id, (MessageCommand)f.Payload[0], Clock));
                 Mgr.OnFrameTransmitted(df);
+                if (Lost(f.Payload)) continue;
                 foreach (var board in Boards.Values)
                 foreach (var (id, data) in board.Rx(f))
-                    Mgr.OnCanDataReceived(new CanFrame(id, 8, data));
+                    if (!Lost(data)) Mgr.OnCanDataReceived(new CanFrame(id, 8, data));
             }
         }
     }

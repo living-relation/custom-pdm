@@ -53,7 +53,7 @@ ran items 1-8; DansPC WSL ran the Renode bench (Renode 1.17.0, arm-none-eabi-gcc
 | IS chain, BTS70012 (B OUT1-4, 31 A) | reads -6.7 .. +6.3 %; trips 28.9-33.5 A | PASS |
 | Full-scale fault rule (3071 counts) | starts at >= 10.5 A (A), 38 A (B 15 A), 64 A (B 31 A): never below a limit; a PROFET fault reads 4095 | PASS |
 | Low current (open-load flag) | reliable from 0.5 A (BTS7008), 2 A (BTS7004, BTS70012); below that the reading can be 0 | INFO |
-| Battery sense 9-16 V | -0.55 .. +0.32 V (PDZ3.3B D1 leakage at its 5 uA data-sheet bound); -1.2 V if the zener knee is extrapolated | WARN |
+| Battery sense 9-16 V | -0.41 .. +0.33 V with PDZ5.1B at D1 since 2027-01-02 (PDZ3.3B before: -0.55 V at its data-sheet leakage, -1.2 V with the zener knee extrapolated) | PASS (limit 0.5 V) |
 | Input board digital, remote ground +1 V | pin 1.00 V vs VIL 0.98 V tested / 1.10 V design | WARN |
 | Input board analog 0.5 / 2.5 / 4.5 / 4.9 V | +-12 / 38 / 66 / 142 mV (1 % resistors; above 4.9 V the clamp / VDDA clip) | PASS / PASS / WARN / WARN |
 | MCP9808 vs fan 45 / 40 C and critical 80 C | +-0.5 C sensor, 5 K / 6 K bands | PASS |
@@ -100,7 +100,7 @@ NRST has no capacitor (both boards, stock). Clocks: VCO 288 MHz, SYSCLK 144, USB
 1 Mbit/s: 18 tq, sample point 88.9 %, SJW 1, oscillator tolerance +-2778 ppm vs about +-110 ppm crystal, bus up to
 about 40 m: PASS. Watchdog: none (stock): WARN -> built (fwsafety): IWDG 1.00 / 1.47 / 2.77 s at LSI 47 / 32 / 17 kHz, refreshed only when all five essential threads ran (longest gap 251 ms host sim, 362 ms Renode), RTC-refreshed in sleep. FRAM: written only on a config save: PASS.
 Sleep: 3.3 mA (25 C) / 11.2 mA (85 C) for the whole PDM (battery dividers, op-amps; the 5 V module draws 32 uA, the TSR drew 1 mA x 3; hw5v): WARN.
-CPU load: not measurable without a cycle model: bench.
+CPU load: 37 % busy, control loop 3.1 ms with everything on (Renode bench, 2027-01-02; 1.5 clock cycles per instruction assumed).
 
 ## 5. CAN system (S4: 10 of 10)
 

@@ -54,4 +54,8 @@ private:
     
     uint32_t nLastIncTime;
     uint32_t nLastDecTime;
+#if PRO_FEATURES
+    bool bHeldInc; // custom-pdm: a hold-to-reset has run out and the input is still on
+    bool bHeldDec;
+#endif
 };

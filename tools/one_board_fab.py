@@ -8,6 +8,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
+if not (args == [] or (len(args) == 2 and args[0] == "--kicad-cli")):      # anything else (--help too) used to rewrite the order files
+    raise SystemExit(__doc__)
 cli = None
 if "--kicad-cli" in args:
     i = args.index("--kicad-cli"); cli = args[i + 1]; del args[i:i + 2]

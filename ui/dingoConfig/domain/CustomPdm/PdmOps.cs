@@ -51,6 +51,12 @@ public class PdmOps(PdmOpsLinks links)
     // DeviceManager re-sends an unanswered Write All / Burn request once after 3 s, so the write idle wait and the
     // burn wait must stay past 6 s.
     public TimeSpan ReadTimeout { get; set; } = TimeSpan.FromSeconds(10);
+    // 2027-01-02: one lost message must not fail a run. No traffic for ResendAfter: a read is asked for again, and a
+    // read or write that is through but for its config check gets that check again (at most MaxResends times each). A
+    // read that still gets replies may go on until ReadMaxTimeout.
+    public TimeSpan ReadMaxTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    public TimeSpan ResendAfter { get; set; } = TimeSpan.FromSeconds(3);
+    private const int MaxResends = 2;
     public TimeSpan WriteIdleTimeout { get; set; } = TimeSpan.FromSeconds(10);
     public TimeSpan WriteMaxTimeout { get; set; } = TimeSpan.FromMinutes(5);
     public TimeSpan CheckTimeout { get; set; } = TimeSpan.FromSeconds(3);
@@ -67,6 +73,8 @@ public class PdmOps(PdmOpsLinks links)
         public Action<string>? Handler;
         public DateTime Started;        // write: the last traffic with this board
         public DateTime Begun;
+        public DateTime Heard;          // the last traffic with this board
+        public int Resends;
         public volatile bool Traffic;   // set by NoteTraffic (pipeline thread), turned into Started by Tick
     }
 
@@ -147,8 +155,8 @@ public class PdmOps(PdmOpsLinks links)
         return integrity.Count == 0 ? refused : string.Join(" ", new[] { refused }.Concat(integrity).Where(s => s != null));
     }
 
-    // uifix2: a reason from outside why no run may start (PdmOutputTestService: an output test runs, or its values are not
-    // back on the board yet: a Burn would keep the test value, a Read All would copy it into the PC)
+    // uifix2: a reason from outside why no run may start (PdmOutputTestService: an output test runs, or its end is not
+    // sure yet)
     public Func<string?>? Hold { get; set; }
 
     public string? BlockedReason(PdmOpKind op, PdmView view, bool adapterConnected) =>
@@ -197,7 +205,7 @@ public class PdmOps(PdmOpsLinks links)
     public void NoteTraffic(int baseId)
     {
         var step = _current;
-        if (step is { Kind: StepKind.Write } && step.Dev.BaseId == baseId) step.Traffic = true;
+        if (step is { Kind: StepKind.Write or StepKind.Read } && step.Dev.BaseId == baseId) step.Traffic = true;
     }
 
     // Call often (the page and PdmOpsService do, at 10 Hz): looks at the board in work, moves on or times out
@@ -211,15 +219,21 @@ public class PdmOps(PdmOpsLinks links)
             if (step.Traffic)
             {
                 step.Traffic = false;
-                step.Started = now;
+                step.Heard = now;
+                if (step.Kind == StepKind.Write) step.Started = now;
             }
+
+            var quiet = now - step.Heard > ResendAfter;
+            if (step.Resends < MaxResends) Resend(step, quiet, now);
 
             var late = now - step.Started > Timeout(step.Kind);
             switch (step.Kind)
             {
                 case StepKind.Read:
                     if (step.Acked && dev.FullReadDone && !dev.ConfigMismatch) Finish(step, true, "read OK", now);
-                    else if (late)
+                    else if (now - step.Begun > ReadMaxTimeout)
+                        Finish(step, false, $"no complete read in {ReadMaxTimeout.TotalSeconds:0} s (messages get lost on the way: check the cable)", now);
+                    else if (late && quiet)
                         Finish(step, false, step.Acked
                             ? "read, but the config check after it did not confirm a match"
                             : $"no reply (no complete read in {ReadTimeout.TotalSeconds:0} s)", now);
@@ -252,6 +266,26 @@ public class PdmOps(PdmOpsLinks links)
         }
     }
 
+    private void Resend(Step step, bool quiet, DateTime now)
+    {
+        var dev = step.Dev;
+        switch (step.Kind)
+        {
+            case StepKind.Read when quiet && !step.Acked:
+                links.SendReadAll(dev);
+                break;
+            case StepKind.Read or StepKind.Write when quiet && step.Acked && dev.ConfigMismatch:
+            case StepKind.Check when dev.ConfigMismatch && now - step.Started > CheckTimeout / (MaxResends + 1) * (step.Resends + 1):
+                links.SendCheck(dev);
+                break;
+            default:
+                return;
+        }
+
+        step.Resends++;
+        step.Heard = now;
+    }
+
     private TimeSpan Timeout(StepKind kind) => kind switch
     {
         StepKind.Read => ReadTimeout,
@@ -281,7 +315,8 @@ public class PdmOps(PdmOpsLinks links)
     private bool Begin(Step step, DateTime now)
     {
         var dev = step.Dev;
-        step.Started = step.Begun = now;
+        step.Started = step.Begun = step.Heard = now;
+        step.Resends = 0;
         step.Traffic = false;
         _current = step;   // before sending: the frames of this request count as traffic
         if (!links.IsConnected(dev))

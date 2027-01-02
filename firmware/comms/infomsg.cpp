@@ -43,6 +43,14 @@ extern float fBattVolt;
 extern Profet pf[NUM_OUTPUTS];
 #endif
 
+#if THERMAL_LIMIT_PARAMS
+// custom-pdm: these messages carry a hot temperature in an unsigned field; below 0 C it says 0 (a negative float has no
+// unsigned value in C++)
+#define TEMP_X10 (GetBoardTemp() > 0 ? GetBoardTemp() * 10 : 0.0f)
+#else
+#define TEMP_X10 (GetBoardTemp() * 10)
+#endif
+
 void CheckInfoMsgs()
 {
     StateRunMsg.Check(eState == DeviceState::Run, stConfig.stDevice.nBaseId, 0, 0, 0);
@@ -51,15 +59,15 @@ void CheckInfoMsgs()
     StateSleepMsg.Check(eState == DeviceState::Sleep, stConfig.stDevice.nBaseId, 0, 0, 0);
     #endif
     #if HAS_EXT_TEMP_SENSOR
-    StateOvertempMsg.Check(eState == DeviceState::OverTemp, stConfig.stDevice.nBaseId, GetBoardTemp() * 10, 0, 0);
+    StateOvertempMsg.Check(eState == DeviceState::OverTemp, stConfig.stDevice.nBaseId, TEMP_X10, 0, 0);
     #if THERMAL_LIMIT_PARAMS
-    CritTempMsg.Check(bDeviceCriticalTemp, stConfig.stDevice.nBaseId, GetBoardTemp() * 10, stConfig.stDevice.nTempCrit * 10, 0);
-    CritSoonMsg.Check(GetCritSoonTemp(), stConfig.stDevice.nBaseId, GetBoardTemp() * 10, stConfig.stDevice.nTempCrit * 10, stConfig.stDevice.nTempCritSoonMargin);
+    CritTempMsg.Check(bDeviceCriticalTemp, stConfig.stDevice.nBaseId, TEMP_X10, stConfig.stDevice.nTempCrit * 10, 0);
+    CritSoonMsg.Check(GetCritSoonTemp(), stConfig.stDevice.nBaseId, TEMP_X10, stConfig.stDevice.nTempCrit * 10, stConfig.stDevice.nTempCritSoonMargin);
     TempSensorFaultMsg.Check(GetTempSensorFails() >= TEMP_SENSOR_FAIL_LIMIT, stConfig.stDevice.nBaseId, GetTempSensorFails(), GetTempSensorErrors(), 0);
     #endif
     #endif
     #if (NUM_OUTPUTS > 0 && HAS_EXT_TEMP_SENSOR)
-    StateErrorMsg.Check(eState == DeviceState::Error, stConfig.stDevice.nBaseId, GetBoardTemp() * 10, GetTotalCurrent() * 10, 0);
+    StateErrorMsg.Check(eState == DeviceState::Error, stConfig.stDevice.nBaseId, TEMP_X10, GetTotalCurrent() * 10, 0);
     #else
     StateErrorMsg.Check(eState == DeviceState::Error, stConfig.stDevice.nBaseId, 0, 0, 0);
     #endif

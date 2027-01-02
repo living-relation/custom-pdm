@@ -108,7 +108,7 @@ class Circuit:
         return f + [("gnd-lost", ""), ("12v-lost", "")]
 
     def deck(self, fault, high, on, outs_on, asleep=False):
-        kind, what = fault; N = self.node; d = [f"* {fault}", ".options reltol=1e-3 gmin=1e-11 itl1=2000 itl2=2000 rshunt=1e9"]
+        fs = fault if isinstance(fault, list) else [fault]; N = self.node; d = [f"* {fault}", ".options reltol=1e-3 gmin=1e-11 itl1=2000 itl2=2000 rshunt=1e9"]
         k = 0
         def res(a, b, r):
             nonlocal k; k += 1
@@ -120,10 +120,10 @@ class Circuit:
               ".model Z33 D(IS=1e-14 RS=2 BV=3.4 IBV=5e-3 NBV=8)", ".model Z51 D(IS=1e-14 RS=2 BV=5.1 IBV=5e-3 NBV=2)",
               ".model TVS D(IS=1e-12 RS=0.01 BV=27 IBV=5e-3)"]
         d.append(f"VB vb 0 {VBAT}")
-        d.append(f"RFEED vb {N('+12V')} {1e9 if kind == '12v-lost' else 1e-3}"); d.append(f"RGND {N('GND')} 0 {1e9 if kind == 'gnd-lost' else 1e-3}")
+        d.append(f"RFEED vb {N('+12V')} {1e9 if ('12v-lost', '') in fs else 1e-3}"); d.append(f"RGND {N('GND')} 0 {1e9 if ('gnd-lost', '') in fs else 1e-3}")
         probes, burn = [], {}
         for r, (v, pp) in self.parts.items():
-            b = r.split(">")[-1]; op, sh = kind == "open" and what == r, kind == "short" and what == r
+            b = r.split(">")[-1]; op, sh = ("open", r) in fs, ("short", r) in fs
             nets = list(dict.fromkeys(pp.values()))
             if b[0] == "J" or b.startswith(("JP", "SW", "T", "H", "G", "Y")): continue
             if sh:
@@ -169,9 +169,8 @@ class Circuit:
                     if (r, o) in outs_on: res(pp[P["vs"]], pp[o], 0.01)
                 k += 1; isv = f"V({N(pp[P['vs']])},{N(pp[P['isp']])})"
                 d.append(f"B{k} {N(pp[P['vs']])} {N(pp[P['isp']])} I={5.5e-3 if on else 1e-7}*max(0,min(1,{isv}))")
-        for name, _, a, b in self.contacts: res(a, b, 1e9 if kind == "contact" and what == name else 0.01)
-        touch = []
-        if kind in ("touch", "wire-touch", "pad-touch"):
+        for name, _, a, b in self.contacts: res(a, b, 1e9 if ("contact", name) in fs else 0.01)
+        for kind, what in [f for f in fs if f[0] in ("touch", "wire-touch", "pad-touch")]:
             x, y = (z.rsplit(".", 1) for z in what.split("|"))
             src = {c[1]: c[2] for c in self.contacts} if kind == "touch" else None
             a, b = ((src[".".join(x)], src[".".join(y)]) if src else (self.j2[x[0]][x[1]], self.j2[y[0]][y[1]]) if kind == "wire-touch" else (self.pads[x[0]][x[1]], self.pads[y[0]][y[1]]))
@@ -224,7 +223,7 @@ def judge(c, fault):
             if not on and outs: found.append(("TURNS ON", f"{len(outs)} of {n_all} outputs on by themselves, {where}"))
             if on and len(outs) < n_all: found.append(("DROPS", f"{n_all - len(outs)} of {n_all} outputs off"))
             for r, (v, pp) in c.parts.items():                       # steady heat in every resistor: 1206 1/4 W, 0805 1/8 W, 0603 1/10 W
-                if r.split(">")[-1][0] != "R" or fault[0] in ("open", "short") and fault[1] == r: continue
+                if r.split(">")[-1][0] != "R" or any(f[0] in ("open", "short") and f[1] == r for f in (fault if isinstance(fault, list) else [fault])): continue
                 w = (V(pp["1"]) - V(pp["2"])) ** 2 / ohms(v); top = 0.25 if "1/4W" in v else 0.1 if ">" in r else 0.125
                 if w > 2 * top: found.append(("COOKS", f"resistor {r} {w:.1f} W (rated {top:g}), no fuse stops it"))
             for what, (a, b) in burn.items():
@@ -250,12 +249,54 @@ def known(c, f, js):
     return None
 
 
+BAD = {"DAMAGE", "TURNS ON", "BURNS", "COOKS", "NO ANSWER"}
+
+
+def sweep(key, tmp, fl, n):
+    dirs = [tempfile.mkdtemp(dir=tmp) for _ in range(n)]; out = []
+    with cf.ProcessPoolExecutor(n) as ex:
+        for r in ex.map(job, [(key, dirs[i], fl[i::n]) for i in range(n)]): out += r
+    return out
+
+
+def pairs(key, tmp, n, limit=None):
+    """Two faults at once: a hidden one (alone it changes nothing a driver or the PC tool could notice, so it waits) and any
+    second one that alone is harmless or only drops outputs. New damage, heat or an output that turns on by itself counts."""
+    c = Circuit(key, tmp); one = sweep(key, tmp, c.faults(), n); hidden = [f for f, j in one if not j and f[0] != "none"]
+    tame = [f for f, j in one if not {x[0] for x in j} & BAD and f[0] != "none"]; h = set(hidden); done = set(); todo = []
+    for a in hidden:
+        for b in tame:
+            k = frozenset((a, b))
+            if a == b or a[1] == b[1] or k in done: continue
+            done.add(k); todo.append([a, b])
+    todo = todo[::max(1, len(todo) // limit)] if limit else todo; rows = sweep(key, tmp, todo, n); groups = {}
+    for f, j in rows:
+        for cl, t in j:
+            if cl in BAD: groups.setdefault((cl, pair_why(c, f, cl, t) or "NEW, NOT UNDERSTOOD"), []).append((" + ".join(" ".join(x).strip() for x in f), t))
+    print(f"== {key}: {len(hidden)} hidden faults, {len(todo)} pairs x 4 cases"); new = 0
+    for (cl, w), x in sorted(groups.items()):
+        names = sorted({n for n, _ in x}); new += len(names) * w.startswith("NEW"); print(f"  {len(names):5d} {cl}, {w}: " + "; ".join(f"{n} -> {t}" for n, t in sorted(x)[:None if w.startswith("NEW") else 3]))
+    return new
+
+
+def pair_why(c, f, cl, t):
+    """Why two faults together are accepted (docs/failure-campaign-2027-01.md section 6), else None = new."""
+    m = re.match(r"chip pin \S+ ([\d.]+) V \(max ([\d.]+)\)", t)
+    if cl != "DAMAGE" or not m: return None
+    if float(m[2]) < 5.2 and float(m[1]) < 5.6:                   # chip supply (max - 4.0) under 1.2 V: it does not run, all outputs are off
+        return "the board is dead already (no 3.3 V) and an input pin sits about 1 V over its unpowered limit, 2 mA at most"
+    if any(k == "open" and w.split(">")[-1][0] == "D" and c.parts.get(w, ("",))[0] in ("5.1V", "3.3V", "BAT54S") for k, w in f):
+        return "a protection diode is off the board and the very fault it guards against comes too"
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--board", choices=["A", "B", "ONE.1", "ONE.2", "ONE.3"]); ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--list", action="store_true"); ap.add_argument("--only")
+    ap.add_argument("--list", action="store_true"); ap.add_argument("--only"); ap.add_argument("--pairs", action="store_true"); ap.add_argument("--limit", type=int)
     a = ap.parse_args(); new = 0
     for key in [a.board] if a.board else ["A", "B", "ONE.1", "ONE.2", "ONE.3"]:
         with tempfile.TemporaryDirectory() as tmp:
+            if a.pairs: new += pairs(key, tmp, max(1, a.jobs), a.limit); continue
             c = Circuit(key, tmp); fl = c.faults()
             if a.only: fl = [f for f in fl if f[0] == "none" or a.only in f[0] + " " + f[1]]
             n = max(1, a.jobs); rows = []

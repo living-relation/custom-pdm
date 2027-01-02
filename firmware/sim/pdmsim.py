@@ -109,10 +109,11 @@ class Board:
     def _mcu_reset(s):
         """The MCU reset itself (software reset or watchdog): start the firmware again from the moment it happened."""
         f = s.L.sim_flags(); at = s.t0 + s.L.sim_halt_at(); kind = 'watchdog' if f & 16 else 'software'
-        fram, opt, bus = s.fram(), s.L.sim_opt_get(), s.L.sim_i2c_state() & 0xFF
+        fram, opt, bus = s.fram(), s.L.sim_opt_get(), s.L.sim_i2c_state() & 0xFF; adc_dead = s.L.sim_adc_stall(-1) == 2
         s.resets.append((at, kind)); s.t0 = at
         s._load(fram, opt, RSTF_IWDG if kind == 'watchdog' else RSTF_SFT)
         s.L.sim_i2c_stuck(bus)                              # the chips on the I2C bus are not reset with the MCU
+        if adc_dead: s.L.sim_adc_stall(2)
     # --- environment
     def set_vbat(s, v):
         s.vbat = v; s.L.sim_set_env(v, s.board_c, s.die_c)
@@ -311,6 +312,16 @@ class Tool(PyNode):
         s.rxlog.clear(); s.send(base + 1, bytes([CMD['Version'], 0, 0, 0, 0, 0, 0, 0])); f = s._wait(base, CMD['Version'])
         return None if f is None else (f.data[4], f.data[5], (f.data[6] << 8) | f.data[7])
 
+class UsbTool(Tool):
+    """The same PC tool on the board's own USB plug. It is no CAN node: it does not acknowledge anything on the bus."""
+    def __init__(s, bus, board): super().__init__(bus); s.name = 'usb'; s.board = board; s.watch = []; board.L.sim_set_usb(1)
+    def bitrate(s): return 0
+    def send(s, id, data): s.board.L.sim_usb_put(ctypes.c_uint32(id), bytes(data) + bytes(8 - len(data)), len(data))
+    def run_until(s, t):
+        i, d = ctypes.c_uint32(), ctypes.create_string_buffer(8)
+        while (n := s.board.L.sim_usb_get(ctypes.byref(i), d)) >= 0:
+            f = Frame(i.value, d.raw[:n], src='usb'); f.t = s.bus.now; s.rxlog.append(f); [w(f) for w in s.watch]
+
 class Status:
     """Decodes the cyclic status frames of one board (base + 2 + n), like a dashboard would."""
     def __init__(s, base): s.base = base; s.m = {}; s.last = -1
@@ -325,7 +336,7 @@ class Status:
     def pdm_type(s): return s.m[0][1] >> 4 if 0 in s.m else None
     def current(s, i): return struct.unpack('<H', s.m[1 + i // 4][2 * (i % 4):2 * (i % 4) + 2])[0] if (1 + i // 4) in s.m else None
     def out_state(s, i): return (s.m[3][i // 2] >> (4 * (i % 2))) & 15 if 3 in s.m else None
-    def board_temp_x10(s): return struct.unpack('<H', s.m[0][6:8])[0] if 0 in s.m else None          # MCP9808, msg 0
+    def board_temp_x10(s): return struct.unpack('<h', s.m[0][6:8])[0] if 0 in s.m else None          # MCP9808, msg 0 (signed)
     def die_temp_x10(s): return struct.unpack('<h', s.m[STATUS_MSG][6:8])[0] if STATUS_MSG in s.m else None   # STM32 die, status msg
     def thermal_flags(s): return s.m[3][7] & 7 if 3 in s.m else None # msg 3 byte 7: bit 0 over warn, 1 critical soon, 2 critical
     def open_load(s): return (s.m[3][6] >> 4) | (s.m[3][7] & 0xF0) if 3 in s.m else None   # msg 3 bytes 6 / 7 bits 4-7: bit i = OUT(i + 1)

@@ -359,9 +359,13 @@ class pdm_bench:
 
     def board_and_die_temperatures_reach_can(s):
         s._temp('A1', 47.5, 63.0); s._temp('A2', 52.0, 41.0); s._run(800)
-        got = {k: (struct.unpack('<H', s._status(k, (0,)).m[0][6:8])[0], s._status(k, (s.ps.STATUS_MSG,)).die_temp_x10()) for k in ('A1', 'A2')}
-        want = {'A1': (475, s.ps.die_temp_can(63.0)), 'A2': (520, s.ps.die_temp_can(41.0))}
+        read = lambda: {k: (s._status(k, (0,)).board_temp_x10(), s._status(k, (s.ps.STATUS_MSG,)).die_temp_x10()) for k in ('A1', 'A2')}
+        got = read(); want = {'A1': (475, s.ps.die_temp_can(63.0)), 'A2': (520, s.ps.die_temp_can(41.0))}
+        # below freezing: a negative float turned straight into an unsigned number is 0 on the STM32 (a PC wraps it, so only
+        # this bench can see it); stock sends 0.0 C for every temperature below 0 C
+        s._temp('A1', -10.0); s._temp('A2', -25.25); s._run(800); cold = {k: v[0] for k, v in read().items()}
         s._temp('A1', 30, 30); s._temp('A2', 30, 30); s._run(400)
+        s._check(cold['A1'] == -100 and cold['A2'] in (-252, -253), f'board temperature x10 below 0 C: {cold}, want A1 -100, A2 -252 / -253')
         s._check(all(got[k][0] == want[k][0] and abs(got[k][1] - want[k][1]) <= 4 for k in got), f'board / die x10: got {got}, want {want}')
 
     def above_warn_outputs_unchanged(s):
@@ -475,19 +479,18 @@ class pdm_bench:
         s._check(mcp == ('False', 'True', 'False', 1) and not fatal, f'sensor shutdown / alert / locked / shutdown writes {mcp} (no power-on reset in between); fatal {fatal}')
         s._check(temps and set(temps) <= {0, 415} and 415 in temps, f'board temperature x10 in msg 0 after the wake-up (0 = no reading yet; 330 would be the stale pre-sleep value): {temps}')
 
-    def sensor_read_failures_keep_critical_and_send_a_fault_message(s):
+    def sensor_read_failures_switch_to_the_chip_temperature_and_send_a_fault_message(s):
         s._a1_test_limits()                     # A1 restarted since the thermal tests (ID change test): factory again
         s._set_cmd([1, 2, 4]); s._run(400); before = s._a1_on()
-        s._temp('A1', 80.0); s._run(600); crit = (s._a1_on(), s._status('A1', (0,)).dev_state())
-        s._mcp('A1', 'Nak true'); s._temp('A1', 40.0); s._run(2000)          # the sensor would read 40 C if it answered
-        st = s._status('A1', (0,)); held = (s._a1_on(), st.dev_state(), st.board_temp_x10()); msg = s._info('A1')
-        s._mcp('A1', 'Nak false'); t = 0
-        while s._a1_on() != before and t < 1000: s._run(STEP); t += STEP
-        on_back = s._a1_on(); s._run(200)       # status frame 0 (100 ms period) carries the new state
-        back = (on_back, s._status('A1', (0,)).dev_state()); s._set_cmd([]); s._temp('A1', 30.0); s._run(400)
-        s._check(before == [1, 2, 4] and crit == ([], 2), f'A1 on {before}; at 80 C {crit}')
-        s._check(held == ([], 2, 800) and msg[:3] == ('E', 14, 4), f'2 s of NAKs while it cools to 40 C: outputs / state / msg 0 temp {held}; last message {msg} (E, TempSensor = 14, 4 in a row, I2C flags)')
-        s._check(back == ([1, 2, 4], 0) and t <= 600, f'reads back: {back} after {t} ms')
+        s._temp('A1', 79.0, 84.0); s._run(600); warm = s._a1_on()                            # the chip temperature alone does not count
+        s._mcp('A1', 'Nak true'); s._run(600); first = s._a1_on(); s._run(1400)
+        st = s._status('A1', (0,)); hot = (s._a1_on(), st.dev_state()); t_hot = st.board_temp_x10(); msg = s._info('A1')
+        s._temp('A1', die_c=30.0); s._run(600); cool = s._a1_on()
+        s._mcp('A1', 'Nak false'); s._temp('A1', 40.0); s._run(600); st = s._status('A1', (0,)); back = (s._a1_on(), st.dev_state(), st.board_temp_x10())
+        s._set_cmd([]); s._temp('A1', 30.0); s._run(400)
+        s._check(before == [1, 2, 4] == warm == first, f'A1 on {before}; board 79 C / chip 84 C {warm}; 0.6 s of NAKs {first}')
+        s._check(hot == ([], 2) and abs(t_hot - s.ps.die_temp_can(84.0)) <= 4 and msg[:3] == ('E', 14, 4), f'2 s of NAKs, chip at 84 C: outputs / state {hot}, msg 0 temp {t_hot}; last message {msg} (E, TempSensor = 14, 4 in a row, I2C flags)')
+        s._check(cool == [1, 2, 4] and back == ([1, 2, 4], 0, 400), f'chip cools to 30 C: {cool}; sensor answers again: {back}')
 
     # ------------------------------------------------------------------ wake-up set (Dan B2): param 0x7F00 sub 5
     # Only the config side runs here: Renode does not emulate STOP mode, so which pins wake the MCU is checked in
@@ -569,14 +572,15 @@ class pdm_bench:
         ed = [(int(a) / 1000.0, int(c)) for a, c in (e.split(':') for e in txt.split(';') if ':' in e)]
         p = s._periods(ed); first = next((a for a, per, hi in p if a > 30 and abs(per - 5.0) <= 0.05), None)
         step = (round(first - 30, 2) if first else None, sorted(set(round(per, 2) for a, per, hi in p)))
-        # stock fixed 10 Hz on this 16-bit timer (found, not fixed): ARR = 99999 keeps its low 16 bits, CCR 50000 above it
-        s._write1(b, TACH, 0, 0); s._write1(b, 0x1000 + o, 13, 10); s._run(300); stock10 = (len(s._probe(k, o, 400)), s._pin(k, pin))
+        # fixed 10 Hz does not fit this 16-bit timer (stock: always on); the custom boards run it at 16 Hz (functions/pwm.cpp)
+        s._write1(b, TACH, 0, 0); s._write1(b, 0x1000 + o, 13, 10); s._run(300); slow = s._periods(s._probe(k, o, 400))
         for sub, v in [(13, 100), (8, 0), (1, old_in if old_in is not None else 0)]: s._write1(b, 0x1000 + o, sub, v)
         s._write1(b, 0x1300 + slot, 0, 0); s._ecu(f'RemovePeriodic {rid:#x}'); s._run(200); s._x('emulation SetGlobalQuantum "0.0001"')
-        logger.info(f'tach (Hz, duty %, period spread us) {got}; RPM 0 (edges, pin) {stopped}; step {step}; stock fixed 10 Hz (edges, pin) {stock10}', also_console=True)
+        logger.info(f'tach (Hz, duty %, period spread us) {got}; RPM 0 (edges, pin) {stopped}; step {step}; fixed 10 Hz runs at (ms) {[round(per, 1) for a, per, hi in slow]}', also_console=True)
         s._check(ok, 'parameter writes (CAN input, output PWM, tach block 0x7C00) not all acknowledged')
         s._check(all(got[x][0] is not None and abs(got[x][0] - x / 30.0) <= x / 30.0 * 0.003 and abs(got[x][1] - 50) <= 1.0 and got[x][2] <= 40 for x in got),
                  f'(Hz, duty %, spread us) at 600 / 3000 / 6000 RPM, want 20 / 100 / 200 Hz within 0.3 %, 50 +-1 %, spread <= 40 us (5 us probe, 10 us quantum): {got}')
+        s._check(len(slow) >= 4 and all(abs(per - 62.5) <= 0.1 for a, per, hi in slow), f'fixed 10 Hz runs at 16 Hz (62.5 ms): {slow}')
         s._check(all(x == (0, False) for x in stopped), f'RPM 0 five times: (edges, pin high) {stopped}')
         s._check(step[0] is not None and step[0] <= 23 and all(abs(x - 10) <= 0.03 or abs(x - 5) <= 0.03 for x in step[1]),
                  f'step 3000 -> 6000 RPM: first 5 ms period {step[0]} ms after the new value (budget 23 ms), periods seen {step[1]}')
@@ -634,6 +638,73 @@ class pdm_bench:
         s._check(all(v['run'] == 'True' and v['resets'] == 0 and v['refreshes'] > 100 and t_min[k] >= s.ps.SAFETY_WDG_MIN_MS
                      and 0 < v['gap'] <= t_min[k] / 2 for k, v in got.items()),
                  f'watchdog running, no reset in the whole bench run (Write / Burn, power cycles, critical, sleep), longest refresh gap on the real binaries <= half the shortest timeout: {got}, {t_min}')
+
+    # ------------------------------------------------------------------ processor load and stacks (2027-01-02)
+    def _busy(s, k, elf, n=400, step_us=137):
+        """Share of samples in which the core is not in the idle thread. Renode runs 100 million instructions a second;
+        the real core (144 MHz, 4 flash wait states behind the ART cache) is taken as 1.5 cycles per instruction = 96."""
+        lo = s._symbol(elf, '__idle_thread'); idle = 0
+        for _ in range(n):
+            s._x(f'emulation RunFor "{step_us / 1e6:.6f}"'); idle += lo <= s._n('sysbus.cpu PC', MACH[k]) < lo + 16
+        s.now += n * step_us / 1000.0; return round(100 * (1 - idle / n), 1)
+    def _loop_ms(s, k, elf, ms=500):
+        """Mean time of one control loop: a hook on SafetyService (called once per loop) counts in a word of its own memory."""
+        at, a = 0x10000000, s._symbol(elf, 'SafetyService()')
+        if k not in s.__dict__.setdefault('_scratch', set()):
+            s._x(f'machine LoadPlatformDescriptionFromString "loopCount: Memory.MappedMemory @ sysbus {at:#x} {{ size: 0x400 }}"', MACH[k]); s._scratch.add(k)
+        s._x(f'sysbus WriteDoubleWord {at:#x} 0', MACH[k])
+        s._x(f'sysbus.cpu AddHook {a:#x} "self.Bus.WriteDoubleWord({at:#x}, self.Bus.ReadDoubleWord({at:#x}) + 1)"', MACH[k])
+        s._run(ms); n = s._n(f'sysbus ReadDoubleWord {at:#x}', MACH[k]); s._x(f'sysbus.cpu RemoveHooksAt {a:#x}', MACH[k])
+        return round(ms / max(1, n), 2)
+    def everything_on_at_once_leaves_time_to_spare(s):
+        k, elf = 'A1', 'custompdm_a_unit1.elf'; b = BASE[k]; f32 = s.ps.f32; can = lambda i: s._var(k, 'canin', i)
+        s._ecu_on(); s._run(300); base = (s._busy(k, elf), s._loop_ms(k, elf)); s._ecu('ClearStats')
+        for i in range(32):
+            if i < 24 or i == ALIVE_SLOT: continue
+            for sub, v in [(4, 0x4F8), (5, i), (6, 16), (7, f32(0.1)), (1, 1), (2, 1000), (0, 1)]: s._W(k, 0x1300 + i, sub, v)
+        for i in range(8): s._W(k, 0x1000 + i, 13, 400); s._W(k, 0x1000 + i, 12, 50); s._W(k, 0x1000 + i, 8, 1)
+        for i in range(7): s._W(k, 0x1200 + i, 0, 1)
+        for i in range(8): s._W(k, 0x1C00 + i, 1, 6); s._W(k, 0x1C00 + i, 2, can(24) + 1); s._W(k, 0x1C00 + i, 3, can(25) + 1); s._W(k, 0x1C00 + i, 0, 1)
+        for i in range(4):
+            s._W(k, 0x7E00 + i, 1, can(24) + 1); s._W(k, 0x7E00 + i, 2, 8)
+            for j in range(8): s._W(k, 0x7E00 + i, 3 + j, f32(j * 500.0)); s._W(k, 0x7E00 + i, 11 + j, f32(j * 10.0))
+            s._W(k, 0x7E00 + i, 0, 1)
+            s._W(k, 0x1700 + i, 1, 1); s._W(k, 0x1700 + i, 0, 1); s._W(k, 0x1600 + i, 1, can(24)); s._W(k, 0x1600 + i, 0, 1)
+        for i in range(32): s._W(k, 0x1500 + i, 0, 1)
+        for i in range(16): s._W(k, 0x1400 + i, 0, 1)
+        for i in range(8): s._W(k, 0x1A00 + i, 1, can(24)); s._W(k, 0x1A00 + i, 0, 1)
+        for i in range(32):
+            for sub, v in [(1, can(24) + 1), (3, 0x5A0 + i // 4), (4, 16 * (i % 4)), (5, 16), (10, 10), (0, 1)]: s._W(k, 0x2000 + i, sub, v)
+        for i in range(2): s._W(k, 0x3000 + i, 1, 0x15 + i); s._W(k, 0x3000 + i, 0, 1)
+        failed = s._flush(30000); fl = s._ecu('FailedList')
+        s._ecu('SetPeriodic 0x4F8 "1122334455667788" 1000'); s._set_cmd([1, 2, 3, 4, 5, 6, 7, 8]); s._run(500)
+        full = (s._busy(k, elf), s._loop_ms(k, elf)); alive = not s._fatal(k) and int(s._wd(k, 'Resets'), 0) == 0
+        logger.info(f'A1 busy %, ms per control loop: this bench {base}; every function block on, 8 PWM outputs at 400 Hz, 1000 frames/s in, 800 frames/s out {full}', also_console=True)
+        s._set_cmd([]); s._ecu('RemovePeriodic 0x4F8'); s._x('machine Reset', MACH[k]); s._settle_inputs([k]); s._run(1500)   # back to the saved set-up
+        s._check(failed == 0 and alive and full[0] <= 80 and full[1] <= 5.0, f'{failed} writes failed {fl}; busy %, ms per loop: before {base}, everything on {full}; alive {alive}')
+
+    def no_stack_ran_low_in_the_whole_run(s):
+        # Every stack starts as 0 (.bss) or 0x55555555 (crt0), and RAM is set again at each start, so the lowest changed
+        # word is the deepest use since the last start. firmware/tools_custom/stack_check.py has the worst case by code.
+        import re, subprocess
+        W = ['CanRx', 'CanTx', 'CanCyclicTx', 'Keypad', 'Param', 'UsbRx', 'UsbTx']; got = {}; low = []
+        for k, elf in (('A1', 'custompdm_a_unit1.elf'), ('A2', 'custompdm_a_unit2.elf'), ('B', 'custompdm_b_unit1.elf')):
+            path = re.search(r'LoadELF @(\S*' + re.escape(elf) + ')', open(s.resc).read()).group(1); sym = {}
+            for ln in subprocess.run(['arm-none-eabi-nm', '-SC', path], capture_output=True, text=True).stdout.splitlines():
+                f = ln.split(' ', 3)
+                if len(f) == 4: sym[f[3]] = (int(f[0], 16), int(f[1], 16))
+                elif len(f) == 3: sym.setdefault(f[2], (int(f[0], 16), 0))
+            R = {n: (sym[f'wa{n}Thread'][0], sym[f'wa{n}Thread'][1] - 80) for n in W}            # 80 = the thread record on top
+            R['Device'] = (sym['deviceThread'][0] + 32, sym['deviceThread'][1] - 48 - 80); R['Slow'] = (sym['slowThread'][0] + 32, sym['slowThread'][1] - 48 - 80)
+            R['interrupts'] = (sym['__main_stack_base__'][0], sym['__main_stack_end__'][0] - sym['__main_stack_base__'][0])
+            R['main'] = (sym['__process_stack_base__'][0], sym['__process_stack_end__'][0] - sym['__process_stack_base__'][0])
+            for n, (a, size) in R.items():
+                free = 0
+                while free < size and s._n(f'sysbus ReadDoubleWord {a + free:#x}', MACH[k]) in (0, 0x55555555): free += 4
+                got[f'{k} {n}'] = (size - free, size)
+                if free < 64: low.append(f'{k} {n}')
+        logger.info('deepest stack use / size in bytes: ' + ', '.join(f'{n} {u}/{z}' for n, (u, z) in got.items()), also_console=True)
+        s._check(not low, f'less than 64 bytes never used: {low}; {got}')
 
     def stalled_device_loop_resets_the_board(s):
         # the device loop stalls where it would refresh: a CPU hook halts A1's core at McuWdgRefresh (Renode's hooks

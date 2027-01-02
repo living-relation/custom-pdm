@@ -205,7 +205,7 @@ automations:
     owner: claude
   - id: firmware-sim
     script: firmware/sim/build.sh
-    helpers: [firmware/sim/pdmsim.py, firmware/sim/s0_board_audit.py, firmware/sim/s1_system.py, firmware/sim/s2_boot_blip.py, firmware/sim/s3_features.py, firmware/sim/s4_can_system.py, firmware/sim/s6_failure.py, firmware/sim/sim_core.cpp]   # s4 = presim item 5
+    helpers: [firmware/sim/pdmsim.py, firmware/sim/s0_board_audit.py, firmware/sim/s1_system.py, firmware/sim/s2_boot_blip.py, firmware/sim/s3_features.py, firmware/sim/s4_can_system.py, firmware/sim/s6_failure.py, firmware/sim/s7_rollover.py, firmware/sim/s8_blocks.py, firmware/sim/s9_usb_line.py, firmware/sim/s10_rules.py, firmware/sim/sim_core.cpp, firmware/tools_custom/param_ranges.py]   # s4 = presim item 5
     trigger: manual
     reads: ["firmware/**"]
     writes: []                      # builds to an output folder outside the repo (e.g. /tmp/simout)
@@ -213,6 +213,16 @@ automations:
     auto_commit: false
     enabled: true
     run_cmd: firmware/sim/build.sh custompdm_a /tmp/simout 1   # Linux / WSL, g++; then python3 firmware/sim/s0_board_audit.py /tmp/simout
+    owner: claude
+  - id: firmware-stack-check
+    script: firmware/tools_custom/stack_check.py
+    trigger: manual                 # after a new call in an interrupt or thread, a stack size or a compiler change
+    reads: ["firmware/**"]
+    writes: []                      # builds in a temp folder
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: python3 firmware/tools_custom/stack_check.py ~/renode-pdm/ChibiOS   # arm-none-eabi-gcc on PATH; seconds to 1 min a board; exit 1 on a stack that is too small
     owner: claude
   - id: firmware-drive-cycle
     script: firmware/sim/s5_drive_cycle.py
@@ -533,6 +543,17 @@ automations:
     auto_commit: false
     enabled: true
     run_cmd: python3 tools/verify_single_faults.py   # kicad-cli 10 (KICAD_CLI10) + ngspice on PATH; about 1.5 min; exit 1 on a fault it does not know
+    owner: claude
+  - id: pcb-verify-supply-dip
+    script: tools/verify_supply_dip.py
+    helpers: [tools/presim_parts.py, tools/verify_spice.py]
+    trigger: manual                 # after a change to the supply path, the output chips or the firmware's trip time
+    reads: []
+    writes: []
+    committed: no
+    auto_commit: false
+    enabled: true
+    run_cmd: python3 tools/verify_supply_dip.py   # ngspice on PATH; about 20 s; exit 1 when a case restarts a processor on a sound battery
     owner: claude
   - id: pcb-verify-failure-points
     script: tools/verify_failure_points.py

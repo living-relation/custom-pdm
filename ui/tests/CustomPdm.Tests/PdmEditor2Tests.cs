@@ -325,7 +325,7 @@ public class PdmEditor2Tests
             b.Outputs[s].Input = PdmFactoryDefaults.CanInState(b, s);
         }
         Assert.Empty(PdmEcu.All(v));
-        Assert.Equal(PdmTriggerKind.Hand, PdmTriggers.Of(M(v), 17).Kind);
+        Assert.Equal(PdmTriggerKind.Input, PdmTriggers.Of(M(v), 17).Kind);   // that CAN input as a signal, as picked on the page
     }
 
     [Fact]

@@ -7,7 +7,7 @@ Chains (each with the firmware's own conversion, constants read from firmware/bo
   1. PROFET IS -> 1.2k (1 %) -> 4.7k -> PDZ5.1B -> 4.7k -> TLV9004 follower -> 120R -> ADC (VDDA from VREFINT), for
      all 24 outputs: reading error at the default limit, the true current at which the firmware trips (window),
      the full-scale fault rule (3071 counts) vs the limit, open-load detection at low current.
-  2. Battery sense 47k / 4.7k (+ PDZ3.3B D1 leakage) -> ADC, firmware GetBattVolt().
+  2. Battery sense 47k / 4.7k (+ the leakage of the zener fitted at D1) -> ADC, firmware GetBattVolt().
   3. Input board digital channel (4.7k, BAT54S, 10k pull-up) vs STM32 VIL / VIH, ground offset (ISO 16750-2 4.8).
   4. Input board analog channel 10k / 20k -> ADC, firmware ANALOG_IN_DIVIDER, BAT54S leakage at temperature.
   5. Temperatures: MCP9808 board sensor vs the firmware warn / critical / fan limits; STM32 die sensor (TS).
@@ -157,7 +157,25 @@ def zener_leak(v, part="PDZ3.3B", extrapolate=True):
     return ir * math.exp((v - vr) / nvt)
 
 
+# Largest error allowed: a battery load shed that comes back at 12.8 V (ST185 example) must do so with the alternator at 13.3 V.
+BATT_LIMIT = 0.5
+
+
+def batt_zener():
+    """The part fitted at D1 on both boards, read from the board files."""
+    got = set()
+    for f in ("hardware/board-a/DingoPDM.kicad_pcb", "hardware/board-b-max/dingoPDM-Max.kicad_pcb"):
+        t = open(os.path.join(P.ROOT, f), encoding="utf-8").read()
+        i = t.index('(property "Reference" "D1"')
+        got.add(re.search(r'\(property "MPN" "([^",]+)', t[i:]).group(1))
+    if len(got) != 1 or not got <= set(P.PDZ):
+        raise SystemExit(f"D1 (battery sense zener): {got} is not one known part")
+    return got.pop()
+
+
 def batt_sense(rng, n):
+    zener = batt_zener()
+    ir, vr = P.PDZ[zener]["ir"]
     r1n, r2n = 47000.0, 4700.0
     worst = []
     for vb in (9.0, 12.0, 13.8, 14.4, 16.0):
@@ -168,7 +186,7 @@ def batt_sense(rng, n):
             vpin0 = vb * r2 / (r1 + r2)
             rth = r1 * r2 / (r1 + r2)
             for extra in (False, True):
-                iz = np.array([zener_leak(v, extrapolate=extra) for v in vpin0[:1]]) * rng.uniform(0, 1, n)
+                iz = np.array([zener_leak(v, zener, extrapolate=extra) for v in vpin0[:1]]) * rng.uniform(0, 1, n)
                 vpin = vpin0 - iz * rth
                 raw = adc(rng, vpin, vdda)
                 rd = raw * vdda * ratio / 4095 * (r1n + r2n) / r2n
@@ -179,12 +197,12 @@ def batt_sense(rng, n):
         lo, hi = min(x[3] for x in w), max(x[4] for x in w)
         at = [x for x in w if x[3] == lo][0]
         rel = max(abs(lo), abs(hi)) / at[0] * 100
-        verdict = "PASS" if max(abs(lo), abs(hi)) <= 0.25 else "WARN"
-        add("Battery sense", "47k / 4.7k + PDZ3.3B -> ADC, 9-16 V, -40..105 C" +
-            (" (zener knee extrapolated above VR 1 V)" if extra else " (zener IR max 5 uA at VR 1 V held)"),
-            f"error {lo:+.2f} .. {hi:+.2f} V (worst at {at[0]} V, {at[1]} C)", "+-0.25 V (PASS)", verdict,
+        verdict = "PASS" if max(abs(lo), abs(hi)) <= BATT_LIMIT else "FAIL"
+        add("Battery sense", f"47k / 4.7k + {zener} -> ADC, 9-16 V, -40..105 C" +
+            (f" (zener knee extrapolated above VR {vr:g} V)" if extra else f" (zener IR max {ir * 1e6:g} uA at VR {vr:g} V held)"),
+            f"error {lo:+.2f} .. {hi:+.2f} V (worst at {at[0]} V, {at[1]} C)", f"+-{BATT_LIMIT} V (PASS)", verdict,
             "R1 0.5 % (RT0805DRD; the 1 % alternate C17713 adds about 0.1 V), R2 1 %, ADC ET, VDDA from VREFINT; "
-            "D1 PDZ3.3B leaks across R2 (Nexperia IR <= 5 uA at 1 V, nothing specified at 1.2-1.5 V)")
+            f"D1 {zener} leaks across R2 (Nexperia PDZ-B: IR <= {ir * 1e6:g} uA at {vr:g} V)")
 
 
 # ------------------------------------------------------------------ 3. digital input thresholds

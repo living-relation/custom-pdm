@@ -123,15 +123,47 @@ static void UpdateBoardTempLimits(float fTemp)
 
 // custom-pdm: a failed I2C read is "no reading": fTempSensor and the warn / critical state keep their last valid
 // values, so a missing reading never trips or clears critical. Failures in a row are counted; from
-// TEMP_SENSOR_FAIL_LIMIT on, one CAN error message (src TempSensor) goes out (comms/infomsg.cpp).
+// TEMP_SENSOR_FAIL_LIMIT on, one CAN error message (src TempSensor) goes out (comms/infomsg.cpp) and the temperature
+// inside the STM32 takes over, a few degrees warmer than the board: the heat protection never runs on an old number.
+// A sensor that does not answer at start-up is no reason to stay off (stock: fatal error, all outputs dead): the board
+// starts on the STM32 temperature and tries the sensor again every round.
 // Readings in the first TEMP_SENSOR_SETTLE_MS after Init are skipped: after a wake-up the ambient register still
 // holds the value from before sleep until the first conversion (tCONV 30 ms typ at 0.5 C, DS25095A Table 1-1).
 static uint32_t nTempSensorFails;
 static uint32_t nTempSensorStart;
 static bool bTempSensorSettled;
+static bool bTempSensorReady;
+
+static void TempSensorFailed()
+{
+    if (nTempSensorFails < 0xFFFF)
+        nTempSensorFails++;
+    if (nTempSensorFails < TEMP_SENSOR_FAIL_LIMIT)
+        return;
+    fTempSensor = GetTemperature();
+    UpdateBoardTempLimits(fTempSensor);
+}
+
+static bool InitTempSensor()
+{
+    bTempSensorReady = tempSensor.Init(stConfig.stDevice.nTempWarn, stConfig.stDevice.nTempCrit);
+    nTempSensorStart = SYS_TIME; // conversion (re)starts now
+    bTempSensorSettled = false;
+    return bTempSensorReady;
+}
 
 static void UpdateBoardTemp()
 {
+    float fTemp;
+
+    if (!bTempSensorReady)
+    {
+        // ReadTemp first: it also restarts a driver that a bus time-out left locked
+        if (!tempSensor.ReadTemp(&fTemp) || !InitTempSensor())
+            TempSensorFailed();
+        return;
+    }
+
     if (!bTempSensorSettled)
     {
         if ((uint32_t)(SYS_TIME - nTempSensorStart) < TEMP_SENSOR_SETTLE_MS)
@@ -139,11 +171,9 @@ static void UpdateBoardTemp()
         bTempSensorSettled = true;
     }
 
-    float fTemp;
     if (!tempSensor.ReadTemp(&fTemp))
     {
-        if (nTempSensorFails < 0xFFFF)
-            nTempSensorFails++;
+        TempSensorFailed();
         return;
     }
 
@@ -178,6 +208,23 @@ uint8_t GetLostCanInput()
 }
 #endif
 
+#if PRO_FEATURES && NUM_OUTPUTS > 0
+// custom-pdm: a PWM output's current can only be read inside its pulse. This loop and the PWM timers run from one crystal: with a
+// loop of 2.0 or 2.5 ms and a PWM of 100 or 400 Hz the reading falls on the same spot of every period, and when that is the pause
+// an overload is never seen. So while an output runs PWM each round waits 0 to 0.9 ms longer, at random.
+static uint32_t LoopShift()
+{
+    static uint16_t nRandom = 1;
+    bool bPwm = false;
+    for (uint8_t i = 0; i < NUM_OUTPUTS; i++)
+        bPwm |= pf[i].IsPwmEnabled() && pf[i].GetState() == ProfetState::On;
+    if (!bPwm)
+        return 0;
+    nRandom = (nRandom >> 1) ^ ((nRandom & 1) ? 0xB400 : 0); // 16-bit LFSR, never 0
+    return (nRandom % 10) * 100;
+}
+#endif
+
 struct DeviceThread : chibios_rt::BaseStaticThread<DEVICE_THREAD_STACK>
 {
     void main()
@@ -193,14 +240,25 @@ struct DeviceThread : chibios_rt::BaseStaticThread<DEVICE_THREAD_STACK>
             #if MCU_SAFETY
             SafetyService(); // custom-pdm: watchdog refresh once every essential thread has run
             #endif
+            #if PRO_FEATURES && NUM_OUTPUTS > 0
+            chThdSleepMicroseconds(2000 + LoopShift());
+            #else
             chThdSleepMilliseconds(2);
+            #endif
         }
     }
 };
 static DeviceThread deviceThread;
 
 #if (HAS_BATT_VOLT_SENSE || HAS_EXT_TEMP_SENSOR)
-struct SlowThread : chibios_rt::BaseStaticThread<256>
+#if THERMAL_LIMIT_PARAMS
+// custom-pdm: the sensor read with its fault handling goes deeper than the stock one: 596 of the 640 bytes that 256
+// gives (tools_custom/stack_check.py)
+#define SLOW_THREAD_STACK 512
+#else
+#define SLOW_THREAD_STACK 256
+#endif
+struct SlowThread : chibios_rt::BaseStaticThread<SLOW_THREAD_STACK>
 {
     void main()
     {
@@ -270,6 +328,9 @@ void InitDevice()
         Error::SetFatalError(FatalErrorType::ErrADC, MsgSrc::Init);
 
     #if MCU_SAFETY
+    // custom-pdm: no current readings = no overload protection: the outputs stay off
+    if (!SafetyAdcRuns())
+        Error::SetFatalError(FatalErrorType::ErrADC, MsgSrc::Init);
     // custom-pdm: brown-out level 3 in the option bytes (once; resets the MCU after the write). Outputs are all off
     // and CAN is not started yet.
     SafetyBoot(GetBattVolt);
@@ -286,14 +347,16 @@ void InitDevice()
     #if HAS_EXT_TEMP_SENSOR
     #if THERMAL_LIMIT_PARAMS
     // After InitConfig: the chip gets the stored limits (alert LED only; left unlocked so sleep can shut it down,
-    // see MCP9808::Init) and returns to continuous conversion
-    if (!tempSensor.Init(stConfig.stDevice.nTempWarn, stConfig.stDevice.nTempCrit))
+    // see MCP9808::Init) and returns to continuous conversion. No answer: start anyway, see UpdateBoardTemp
+    float fTemp;
+    if (!InitTempSensor() && !(tempSensor.ReadTemp(&fTemp) && InitTempSensor()))
+    {
+        nTempSensorFails = TEMP_SENSOR_FAIL_LIMIT - 1;
+        TempSensorFailed();
+    }
     #else
     if (!tempSensor.Init(BOARD_TEMP_WARN, BOARD_TEMP_CRIT))
-    #endif
         Error::SetFatalError(FatalErrorType::ErrTempSensor, MsgSrc::Init);
-    #if THERMAL_LIMIT_PARAMS
-    nTempSensorStart = SYS_TIME; // conversion (re)starts now; see UpdateBoardTemp
     #endif
     #endif
 

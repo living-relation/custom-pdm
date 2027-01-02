@@ -43,6 +43,7 @@ namespace domain.CustomPdm;
 // Numbers: Slot / Virt count from 0 (param index); the UI shows them from 1.
 public enum PdmLinkLoss { Off, Hold, On, Condition }
 
+// OldOn: bit Equal 0 with time-out: the old B4 'on' link, or a trigger's NOT of another board's input (MakeTermSlot)
 public enum PdmSlotKind { Link, OldOn, Alive, Seen }
 
 public enum PdmVirtKind { Lost, On, Condition, OldOn }
@@ -387,7 +388,19 @@ public static class PdmLinks
 
     // ---------------- condition picker: the inputs and conditions of the output's board ----------------
 
+    // Not the conditions inside a trigger or a level: removing that one frees them, and the link's condition read nothing from then on.
+    // A level is picked as itself.
     public static IReadOnlyList<PdmCondChoice> CondChoices(PdmView v, PdmBoard q)
+    {
+        var (d, m) = (q.Device, PdmModel.Build(v));
+        PdmClaimKind Of(PdmResKind k, int i) => m.ClaimOf(new PdmRes(q.Role, k, i)).Kind;
+        return AllConds(v, q).Where(c => !d.Conditions.Any(x => PdmFactoryDefaults.VarOf(d, x) == c.Var && Of(PdmResKind.Condition, d.Conditions.IndexOf(x)) is PdmClaimKind.Trigger or PdmClaimKind.Value))
+            .Concat(d.VirtualInputs.Where((_, k) => Of(PdmResKind.VirtualInput, k) == PdmClaimKind.Value)
+                .Select(x => PdmFactoryDefaults.VarOf(d, x)).Select(x => new PdmCondChoice(x, $"{q.Role} {PdmTriggers.VarText(m, q.Role, x)}")))
+            .ToList();
+    }
+
+    private static IReadOnlyList<PdmCondChoice> AllConds(PdmView v, PdmBoard q)
     {
         var d = q.Device;
         var list = v.Inputs.Where(r => r.Board == q.Role && r.Digital != null)
@@ -402,7 +415,7 @@ public static class PdmLinks
         v.Outputs.FirstOrDefault(r => r.Number == output) is { } o && BoardOf(v, o.Device) is { } q ? CondChoices(v, q) : [];
 
     private static string CondText(PdmView v, PdmBoard q, int var) =>
-        CondChoices(v, q).FirstOrDefault(c => c.Var == var)?.Text ?? $"{q.Role} variable {var} ({VarName(q.Device, var)})";
+        AllConds(v, q).FirstOrDefault(c => c.Var == var)?.Text ?? $"{q.Role} variable {var} ({VarName(q.Device, var)})";
 
     // ---------------- slot / virtual input use per board ----------------
 
@@ -512,12 +525,14 @@ public static class PdmLinks
         return PdmEngine.IsRead(d, var, virtualInputs: false);
     }
 
-    // editor1: the 'off' recipe slot (bit of P's msg 37, Equal 1, time-out on) for a trigger term from another board
-    internal static void MakeTermSlot(PdmView v, PdmBoard q, int s, PdmInputRow inRow, string tag)
+    // editor1: the 'off' recipe slot (bit of P's msg 37, Equal 1, time-out on) for a trigger term from another board.
+    // not: Equal 0, for NOT that input. The NOT has to be in the slot: a slot reads 0 once its board is lost or not heard
+    // yet, so a NOT behind it switched the output on then. (The same slot as the old B4 'on' link's, which has its own virtual input.)
+    internal static void MakeTermSlot(PdmView v, PdmBoard q, int s, PdmInputRow inRow, string tag, bool not = false)
     {
         var p = v.Boards.Single(b => b.Role == inRow.Board);
-        SetSlot(q.Device.CanInputs[s], $"{tag}: {inRow.Board} IN{inRow.BoardInput}", p.Device.BaseId + StatusOffset, inRow.BoardInput - 1,
-            Operator.Equal, 1.0, true);
+        SetSlot(q.Device.CanInputs[s], $"{tag}: {(not ? "NOT " : "")}{inRow.Board} IN{inRow.BoardInput}", p.Device.BaseId + StatusOffset, inRow.BoardInput - 1,
+            Operator.Equal, not ? 0.0 : 1.0, true);
     }
 
     // all-or-nothing: the CAN inputs, virtual inputs and outputs of a board as they are now

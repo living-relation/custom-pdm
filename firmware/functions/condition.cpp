@@ -36,11 +36,19 @@ void Condition::Update()
             break;
 
         case Operator::BitwiseAnd:
+            #if PRO_FEATURES // custom-pdm: true is 1. The status message and the keypad lights only see a 1, stock gives the masked number
+            fVal = (Dbc::MaskBits(*pInput) & Dbc::MaskBits(pConfig->fArg)) != 0;
+            #else
             fVal = (uint16_t)(*pInput) & (uint16_t)(pConfig->fArg);
+            #endif
             break;
 
         case Operator::BitwiseNand:
+            #if PRO_FEATURES // custom-pdm: all 32 bits; stock looks at the lowest 16 only
+            fVal = (Dbc::MaskBits(*pInput) & Dbc::MaskBits(pConfig->fArg)) == 0;
+            #else
             fVal = !((uint16_t)(*pInput) & (uint16_t)(pConfig->fArg));
+            #endif
             break;
 
         default:

@@ -6,7 +6,12 @@ void Profet::Update(bool bOutEnabled)
 {
     eLastState = eState;
 
+#if PRO_FEATURES
+    const bool bTest = InTest(); // custom-pdm: output test of the PC tool
+    if (!pConfig->bEnabled && !bTest)
+#else
     if (!pConfig->bEnabled)
+#endif
     {
         pwm.Off();
         palClearLine(m_in);
@@ -16,6 +21,9 @@ void Profet::Update(bool bOutEnabled)
         fOutput = 0;
 #if PRO_FEATURES
         bOverLimit = false; // custom-pdm (P1 / P2)
+        ForgetCurrent(); // the first output of a pair looks at the second one's reading too
+        fOvercurrent = 0; // stock leaves both as they were: a warning lamp on them stayed on
+        fFault = 0;
         UpdateUndercurrent();
 #endif
         return;
@@ -30,7 +38,11 @@ void Profet::Update(bool bOutEnabled)
         return;
     }
 
+#if PRO_FEATURES
+    if ((*pInput || bTest) && bOutEnabled)
+#else
     if ((*pInput) && bOutEnabled)
+#endif
         eReqState = ProfetState::On;
     else
         eReqState = ProfetState::Off;
@@ -38,8 +50,29 @@ void Profet::Update(bool bOutEnabled)
     MeasureCurrent();
 
     // Sum follower current into primary's reported current
+#if PRO_FEATURES
+    const float fOwn = fCurrent;
+#endif
     if (pFollower != nullptr && pFollower->eState != ProfetState::Fault)
         fCurrent += pFollower->fCurrent;
+
+#if PRO_FEATURES
+    // custom-pdm: a pair shares its limit. When one wire comes off, the other chip alone may carry two thirds of it (1.33 times
+    // its rating, under what the board stands); above that the pair is over its limit. A normal uneven share (60 / 40) never is.
+    float fTrip = fCurrent;
+    if (pFollower != nullptr)
+    {
+        const float fMost = fOwn > pFollower->fCurrent ? fOwn : pFollower->fCurrent;
+        if (fMost * 1.5f > fTrip)
+            fTrip = fMost * 1.5f;
+    }
+    // custom-pdm: a reading at the top of its range is over any limit. The setting goes to 100 A, more than can be measured: with
+    // such a limit a short was never cut
+    const bool bFull = nIS >= PROFET_IS_FULL_SCALE || (pFollower != nullptr && pFollower->nIS >= PROFET_IS_FULL_SCALE);
+    const bool bOver = bFull || fTrip > pConfig->fCurrentLimit;
+#else
+    #define fTrip fCurrent // stock code, unchanged
+#endif
 
     // Check for fault (device overcurrent/overtemp/short)
     // Raw ADC current reading will be very high
@@ -68,6 +101,9 @@ void Profet::Update(bool bOutEnabled)
         {
             nInRushOnTime = SYS_TIME;
             eState = ProfetState::On;
+#if PRO_FEATURES
+            ForgetCurrent();
+#endif
         }
         break;
 
@@ -85,7 +121,17 @@ void Profet::Update(bool bOutEnabled)
         if (pwm.IsEnabled())
             pwm.On();
         else
+#if PRO_FEATURES
+        {
+            // custom-pdm: PWM switched off in the settings while the output is on. Stock left the timer running: it pulled
+            // the output low once per period until the next switch-off
+            if (pwm.IsRunning())
+                pwm.Off();
             palSetLine(m_in);
+        }
+#else
+            palSetLine(m_in);
+#endif
 
         // Check for turn off
         if (eReqState == ProfetState::Off)
@@ -95,21 +141,30 @@ void Profet::Update(bool bOutEnabled)
 
 #if PRO_FEATURES
         // custom-pdm (P1): the trip-time clock runs only while above the current limit after the inrush window
-        if (!(fCurrent > pConfig->fCurrentLimit) || bInRushActive)
+        if (!bOver || bInRushActive)
             bOverLimit = false;
 #endif
 
         // Overcurrent
-        if (fCurrent > pConfig->fCurrentLimit && !bInRushActive
 #if PRO_FEATURES
-            && TripTimeExpired() // custom-pdm (P1)
+        if (bOver && !bInRushActive && TripTimeExpired(bFull)) // custom-pdm (P1)
+#else
+        if (fTrip > pConfig->fCurrentLimit && !bInRushActive)
 #endif
-            )
         {
             nOcTriggerTime = SYS_TIME;
             nOcCount++;
             eState = ProfetState::Overcurrent;
         }
+
+#if PRO_FEATURES
+        else if (OverForGood(bOver, fTrip > 0)) // custom-pdm: a flasher whose flashes end before the trip time does
+        {
+            nOcTriggerTime = SYS_TIME;
+            nOcCount++;
+            eState = ProfetState::Overcurrent;
+        }
+#endif
 
         // Inrush overcurrent
         if (fCurrent > pConfig->fInrushLimit && bInRushActive)
@@ -144,6 +199,9 @@ void Profet::Update(bool bOutEnabled)
         {
             nInRushOnTime = SYS_TIME;
             eState = ProfetState::On;
+#if PRO_FEATURES
+            ForgetCurrent();
+#endif
         }
         break;
 
@@ -178,12 +236,12 @@ void Profet::Update(bool bOutEnabled)
 // custom-pdm (P1, docs/feature-parity.md): called while above the current limit after the inrush window. True = trip
 // now: trip time 0 (stock behaviour, one sample), above the inrush limit or IS at the ADC full scale (hard
 // overcurrent / PROFET fault signal, PROFET_IS_FULL_SCALE), or above the limit for the whole trip time.
-bool Profet::TripTimeExpired()
+bool Profet::TripTimeExpired(bool bFull)
 {
     if (pExt == nullptr || pExt->nTripTime == 0)
         return true;
 
-    if (fCurrent > pConfig->fInrushLimit || nIS >= PROFET_IS_FULL_SCALE)
+    if (fCurrent > pConfig->fInrushLimit || bFull)
         return true;
 
     if (!bOverLimit)
@@ -195,27 +253,66 @@ bool Profet::TripTimeExpired()
     return (uint32_t)(SYS_TIME - nOverLimitStart) >= pExt->nTripTime;
 }
 
+// custom-pdm: called each pass while On. A flasher starts the inrush window and the trip time again at every flash; with flashes
+// shorter than the two an overload, or a dead short, was never cut. So the time over the limit, inrush included, also adds up
+// from one switch-on to the next: three times what one switch-on may have = cut. Time at a healthy current takes off four times
+// its length (a good lamp is back at 0 in the same flash), a second without an overload takes off all.
+bool Profet::OverForGood(bool bOver, bool bCurrent)
+{
+    const uint32_t nNow = SYS_TIME;
+    const uint32_t nStep = nNow - nOverLast; // ForgetCurrent sets it at switch-on
+    nOverLast = nNow;
+
+    if ((uint32_t)(nNow - nOverSeen) >= 1000)
+        nOverSum = 0;
+
+    if (bOver)
+    {
+        nOverSum += nStep;
+        nOverSeen = nNow;
+    }
+    else if (bCurrent)
+        nOverSum -= (nOverSum < 4 * nStep) ? nOverSum : 4 * nStep;
+
+    const uint32_t nOnce = pConfig->nInrushTime + (pExt != nullptr ? pExt->nTripTime : 0);
+    if (!bOver || nOverSum <= 3 * nOnce)
+        return false;
+    nOverSum = 0;
+    return true;
+}
+
 // custom-pdm (P2, ECUMaster PMU "Min current" -> UNDERCURRENT): while the output is On (and its PWM duty is not 0),
 // a current below fMinCurrent for nMinCurrentTime sets fUndercurrent; the output keeps running. The flag clears at
-// once when the current is back at or above the minimum, or the output is not On.
+// once when the current is back at or above the minimum, when the output trips, or after it was off for UNDER_HOLD_MS.
+// Time below the minimum adds up over the on phases of a flasher (350 ms on / off): a count that starts again at every
+// flash never reached 500 ms, so a blown turn-signal bulb was never flagged.
 void Profet::UpdateUndercurrent()
 {
-    const bool bWatch = (pExt != nullptr) && (pExt->fMinCurrent > 0) && (eState == ProfetState::On) &&
-                        !(pwm.IsEnabled() && pwm.GetDutyCycle() == 0);
+    static constexpr uint32_t UNDER_HOLD_MS = 1000;
+    const uint32_t nNow = SYS_TIME;
+    const bool bLimit = (pExt != nullptr) && (pExt->fMinCurrent > 0);
+    const bool bDriven = (eState == ProfetState::On) && !(pwm.IsEnabled() && pwm.GetDutyCycle() == 0);
 
-    if (bWatch && fCurrent < pExt->fMinCurrent)
+    // PWM pulse too short to measure, or not measured yet since switch-on: nothing is known about the load
+    if (bLimit && bDriven && pwm.IsEnabled() && !bPwmRead)
+        return;
+
+    if (bLimit && bDriven && fCurrent < pExt->fMinCurrent)
     {
-        if (!bUnderLimit)
-        {
-            bUnderLimit = true;
-            nUnderLimitStart = SYS_TIME;
-        }
-        if ((uint32_t)(SYS_TIME - nUnderLimitStart) >= pExt->nMinCurrentTime)
+        if (bUnderLimit)
+            nUnderTime += nNow - nUnderLast;
+        bUnderLimit = true;
+        nUnderLast = nNow;
+        if (nUnderTime >= pExt->nMinCurrentTime)
             fUndercurrent = 1;
+        return;
     }
-    else
+
+    bUnderLimit = false;
+    const bool bOffPhase = bLimit && !bDriven && (eState == ProfetState::Off || eState == ProfetState::On);
+    if (!bOffPhase || (uint32_t)(nNow - nUnderLast) >= UNDER_HOLD_MS)
     {
-        bUnderLimit = false;
+        nUnderTime = 0;
         fUndercurrent = 0;
     }
 }
@@ -224,6 +321,13 @@ void Profet::UpdateUndercurrent()
 void Profet::FollowerUpdate()
 {
     MeasureCurrent();
+
+#if PRO_FEATURES
+    // custom-pdm: a fault taken over from the first output goes with it (switched off and on in the settings). Stock kept it
+    // here, and it put the first output back in fault at once
+    if (eState == ProfetState::Fault && pPrimary->eState == ProfetState::Off)
+        eState = ProfetState::Off;
+#endif
 
     // Hardware fault — independent, permanent
     if (nIS > 30000)
@@ -242,6 +346,10 @@ void Profet::FollowerUpdate()
     // Mirror primary state
     if (pPrimary->eState == ProfetState::On)
     {
+#if PRO_FEATURES
+        if (eLastState != ProfetState::On)
+            ForgetCurrent();
+#endif
 #if PWM_FREQ_INPUT
         if (pPrimary->IsPwmEnabled() && pPrimary->pwm.IsFreqOff())
         {
@@ -264,7 +372,11 @@ void Profet::FollowerUpdate()
             // Align follower timer phase to primary on first enable so both switches
             // transition simultaneously. Both timers share the same APB clock so
             // there is no ongoing drift — only the initial phase offset needs fixing.
-            if (eLastState != ProfetState::On)
+            if (eLastState != ProfetState::On
+#if PRO_FEATURES
+                || !(m_pwmDriver->enabled & (1U << static_cast<uint8_t>(m_pwmChannel))) // custom-pdm: PWM set while the pair is on
+#endif
+               )
                 m_pwmDriver->tim->CNT = pPrimary->m_pwmDriver->tim->CNT;
             pwm.On();
         }
@@ -313,7 +425,14 @@ void Profet::SelectDsel()
 
 void Profet::MeasureCurrent()
 {
+#if PRO_FEATURES
+    // custom-pdm: the second output of a pair runs the first one's PWM with its own PWM setting off. Read at any moment, its
+    // current was 0 in every pause, so a pair over its limit under PWM was never cut
+    // And only the first one's counts: with PWM left on in the second one's own settings, the current of a pair without PWM was never read
+    if ((pPrimary != nullptr ? pPrimary->IsPwmEnabled() && m_pwmDriver->state == PWM_READY : pwm.IsEnabled()) && eState == ProfetState::On)
+#else
     if (pwm.IsEnabled() && eState == ProfetState::On)
+#endif
     {
         // Assign to local vars to prevent CNT rolling over and slipping past check
         // Example:
@@ -343,6 +462,9 @@ void Profet::MeasureCurrent()
 
             nIS = GetAdcRaw(m_ain);
             nLastIS = nIS;
+#if PRO_FEATURES
+            bPwmRead = true;
+#endif
         }
         else
         {

@@ -84,6 +84,17 @@ public static partial class PdmFaults
             if (b.Device.CustomPdm?.LostCanInput is { } lost and > 0)
                 lines.Add($"Board {b.Role}: {LostMessage(view, b.Device, lost)}");
 
+        foreach (var b in view.Boards)
+            if (SleepProblem(b.Device) is { } sleep)
+                lines.Add($"Board {b.Role}: {sleep}");
+
+        // Auto sleep waits for a quiet bus: a board that never mutes keeps the others awake, and the car battery runs down
+        if (view.Boards.Count > 1 && view.Boards.Where(b => b.Device.SleepEnabled).Select(b => b.Role).ToList() is { Count: > 0 } sleepers)
+            if (view.Boards.Where(b => b.Device is { MuteCanTxInput: 0, ForceSleepInput: 0 } && sleepers.Any(r => r != b.Role)).Select(b => b.Role).ToList() is { Count: > 0 } loud)
+                lines.Add($"{(loud.Count > 1 ? "Boards" : "Board")} {string.Join(" and ", loud)} never stop{(loud.Count > 1 ? "" : "s")} sending on CAN, so auto sleep never comes and the car battery may run down. Use the key-off setting on this page, or choose a \"mute CAN\" input");
+
+        lines.AddRange(SentIdProblems(view));
+
         foreach (var row in view.Outputs.Where(r => isConnected(r.Device) && r.Device.CustomPdm?.OpenLoad(r.BoardOutput - 1) == true))
         {
             // 0 = this PC has not read the settings yet: the board has a minimum, or it would not send the flag
@@ -93,6 +104,30 @@ public static partial class PdmFaults
                       ". Blown bulb, loose plug or broken wire?");
         }
         return lines;
+    }
+
+    // CAN outputs on an ID that is taken: by a board of this PDM (its commands or status), or sent by two boards
+    private static IEnumerable<string> SentIdProblems(PdmView view)
+    {
+        var sent = view.Boards.SelectMany(b => b.Device.CanOutputs.Where(c => c is { Enabled: true, Ide: false }).Select(c => (Board: b, Out: c))).ToList();
+        foreach (var (b, c) in sent)
+            if (view.Boards.FirstOrDefault(x => PdmEcu.IsBoardId(x, c.Id)) is { } taken)
+                yield return $"Board {b.Role}: CAN output {c.Number} sends on 0x{c.Id:X3}, an ID of board {taken.Role}. Its bytes could be read as a command and change a setting. Choose another ID.";
+        foreach (var g in sent.Where(x => !PdmEcu.IsPdmId(view, x.Out.Id)).GroupBy(x => x.Out.Id))
+            if (g.Select(x => x.Board.Role).Distinct().ToList() is { Count: > 1 } roles)
+                yield return $"Boards {string.Join(" and ", roles)} both send CAN message 0x{g.Key:X3}: they disturb each other. Give one of them another ID.";
+    }
+
+    // Settings that put a board to sleep for good: the car would stay dark until the battery is taken off or a USB cable plugged in
+    public static string? SleepProblem(FwDevice d)
+    {
+        if (d.MuteCanTxInput == AlwaysTrueVar)
+            return "its \"mute CAN\" input is \"always on\": it sends nothing, so the other boards and this page take it for switched off. Choose another input, or none";
+        if (d.ForceSleepInput == AlwaysTrueVar)
+            return "its force-sleep input is \"always on\": it falls asleep 3 seconds after every start. Choose another input, or none";
+        if ((d.SleepEnabled || d.ForceSleepInput != 0) && d.DisableCanWake && (d.DisableDigInWake || d.CustomPdm?.WakeInputMask == 0))
+            return "it can fall asleep, but no switch and no CAN message may wake it. Turn on wake-up by CAN, or choose a wake-up input";
+        return null;
     }
 
     // The ECU going quiet at the end of its power hold is not a fault (.claude/rules/firmware.md): said as such
@@ -149,7 +184,7 @@ public static partial class PdmFaults
             (MessageType.Error, MessageSrc.StateOvertemp) => $"over temperature: board at {t0}",
             (MessageType.Error, MessageSrc.OverTemp) => FormattableString.Invariant($"critical temperature: board at {t0}, limit {d1 / 10.0:0.#} C, outputs off (but the ones kept on at critical)"),
             (MessageType.Warning, MessageSrc.OverTemp) => FormattableString.Invariant($"close to critical temperature: board at {t0}, critical at {d1 / 10.0:0.#} C (warned {d2} C before)"),
-            (MessageType.Error, MessageSrc.TempSensor) => $"board temperature sensor not answering ({d0} failed reads in a row, {d1} in all)",
+            (MessageType.Error, MessageSrc.TempSensor) => $"board temperature sensor not answering ({d0} failed reads in a row), the temperature inside the control chip is used instead",
             (MessageType.Error, MessageSrc.StateError) => "the board stopped in its error state",
             (MessageType.Warning, MessageSrc.BatteryVoltage) => FormattableString.Invariant($"battery voltage {d0 / 10.0:0.0} V is {(d0 > 130 ? "above 16 V" : "below 10 V")}"),
             (MessageType.Info, MessageSrc.StateRun) => "running",

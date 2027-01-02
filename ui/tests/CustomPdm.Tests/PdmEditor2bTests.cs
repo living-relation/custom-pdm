@@ -92,6 +92,7 @@ public class PdmEditor2bTests
         Assert.Null(why);
         var c = b.CanInputs[s0];
         Assert.Equal((ids[sigs.ToList().IndexOf(mv)], mv.StartBit, mv.Length), (c.Id, c.StartBit, c.BitLength));
+        Assert.True(c.Signed);                                    // below 0 C the other board must not read 6543.6 C
         Assert.StartsWith("CAN value: A1's frame 0x5", Words(v, PdmResKind.CanInput, "B", s0));
         var val = PdmFactoryDefaults.CanInState(b, s0) + 1;
         Assert.Contains(PdmTriggers.ValueChoices(M(v), "B"), x => x.Var == val);

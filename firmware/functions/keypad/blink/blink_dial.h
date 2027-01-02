@@ -25,6 +25,11 @@ public:
 
     void Update();
 
+    #if PRO_FEATURES // custom-pdm
+    void Reset() { nCounter = 0; }
+    float Value() { return pConfig->bEnabled ? static_cast<float>(nCounter) : 0.0f; }
+    #endif
+
     bool GetLedState(uint8_t nIndex)
     {
         if (nIndex >= 16)
@@ -36,7 +41,11 @@ public:
 private:
     Config_KeypadDial *pConfig;
 
+    #if PRO_FEATURES
+    uint16_t nCounter;
+    #else
     uint8_t nCounter;
+    #endif
     uint8_t nCounterMax;
 
     bool bLeds[16];

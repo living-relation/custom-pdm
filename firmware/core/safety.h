@@ -51,6 +51,16 @@ enum class SafetyTask : uint8_t { Device = 0, Slow, CanCyclicTx, CanTx, CanRx, C
 #define SAFETY_MSG_BOR_RESET 2U        // the last reset was a brown-out (BORRSTF without PORRSTF)
 #define SAFETY_MSG_BOR_LOW_VBAT 3U     // BOR level not set yet: battery below SAFETY_BOR_MIN_VBAT (data 1 = V x 10)
 #define SAFETY_MSG_BOR_FAILED 4U       // BOR level write did not take (data 1 = level read back)
+#define SAFETY_MSG_ADC_RESTART 5U      // while running: the current measurement had stopped and was started again (data 1 = ms without readings)
+
+// ---- current measurement (ADC1 + DMA, a full scan every 45.6 / 57.6 us). An overrun stops it for good (ChibiOS ADCv2 ends the
+// conversion, hal_adc_lld.c): every reading then keeps its last value and no overload is seen. Each finished scan is counted:
+// none for SAFETY_ADC_STALL_MS = the ADC is started again, none for SAFETY_ADC_DEAD_MS = restart of the MCU, which stays off while
+// the ADC gives nothing (docs/failure-campaign-2027-01.md section 6).
+#define SAFETY_ADC_STALL_MS 10U
+#define SAFETY_ADC_DEAD_MS 100U
+void SafetyAdcScan(ADCDriver *);       // ADC group end callback (interrupt), port.cpp adc1_cfg
+bool SafetyAdcRuns();                  // after InitAdc: waits for a first scan, up to SAFETY_ADC_STALL_MS
 
 void SafetyWdgStart();                 // top of InitDevice
 void SafetyBoot(float (*battVolt)()); // after InitAdc, before InitCan: sets BOR level 3 once (then resets the MCU)

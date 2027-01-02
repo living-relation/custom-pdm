@@ -36,6 +36,8 @@ inline uint8_t KeypadBus(const Config_Keypad &conf)
   #endif
 }
 
+#define KEYPAD_BOOT_ID 0x700U // custom-pdm: CANopen boot-up message, + node ID
+
 class Keypad;  // Forward declaration
 
 // Function pointer types for brand-specific behavior

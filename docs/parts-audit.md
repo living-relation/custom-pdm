@@ -187,8 +187,7 @@ Per PDM = 2 x A + 1 x B.
 | NUP2105LT1G (CAN protection) | DOWO "NUP2105LT1G" | 1 | 1 | 3 | C2976509: 32,220, 0.05 | P12 |
 | Schottky, SOD-123 | Nexperia PMEG10010ELRX (100 V, 1 A) | 3 | 3 | 9 | C179426: 4,080, 0.14 | reverse-battery, 5 V and USB diodes |
 | BYG23M (flyback) | Vishay BYG23M-E3/TR | 0 | 8 | 8 | C141573: 19,145, 0.18 | one per board B output |
-| 3.3 V zener, SOD-323 | Nexperia PDZ3.3B,115 | 1 | 1 | 3 | C426855 | battery-sense clamp D1 (IS clamps are PDZ5.1B since 2026-11-20, section 14) |
-| 5.1 V zener, SOD-323 | Nexperia PDZ5.1B,115 | 4 | 8 | 16 | C85392 | IS-chain clamps (A D9 D12 D13 D14, B D14 D16 D18 D20-D24); section 14 |
+| 5.1 V zener, SOD-323 | Nexperia PDZ5.1B,115 | 5 | 9 | 19 | C85392 | IS-chain clamps (A D9 D12 D13 D14, B D14 D16 D18 D20-D24; section 14) and, since 2027-01-02, the battery-sense clamp D1 (was PDZ3.3B, which leaks more) |
 | BAT54S | Nexperia BAT54S,215 | 2 | 2 | 6 | C47546: 264,340, 0.02 | plus 27 on the input boards |
 | LED green / red 0805 | OSRAM LG R971 / LS R976 | 1 + 2 fitted (+1 green DNP) | 1 + 2 fitted (+1 green DNP) | 3 + 6 | C2899888: 7,080; C2899997: 10,190 | green power LED (A D3, B D5) DNP since 2026-11-14, section 10 |
 | Ferrite bead 0805 | Murata BLM21PG221SN1D | 1 | 1 | 3 | C85840: 27,660 | |
@@ -548,7 +547,7 @@ ADR-2026-11-20-is-buffer, ADR-2026-11-20-is-fullscale (PR #112) follow-up, ADR-2
 
 Symbol: stays the generic `Amplifier_Operational:LM324` quad (same pins); KiCad 9 / 10 ship TLV9004 only as `TLV9004xRUCR` (X2QFN numbering). Value / MPN / LCSC / Digi-Key / Datasheet / Alternates carry the part.
 
-### 14.2 IS-chain clamp zeners: PDZ3.3B -> Nexperia PDZ5.1B,115 (fitted; D1 battery sense stays PDZ3.3B)
+### 14.2 IS-chain clamp zeners: PDZ3.3B -> Nexperia PDZ5.1B,115 (fitted; D1 battery sense followed on 2027-01-02)
 
 Why: with the rail-to-rail buffer the clamp no longer has to sit at the 3.3 V rail; the TLV9004 input diodes take the overdrive. The 3.3 V zener's knee is soft (PDZ-B series Table 2: rdif <= 1000 Ohm at 0.5 mA, 95 Ohm at 5 mA; IR <= 5 uA at 1 V; SZ -2.4 mV/K): in the softest data-sheet corner a PROFET fault (IIS(FAULT) 4.4 mA min) reads only 2.31 V at 125 C, under the firmware fault level 2.475 V (PROFET_IS_FULL_SCALE 3071, ADR-2026-11-20-is-fullscale). PDZ5.1B (VZ 4.96-5.20 V at 5 mA, rdif <= 60 / 250 Ohm at 5 / 0.5 mA, IR <= 2 uA at 1.5 V, SZ +0.3 mV/K): a fault reads 3.28 V (4070 counts, the op-amp rail) at -40 / 25 / 125 C in both corners (margin +0.805 V), no leakage error at rated current (readings at rating 0.0 %), op-amp input current 0.25-0.34 mA at IIS(SAT) 15 mA. Infineon's own list asks for a 7 V Z-diode at the IS line (BTS7008-2EPA Table 24, DZ1). Order: LCSC C85392 (Nexperia, 6,230 in stock 2026-11-20), Digi-Key 1727-5155-1-ND (product page 2026-11-20), same SOD-323 footprint.
 TLV9004 input pin with PDZ5.1B (d2tvs, 2026-11-20, `verify_spice.py` tlv_input): TI SBOS833R 7.1 (p. 14) allows -10 .. +10 mA into a signal input; note 2: inputs that swing more than 0.5 V beyond the rails must be current-limited to 10 mA. Worst case, IIS(FAULT) max 10 mA and IIS(SAT) max 15 mA, zener at VZ max 5.20 V + rdif 60 Ohm, a low 0.3 V clamp-diode drop, -40 / 25 / 125 C: 0.31-0.44 mA with +3V3 up, 1.01-1.12 mA with +3V3 not yet up (0 V). R2 (4.7k) already limits it 9x below the maximum: no change needed (accuracy unchanged).

@@ -4268,7 +4268,7 @@
 				)
 			)
 		)
-		(property "Value" "3.3V"
+		(property "Value" "5.1V"
 			(at 0.1 1.9 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -4280,7 +4280,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PDZ-B_SER.pdf"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -4304,7 +4304,7 @@
 				)
 			)
 		)
-		(property "Digi-Key_PN" "1727-5150-1-ND"
+		(property "Digi-Key_PN" "1727-5155-1-ND"
 			(at 46.736 93.218 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -4316,7 +4316,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C426855"
+		(property "LCSC" "C85392"
 			(at 46.736 93.218 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -4340,7 +4340,7 @@
 				)
 			)
 		)
-		(property "MPN" "PDZ3.3B,115"
+		(property "MPN" "PDZ5.1B,115"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)

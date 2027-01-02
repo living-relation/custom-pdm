@@ -54,6 +54,72 @@ public class WarningTests : BunitContext, IAsyncLifetime
         Assert.All(d.Outputs, o => Assert.Equal(OutState.On, o.State));
     }
 
+    // A board that falls asleep and cannot be woken: the car stays dark until the battery is taken off
+    [Fact]
+    public void SettingsThatPutABoardToSleepForGoodAreSaid()
+    {
+        var pdm = new FakePdm();
+        var b = pdm.Dev("B");
+        string? Said() => PdmFaults.Warnings(pdm.View, _ => false).SingleOrDefault(w => !w.Contains("sending on CAN"));   // also before the board is connected
+
+        b.SleepEnabled = true;
+        Assert.Null(Said());                                  // wakes by CAN
+        b.DisableCanWake = true;
+        Assert.StartsWith("Board B: it can fall asleep, but no switch and no CAN message may wake it", Said());
+        b.CustomPdm!.WakeInputMask = 2;
+        Assert.Null(Said());                                  // wakes by input 2
+        b.DisableDigInWake = true;
+        Assert.NotNull(Said());
+        b.SleepEnabled = false;
+        Assert.Null(Said());                                  // never sleeps
+        b.ForceSleepInput = 9;
+        Assert.NotNull(Said());
+        b.DisableCanWake = false;
+        Assert.Null(Said());
+        b.ForceSleepInput = PdmFaults.AlwaysTrueVar;
+        Assert.StartsWith("Board B: its force-sleep input is \"always on\"", Said());
+        (b.ForceSleepInput, b.MuteCanTxInput) = (0, PdmFaults.AlwaysTrueVar);
+        Assert.StartsWith("Board B: its \"mute CAN\" input is \"always on\"", Said());
+    }
+
+    // Each board's own status messages keep the others awake: auto sleep needs all of them quiet, or the parked car's battery runs down
+    [Fact]
+    public void AutoSleepThatNeverComesIsSaid()
+    {
+        var pdm = new FakePdm();
+        string[] Said() => PdmFaults.Warnings(pdm.View, _ => true).Where(w => w.Contains("sending on CAN, so")).ToArray();
+        Assert.Empty(Said());
+        pdm.Dev("B").SleepEnabled = true;
+        Assert.StartsWith("Boards A1 and A2 never stop sending on CAN", Assert.Single(Said())); // board B waits for the others
+        foreach (var b in pdm.View.Boards) b.Device.MuteCanTxInput = 9;
+        Assert.Empty(Said());
+        pdm.Dev("A1").MuteCanTxInput = 0;
+        Assert.StartsWith("Board A1 never stops sending on CAN", Assert.Single(Said()));
+        pdm.Dev("A1").ForceSleepInput = 9;                                        // it sleeps itself, and is quiet then
+        Assert.Empty(Said());
+    }
+
+    // Made by hand on the Advanced screen or in a file. On another board's command ID (its base ID) the bytes are read as orders: a 5 in the
+    // first byte writes a setting. Two boards that send one ID at the same moment destroy each other's messages.
+    [Fact]
+    public void ASentCanMessageOnATakenIdIsSaid()
+    {
+        var pdm = new FakePdm();
+        var (a1, b) = (pdm.Dev("A1"), pdm.Dev("B"));
+        string[] Said() => PdmFaults.Warnings(pdm.View, _ => true).ToArray();
+        (a1.CanOutputs[3].Enabled, a1.CanOutputs[3].Id) = (true, 0x3A0);
+        (a1.CanOutputs[4].Enabled, a1.CanOutputs[4].Id) = (true, 0x3A0);          // one board, one message: fine
+        (b.CanOutputs[0].Enabled, b.CanOutputs[0].Id, b.CanOutputs[0].Ide) = (true, 0x3A0, true); // a long ID is another ID
+        Assert.Empty(Said());
+        b.CanOutputs[0].Ide = false;
+        Assert.Equal("Boards A1 and B both send CAN message 0x3A0: they disturb each other. Give one of them another ID.", Assert.Single(Said()));
+        b.CanOutputs[0].Id = a1.BaseId;
+        Assert.Equal($"Board B: CAN output 1 sends on 0x{a1.BaseId:X3}, an ID of board A1. Its bytes could be read as a command and change a setting. Choose another ID.", Assert.Single(Said()));
+        b.CanOutputs[0].Enabled = false;
+        Assert.Empty(Said());
+        Assert.Contains("already sent by board A1", PdmValues.CanOutProblem(pdm.View, new PdmCanOutSpec("B", 0x3A0, 0, 8, 1)));
+    }
+
     [Fact]
     public void AMissingLoadAndASilentMessageAreSaidInPlainWords()
     {

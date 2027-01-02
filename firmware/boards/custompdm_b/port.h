@@ -90,7 +90,7 @@
 #define THERMAL_LIMIT_PARAMS 1
 // MCP9808 reading (core/device.cpp UpdateBoardTemp): a failed I2C read is "no reading" (last valid temperature and
 // warn / critical state kept). 4 failures in a row (1 s at the 250 ms read period) = one CAN error message, src
-// TempSensor. Readings in the first 100 ms after the sensor starts are skipped (> 3 x tCONV 30 ms typ at 0.5 C).
+// TempSensor, and the STM32's own temperature is used until the sensor answers. Readings in the first 100 ms after the sensor starts are skipped (> 3 x tCONV 30 ms typ at 0.5 C).
 #define TEMP_SENSOR_FAIL_LIMIT 4
 #define TEMP_SENSOR_SETTLE_MS 100
 // Sleep (Dan s7a, core/sleep.cpp EnterLowPower): every PROFET IN / DEN / DSEL low, MCP9808 alert off + shutdown

@@ -113,7 +113,7 @@ public class ConfigFileManager(ILogger<ConfigFileManager> logger, FwDeviceDefMan
             };
 
             var jsonString = JsonSerializer.Serialize(config, _options);
-            await File.WriteAllTextAsync(fullPath, jsonString);
+            await WriteWhole(fullPath, jsonString); // custom-pdm: was File.WriteAllTextAsync (a save that was cut off left half a file)
 
             CurrentFilePath = fullPath;
 
@@ -149,13 +149,13 @@ public class ConfigFileManager(ILogger<ConfigFileManager> logger, FwDeviceDefMan
                 return null;
             }
 
-            CurrentFilePath = fullPath;
-            
             foreach (var device in config.Devices)
             {
                 var def = fwDeviceDefManager.GetByDeviceType(device.DeviceTypeId) ?? FwDeviceDefManager.DefaultFwDevice;
                 var deviceSigsConfig = fwDeviceDefManager.GetDeviceCyclicSigsConfig(def.DeviceType);
                 device.ApplyDefinition(def, deviceSigsConfig);
+                if (domain.CustomPdm.PdmFileCheck.Problem(device) is { } problem) // custom-pdm
+                    throw new InvalidDataException(Damaged(problem));
             }
 
             var allDevices = new List<IDevice>();
@@ -164,6 +164,7 @@ public class ConfigFileManager(ILogger<ConfigFileManager> logger, FwDeviceDefMan
             allDevices.AddRange(config.BlinkMarineKeypads);
             allDevices.AddRange(config.GrayhillKeypads);
             domain.CustomPdm.PdmProjectFile.MarkLoaded(allDevices); // custom-pdm: boards saved with a complete set are writable
+            CurrentFilePath = fullPath; // custom-pdm: was set before the file was checked, so Save could go over a file that never opened
 
             logger.LogInformation($"Loaded {allDevices.Count} devices from {fileName}");
             return allDevices;
@@ -171,8 +172,37 @@ public class ConfigFileManager(ILogger<ConfigFileManager> logger, FwDeviceDefMan
         catch (Exception ex)
         {
             logger.LogError(ex, $"Error loading devices from {fileName}");
+            // custom-pdm: a part that is empty or missing gave "Object reference not set ..." on the screen
+            if (ex is JsonException or NullReferenceException or ArgumentException)
+                throw new InvalidDataException(Damaged(ex is JsonException { Path: { } at } ? $"it cannot be read at {at}" : "a part of it is missing"), ex);
             throw;
         }
+    }
+
+    private static string Damaged(string why) =>
+        $"This project file is damaged: {why}. It was not opened; the project on the screen is unchanged.";
+
+    // custom-pdm: written beside the old file first, then put in its place. A crash or a full disk keeps the old file.
+    private async Task WriteWhole(string fullPath, string text)
+    {
+        var fresh = fullPath + ".new";
+        try
+        {
+            await WriteText(fresh, text);
+            File.Move(fresh, fullPath, overwrite: true);
+        }
+        catch
+        {
+            try { File.Delete(fresh); } catch (IOException) { }
+            throw;
+        }
+    }
+
+    protected virtual async Task WriteText(string path, string text)
+    {
+        await using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
+        await file.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
+        file.Flush(flushToDisk: true);
     }
 
     private string GetFullPath(string fileName)

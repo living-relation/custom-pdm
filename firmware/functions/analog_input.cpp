@@ -5,6 +5,10 @@ void Analog_Input::Update()
     if(!pConfig->bEnabled)
     {
         fVal = 0;
+        #if PRO_FEATURES // custom-pdm: switched off in the settings, its switch, rotary position and volts stayed as they were
+        fValMillivolts = fRotaryPos = fSwitchVal = 0;
+        input.Release();
+        #endif
         return;
     }
 

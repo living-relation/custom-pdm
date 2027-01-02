@@ -178,6 +178,11 @@ public static class PdmFunctions
         return null;
     }
 
+    // a board has one wiper function: the one it has now, when that drives none of these outputs
+    private static PdmFunction? OtherWiper(PdmModel m, string kind, int[] outputs) =>
+        kind != WiperKind || m.View.Outputs.FirstOrDefault(o => outputs.Contains(o.Number)) is not { } row ? null
+        : WiperOf(m, BoardOf(m.View, row)) is { } w && !w.Outputs.Intersect(outputs).Any() ? w : null;
+
     // what the given outputs are assigned to now, other than this kind of function: text for "Overwrite?"
     public static string? Conflict(PdmView v, string kind, params int[] outputs)
     {
@@ -190,6 +195,7 @@ public static class PdmFunctions
             if (t.Kind == PdmTriggerKind.Function && Of(m, t.Out) is { } f && f.Kind == kind) continue;
             taken.Add($"output {n} ({t.Words})");
         }
+        if (OtherWiper(m, kind, outputs) is { } w) taken.Add($"{w.Board}'s only wiper function (outputs {string.Join(" / ", w.Outputs)})");
         return taken.Count == 0 ? null : $"Already assigned: {string.Join("; ", taken)}. Overwrite?";
     }
 
@@ -219,6 +225,7 @@ public static class PdmFunctions
         if (!overwrite && Conflict(v, kind, outs) is { } taken) return taken;
         q = BoardOf(v, rows[0]);
         restore = PdmSnapshot.Take([q.Device]);
+        if (OtherWiper(PdmModel.Build(v), kind, outs) is { } other) Remove(v, other.Outputs[0]); // else its outputs would follow the new wiper
         foreach (var r in rows) PdmTriggers.Release(v, r);
         foreach (var r in rows) r.Output.Input = 0;
         return null;

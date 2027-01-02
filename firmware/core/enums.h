@@ -64,6 +64,7 @@ enum class MsgCmd : uint8_t
     CheckCrc = 34,
     CheckCrcRsp = 35,
     Restart = 36,
+    OutputTest = 37, // custom-pdm (PRO_FEATURES): index = output, value = ms (0 = stop). The reply has sub index 1 = taken and the time used
 
     Invalid = 0xFF
 };

@@ -129,7 +129,7 @@ public class CommsAdapterManager(IServiceProvider serviceProvider, ILogger<Comms
         return await Task.FromResult(true);
     }
 
-    // custom-pdm (uifix2): called just before the adapter goes (PdmOutputTestService.StopNow puts a tested output back)
+    // custom-pdm (uifix2): called just before the adapter goes (PdmOutputTestService.StopNow ends a running output test)
     public Action? BeforeDisconnect { get; set; }
 
     public async Task<bool> DisconnectAsync()

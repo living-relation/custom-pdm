@@ -147,6 +147,16 @@ public:
         if (eState == ProfetState::Overcurrent || eState == ProfetState::Fault)
             eState = ProfetState::Off;
     }
+    // custom-pdm: the PC tool's output test. On for nMs as if switched on and enabled, whatever the settings say; every limit,
+    // the heat cut-off and the starter block still hold. It ends here, not in the PC: with the cable out or the PC dead
+    // the output goes back to its own settings all the same. 0 = stop.
+    static constexpr uint16_t TEST_MAX_MS = 10000;
+    void Test(uint16_t nMs)
+    {
+        nTestMs = 0; // DeviceThread must not see the new time with the old start
+        nTestStart = SYS_TIME;
+        nTestMs = nMs;
+    }
     float fUndercurrent = 0; // custom-pdm (P2): var map, 1 = On and below the minimum current for the set time
 #endif
 #if SLEEP_LOW_POWER
@@ -237,11 +247,28 @@ private:
 #if PRO_FEATURES
     // custom-pdm (P1 / P2)
     Config_OutputExt *pExt = nullptr;
+    // Under PWM the current is read only inside a window of the pulse, else the last reading stays. At every switch-on the
+    // one from before goes: after a short it was the short-circuit current, and each retry tripped on it, repaired or not.
+    void ForgetCurrent() { nIS = nLastIS = 0; bPwmRead = false; nOverLast = SYS_TIME; }
+    volatile uint16_t nTestMs = 0;
+    volatile uint32_t nTestStart = 0;
+    bool InTest()
+    {
+        if (nTestMs != 0 && (uint32_t)(SYS_TIME - nTestStart) >= nTestMs)
+            nTestMs = 0;
+        return nTestMs != 0;
+    }
+    bool bPwmRead = false;        // read at least once since switch-on
     bool bOverLimit = false;      // above the current limit since nOverLimitStart
     uint32_t nOverLimitStart = 0;
-    bool bUnderLimit = false;     // On and below the minimum current since nUnderLimitStart
-    uint32_t nUnderLimitStart = 0;
-    bool TripTimeExpired();
+    bool bUnderLimit = false;     // On and below the minimum current at the last check
+    uint32_t nUnderTime = 0;      // ms below the minimum, added up over a flasher's on phases
+    uint32_t nUnderLast = 0;      // last check below the minimum
+    uint32_t nOverSum = 0;        // ms over the limit, inrush included, added up over a flasher's on phases
+    uint32_t nOverSeen = 0;       // last check over the limit
+    uint32_t nOverLast = 0;       // last check while On
+    bool TripTimeExpired(bool bFull);
+    bool OverForGood(bool bOver, bool bCurrent);
     void UpdateUndercurrent();
 #endif
 };

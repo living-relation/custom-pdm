@@ -139,7 +139,7 @@ public class FaultTests
         Assert.Equal("over temperature: board at 100 C", W(MessageType.Error, MessageSrc.StateOvertemp, 1000));
         Assert.Equal("critical temperature: board at 104.5 C, limit 104 C, outputs off (but the ones kept on at critical)", W(MessageType.Error, MessageSrc.OverTemp, 1045, 1040));
         Assert.Equal("close to critical temperature: board at 99 C, critical at 104 C (warned 5 C before)", W(MessageType.Warning, MessageSrc.OverTemp, 990, 1040, 5));
-        Assert.Equal("board temperature sensor not answering (5 failed reads in a row, 17 in all)", W(MessageType.Error, MessageSrc.TempSensor, 5, 17));
+        Assert.Equal("board temperature sensor not answering (5 failed reads in a row), the temperature inside the control chip is used instead", W(MessageType.Error, MessageSrc.TempSensor, 5, 17));
         Assert.Equal("the board stopped in its error state", W(MessageType.Error, MessageSrc.StateError, 250, 30));
         Assert.Equal("battery voltage 16.4 V is above 16 V", W(MessageType.Warning, MessageSrc.BatteryVoltage, 164));
         Assert.Equal("battery voltage 9.2 V is below 10 V", W(MessageType.Warning, MessageSrc.BatteryVoltage, 92));

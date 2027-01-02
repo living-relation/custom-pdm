@@ -59,6 +59,19 @@ public class DbcExportTests(ITestOutputHelper output)
         Assert.Equal(Generated().Single(f => f.FileName == DbcExport.PdmFileName).Text, text);
     }
 
+    // Windows set to decimal commas (most of Europe): "0.1" in a CAN file is 0.1 there too, not 1
+    [Fact]
+    public void ACanFileReadsTheSameOnAPcWithDecimalCommas()
+    {
+        var was = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new("de-DE");
+            ParsedBackWithDingoConfigParserMatchesAppDecode();
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = was; }
+    }
+
     // Every generated file, read back with dingoConfig's own DBC parser, holds exactly the signals the app decodes
     [Fact]
     public void ParsedBackWithDingoConfigParserMatchesAppDecode()
@@ -193,7 +206,7 @@ public class DbcExportTests(ITestOutputHelper output)
         (0, "DeviceState", 8, 4, false, 1, ""), (0, "PdmType", 12, 4, false, 1, ""),
         (0, "TotalCurrent", 16, 16, false, 1, "A"),            // (uint16_t)GetTotalCurrent(), whole amps
         (0, "BatteryVoltage", 32, 16, false, 0.1, "V"),        // GetBattVolt() * 10
-        (0, "BoardTemp", 48, 16, false, 0.1, "degC"),          // (uint16_t)(GetBoardTemp() * 10), unsigned (stock)
+        (0, "BoardTemp", 48, 16, true, 0.1, "degC"),           // (int16_t)lroundf(GetBoardTemp() * 10), signed (stock: unsigned, 0 below 0 C)
         (1, "Output1_Current", 0, 16, false, 1, "A"), (1, "Output4_Current", 48, 16, false, 1, "A"),
         (2, "Output5_Current", 0, 16, false, 1, "A"), (2, "Output8_Current", 48, 16, false, 1, "A"),
         (3, "Output1_State", 0, 4, false, 1, ""), (3, "Output8_State", 28, 4, false, 1, ""),

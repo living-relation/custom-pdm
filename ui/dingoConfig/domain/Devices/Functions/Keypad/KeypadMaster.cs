@@ -32,8 +32,8 @@ public class KeypadMaster : IDeviceFunction
     [JsonPropertyName("dimButtonBrightness")]
     public int DimButtonBrightness { get; set; } = 32;
     [JsonPropertyName("bus")] public int Bus {get; set;}
-    [JsonPropertyName("buttons")] public List<Button> Buttons { get; init; } = [];
-    [JsonPropertyName("dials")] public List<Dial> Dials { get; init; } = [];
+    [JsonPropertyName("buttons")] public List<Button> Buttons { get; init { field = value; JoinParams(); } } = []; // custom-pdm: see JoinParams
+    [JsonPropertyName("dials")] public List<Dial> Dials { get; init { field = value; JoinParams(); } } = []; // custom-pdm
     
     [JsonIgnore] public int NumButtons { get; set; }
     [JsonIgnore] public int NumDials { get; set; }
@@ -156,6 +156,14 @@ public class KeypadMaster : IDeviceFunction
             },
         ];
 
+        JoinParams();
+    }
+
+    // custom-pdm: Params follow the keys and dials of an opened project file. Stock joined them once in the constructor, so after File > Open
+    // they still were the constructor's: a Write All sent every key and dial as new (off, no colour) and wiped them on the board.
+    private void JoinParams()
+    {
+        if (BaseParams == null || Buttons == null || Dials == null) return;
         ButtonParams = Buttons.SelectMany(b => b.Params).ToList();
         DialParams = Dials.SelectMany(d => d.Params).ToList();
         Params = [..BaseParams, ..ButtonParams, ..DialParams];

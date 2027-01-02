@@ -25,6 +25,9 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
 
     private readonly CumulativeCrc32 _writeCrc32 = new();
     private readonly CumulativeCrc32 _readCrc32 = new();
+
+    // custom-pdm: a full Read All that lost a few values asks for those again instead of starting over
+    private readonly CustomPdm.ReadAllPatch _readPatch = new(@params);
     
     private const int MaxWritePatchRounds = 2;
     private static readonly TimeSpan WriteAllOverallDeadline = TimeSpan.FromSeconds(15);
@@ -59,6 +62,9 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
                 HandleParamError((MessageCommand)data[0], baseId, name, data, queue);
                 break;
 
+            case MessageCommand.Read when _readPatch.Take(data): // custom-pdm: a value this Read All still missed
+                break;
+
             case MessageCommand.Read:
             case MessageCommand.Write:
             case MessageCommand.WriteAllVal:
@@ -79,7 +85,8 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
                 break;
 
             case MessageCommand.CheckCrcRsp:
-                HandleCheckCrcRsp(baseId, name, data);
+                if (_readPatch.Asking) HandleReadPatchCheck(baseId, txId, name, data, outgoing); // custom-pdm
+                else HandleCheckCrcRsp(baseId, name, data);
                 break;
 
             case MessageCommand.WriteAll:
@@ -205,6 +212,7 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
             _tempParamValues[(param.Index, param.SubIndex)] = param.DefaultValue;
 
         _readAllCount = 0;
+        _readPatch.Reset(); // custom-pdm
 
         ClearQueuedRequest(queue, baseId, index, subIndex);
 
@@ -224,6 +232,7 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
         }
 
         _tempParamValues[(index, subIndex)] = ConvertWireValue(data, matchingParam);
+        _readPatch.Add(data); // custom-pdm
         _readCrc32.Update(data.Skip(4).Take(4).ToArray());
         _readAllCount++;
     }
@@ -252,8 +261,16 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
             NotifySuccess?.Invoke($"{name}: Read Successful");
             if (!_lastReadAllModified) NotifyFullReadDone?.Invoke();
         }
+        else if (!_lastReadAllModified && _readPatch.Ask(baseId, txId, outgoing)) // custom-pdm
+        {
+            _logger.LogWarning("{Name} ID: {BaseId}, Read All: {Missing} values lost, asking for them again",
+                name, baseId, _readPatch.Missing);
+            outgoing.Add(BuildCheckCrcFrame(baseId, txId));
+            return;
+        }
         else
         {
+            _readPatch.Reset(); // custom-pdm
             _tempParamValues.Clear();
             _logger.LogError("{Name} ID: {BaseId}, Read All Incomplete {pdmCrc} != {thisCrc}, {fromPdm} vs {received}",
                                 name, baseId, readAllCrc, _readCrc32.Final, readAllCount, _readAllCount);
@@ -279,6 +296,26 @@ internal class ParamProtocol(IDeviceConfigurable device, List<DeviceParameter> @
         }
 
         outgoing.Add(BuildCheckCrcFrame(baseId, txId));
+    }
+
+    // custom-pdm: the check sum the board sends after the values asked for again. It goes on as the end of the Read All:
+    // the values are used only when their check sum is the board's.
+    private void HandleReadPatchCheck(int baseId, int txId, string name, byte[] data, List<DeviceCanFrame> outgoing)
+    {
+        if (_readPatch.Missing > 0 && _readPatch.Ask(baseId, txId, outgoing))
+        {
+            outgoing.Add(BuildCheckCrcFrame(baseId, txId));
+            return;
+        }
+
+        foreach (var (param, raw) in _readPatch.Values())
+            _tempParamValues[(param.Index, param.SubIndex)] = ConvertWireValue(raw, param);
+        _readCrc32.Reset();
+        foreach (var (_, raw) in _readPatch.Values()) _readCrc32.Update(raw.Skip(4).Take(4).ToArray());
+        _readAllCount = _readPatch.Values().Count();
+        _readPatch.Reset();
+        HandleReadAllComplete(baseId, txId, name,
+            [data[0], (byte)_readAllCount, (byte)(_readAllCount >> 8), 0, data[4], data[5], data[6], data[7]], outgoing);
     }
 
     private void HandleCheckCrcRsp(int baseId, string name, byte[] data)

@@ -202,8 +202,8 @@ def pin_audit(cache):
         badadc = []
         for i, nm in enumerate(names):
             ch = seq.get(i + 1, "?")
-            if ch in ("SENSOR", "VREFINT"):
-                if nm not in ("TempSensor", "VRefInt"):
+            if ch in ("SENSOR", "VBAT", "VREFINT"):      # inside the chip: on the F446 the temperature sensor is IN18 (shared with VBAT; IN16
+                if (nm, ch) not in (("TempSensor", "VBAT"), ("VRefInt", "VREFINT")):   # = F405 / F407), ST stm32f4xx_hal_adc_ex.h
                     badadc.append(f"slot {i} {nm} = {ch}")
                 continue
             pins = [p for p, s in sig.items() if f"ADC1_{ch}" in s]
@@ -355,11 +355,11 @@ def watchdog_fram_sleep():
         "WARN", f"a 50 Ah battery reaches 50 % in about {days:.0f} days at 25 C; biggest items: "
         "the 47k / 4.7k divider x 3 and the always-on op-amps; the input boards' pull-ups add "
         "0.33 mA per input held low. Bench: measure the PDM's sleep current")
-    add("CPU load", "worst-case main-loop time with every feature on", "not measured: the host sim has no cycle model "
-        "and ChibiOS idles without WFI (Renode instruction counts include the idle loop)", "DeviceThread loop = work + "
+    add("CPU load", "worst-case main-loop time with every feature on", "emulated chip, every function block on, 8 PWM "
+        "outputs at 400 Hz, 1000 CAN frames/s in, 800 out: 37 % busy, loop 3.1 ms (Renode bench, 2027-01-02)", "DeviceThread loop = work + "
         "2 ms sleep, so overload stretches the period instead of missing a deadline", "INFO",
-        "bench (or a Renode run with a function-entry hook on CyclicUpdate): measure the loop period with all features "
-        "configured; s1 measured ECU -> output latency 3.7 ms in the host sim")
+        "1.5 clock cycles per instruction assumed; the Renode bench fails over 80 % or 5 ms; "
+        "s1 measured ECU -> output latency 3.7 ms in the host sim")
 
 
 def main():

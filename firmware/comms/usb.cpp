@@ -344,6 +344,24 @@ void UsbTxThread(void *)
             // Timeout so USB disconnect is still noticed
             if (FetchTxUsbFrame(&msg, TIME_MS2I(100)) == MSG_OK)
             {
+                #if PRO_FEATURES
+                // custom-pdm: a 29-bit message went out as an 11-bit one with the end of its number (18DAF502h looked like this
+                // board's own 502h to the PC), and every line had 8 bytes, whatever its length said. Now T + 8 digits, and its own bytes.
+                uint8_t nLine[27];
+                uint8_t nLen = 0;
+                auto Hex = [&](uint32_t n, uint8_t nDigits) {
+                    while (nDigits--)
+                        nLine[nLen++] = "0123456789ABCDEF"[(n >> (4 * nDigits)) & 0xF];
+                };
+                const uint8_t nBytes = (msg.DLC > 8) ? 8 : msg.DLC;
+                nLine[nLen++] = CanIsExt(msg) ? 'T' : 't';
+                Hex(CanId(msg), CanIsExt(msg) ? 8 : 3);
+                Hex(nBytes, 1);
+                for (uint8_t i = 0; i < nBytes; i++)
+                    Hex(msg.data8[i], 2);
+                nLine[nLen++] = '\r';
+                chnWriteTimeout(&SDU1, (const uint8_t *)nLine, nLen, TIME_MS2I(10));
+                #else
                 uint8_t nData[22];
                 nData[0] = 't';
                 nData[1] = (CanId(msg) >> 8) & 0xF;
@@ -381,6 +399,7 @@ void UsbTxThread(void *)
 
                 
                 chnWriteTimeout(&SDU1, (const uint8_t *)nData, sizeof(nData), TIME_MS2I(10));
+                #endif
             }
         }
         else
@@ -396,6 +415,15 @@ bool Parse(uint8_t *data, uint8_t dataLen, CANRxFrame *frame)
 
     if (dataLen < 5)
         return false;
+
+    #if PRO_FEATURES
+    // custom-pdm: only a whole line. With one character lost, stock read the rest shifted: another setting, or another value.
+    if (data[dataLen - 1] != '\r' || data[1] > '7' || data[4] < '0' || data[4] > '8' || dataLen != 6 + 2 * (data[4] - '0'))
+        return false;
+    for (uint8_t i = 1; i < dataLen - 1; i++)
+        if (!((data[i] >= '0' && data[i] <= '9') || (data[i] >= 'A' && data[i] <= 'F') || (data[i] >= 'a' && data[i] <= 'f')))
+            return false;
+    #endif
 
     // Convert from ASCII (2nd character to end)
     for (uint8_t i = 1; i < dataLen; i++)

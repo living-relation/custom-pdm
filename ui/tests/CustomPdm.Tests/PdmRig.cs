@@ -23,6 +23,7 @@ public sealed class PdmRig
     public List<CanFrame> Sent { get; } = [];
     public double SimMs { get; private set; }
     public DateTime Now => _t0.AddMilliseconds(SimMs);       // sim time as a clock for PdmOps
+    public Func<bool>? Lose { get; set; }                     // asked for every frame, both ways: true = lost on the cable
     public Action<CanFrame>? BeforeSend { get; set; }         // called just before a frame goes to the bus
 
     // newPdm: the three devices come from the /pdm "New PDM" button (PdmOpsService.NewPdm, our factory defaults)
@@ -53,7 +54,7 @@ public sealed class PdmRig
     private void Feed(IEnumerable<(int Id, byte[] Data)> frames, double ms)
     {
         SimMs += ms;
-        foreach (var (id, data) in frames) Mgr.OnCanDataReceived(new CanFrame(id, data.Length, data));
+        foreach (var (id, data) in frames.Where(_ => Lose?.Invoke() != true)) Mgr.OnCanDataReceived(new CanFrame(id, data.Length, data));
     }
 
     // Send what DeviceManager queued (and what the devices answer), then run the bus for ms
@@ -68,6 +69,8 @@ public sealed class PdmRig
                 _pending.RemoveRange(0, queued.Count);
                 foreach (var df in queued) Mgr.OnFrameTransmitted(df);   // as CommsDataPipeline does after the adapter
                 batch = queued.Select(df => df.Frame).ToList();
+                if (Lose != null) batch.RemoveAll(_ => Lose());
+                if (batch.Count == 0 && queued.Count > 0) continue;
             }
             if (batch.Count == 0) break;
             if (BeforeSend == null) { Sent.AddRange(batch); Feed(_bus.Tx(batch), 2 * batch.Count); continue; }

@@ -593,6 +593,9 @@ public class FwDevice : IDeviceConfigurable
                 
                 ReadInfoWarnErrorMessage(data);
                 
+                if ((MessageCommand)data[0] == MessageCommand.OutputTest) // custom-pdm
+                    CustomPdm?.TestReply = new CustomPdm.PdmOutputTestReply(data[1] | data[2] << 8, data[3] == 1, BitConverter.ToInt32(data, 4));
+
                 if (((MessageCommand)data[0]) == MessageCommand.Version)
                     ReadVersion(BaseId, Name, data, queue);
             }

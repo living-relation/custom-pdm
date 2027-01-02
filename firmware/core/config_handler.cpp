@@ -223,7 +223,13 @@ void ApplyConfig(uint16_t nIndex)
             if (pri == i)                                            continue; // self-pair
             if (pri >= NUM_OUTPUTS)                                  continue; // out of range
             if (stConfig.stOutput[pri].nPrimaryOutput != -1)         continue; // primary is itself a follower (no chains)
+            #if !PRO_FEATURES // custom-pdm: a pair stays a pair. Stock let the second output run on its own settings: the load stayed on
             if (!stConfig.stOutput[pri].bEnabled)                    continue; // primary not enabled
+            #endif
+
+            #if PRO_FEATURES
+            if (pf[pri].pFollower != nullptr)                        continue; // custom-pdm: it has one. Stock let both follow and watched the last one only: no limit on the other
+            #endif
 
             pf[i].pPrimary      = &pf[pri];
             pf[pri].pFollower   = &pf[i];
