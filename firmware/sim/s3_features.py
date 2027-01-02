@@ -993,6 +993,29 @@ for model, k_ in ((24, 19), (20, 5)):
 want = [(0, 0, bytes([50, 40])), (1, 5), (2, bytes([20, 10])), 0]
 check('Grayhill keypads, 20 and 6 keys: the last key works, its three LEDs follow its value and its fault, dimmed and full brightness', got == want * 2, got)
 
+# Blink keypads by their number of keys: the last key, and its LED in its place (12 keys: PKP-2600-SI CANopen manual rev 1.0, 11: the three colours
+# one after the other, R12 = bit 11, G12 = 23, B12 = 35; the others: whole bytes per colour, as on the 15-key one's manual)
+r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); last = {}; kp.on_rx = lambda f: last.__setitem__(f.id, bytes(f.data)); got = {}
+for model, n in ((6, 12), (7, 15), (5, 10), (4, 8), (1, 4), (0, 2)):
+    k_ = n - 1; w = n if n == 12 else 8 * ((n + 7) // 8)
+    for sub, val in [(1, NODE), (4, model), (0, 1)]: r.W(0x3000, sub, val)
+    for sub, val in [(1, MOMENTARY), (2, 5), (7, v.kp_btn(0, k_)), (6, 0), (0, 1)]: r.W(0x3100 + k_, sub, val)
+    output(r, 0, v.kp_btn(0, k_)); r.run(300); off_ = (r.pin(0), int.from_bytes(last[0x200 + NODE], 'little'))
+    kp.send(0x180 + NODE, (1 << k_).to_bytes(8, 'little')); r.run(300); on_ = (r.pin(0), int.from_bytes(last[0x200 + NODE], 'little'))
+    kp.send(0x180 + NODE, (1 << (k_ + 1)).to_bytes(8, 'little')); r.run(60); other = r.pin(0); r.W(0x3100 + k_, 0, 0)
+    got[n] = off_ == (0, 0) and on_ == (1, 1 << k_ | 1 << (2 * w + k_)) and other == 0 or (off_, on_, other)
+check('Blink keypads with 2 to 15 keys: the last key works, and its LED (violet = red and blue) is the right one', all(x is True for x in got.values()), got)
+
+# A key that blinks green while its output is on, and is red while that has tripped or a second signal is on: plain red then, no green left in it
+r = Rig(); v = r.v; kp = ps.PyNode('keypad'); r.bus.add(kp); last = {}; kp.on_rx = lambda f: last.__setitem__(f.id, bytes(f.data)); got = []
+for k in range(3): switch(r, k)
+for sub, val in [(1, NODE), (4, 3), (0, 1)]: r.W(0x3000, sub, val)
+for sub, val in [(7, v.can(0)), (2, 0), (12, 1), (17, 2), (8, v.can(1)), (3, 1), (11, v.can(2)), (6, 1), (0, 1)]: r.W(0x3100, sub, val)
+for on_ in ((1, 0, 0), (1, 0, 1), (1, 1, 0), (0, 0, 0)):
+    for k in range(3): r.sw(k, on_[k])
+    r.run(300); got.append((int.from_bytes(last[0x200 + NODE], 'little'), int.from_bytes(last[0x300 + NODE], 'little')))
+check('a key that blinks: another colour that takes its place is plain', got == [(0, 1 << 8), (1, 0), (1, 0), (0, 0)], got)
+
 # A remote frame (ID and length, no data: a question for that message) leaves the chip's data registers as the last message left them.
 r = Rig(); v = r.v; r.ecu.timers.clear(); r.ecu.q.clear(); canin(r, 0, 0x4F5, 0, length=8, op=GT, operand=5.0); r.W(0x0000, 3, 0); got = []
 for fr in (ps.Frame(0x4F5, bytes([2] * 8)), ps.Frame(0x123, bytes([99] * 8)), ps.Frame(0x4F5, bytes(8), ide=2)): r.ecu.q.append(fr); r.run(50); got.append(r.var(v.canval(0)))
