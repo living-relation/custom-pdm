@@ -680,7 +680,7 @@ class pdm_bench:
         s._ecu('SetPeriodic 0x4F8 "1122334455667788" 1000'); s._set_cmd([1, 2, 3, 4, 5, 6, 7, 8]); s._run(500)
         full = (s._busy(k, elf), s._loop_ms(k, elf)); alive = not s._fatal(k) and int(s._wd(k, 'Resets'), 0) == 0
         logger.info(f'A1 busy %, ms per control loop: this bench {base}; every function block on, 8 PWM outputs at 400 Hz, 1000 frames/s in, 800 frames/s out {full}', also_console=True)
-        s._set_cmd([]); s._ecu('ClearPeriodic 0x4F8'); s._x('machine Reset', MACH[k]); s._settle_inputs([k]); s._run(1500)   # back to the saved set-up
+        s._set_cmd([]); s._ecu('RemovePeriodic 0x4F8'); s._x('machine Reset', MACH[k]); s._settle_inputs([k]); s._run(1500)   # back to the saved set-up
         s._check(failed == 0 and alive and full[0] <= 80 and full[1] <= 5.0, f'{failed} writes failed {fl}; busy %, ms per loop: before {base}, everything on {full}; alive {alive}')
 
     def no_stack_ran_low_in_the_whole_run(s):
